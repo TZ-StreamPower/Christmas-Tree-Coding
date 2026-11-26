@@ -4,21 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASCII Christmas · 1984 → 2026</title>
+<meta name="description" content="A computer evolves from 1984 to 2026 until it can finally draw a Christmas tree. Procedurally generated ASCII art and music, no assets.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:,">
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
   body{display:flex;align-items:center;justify-content:center}
-  canvas{display:block}
-  #replay{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;min-height:40px;padding:0 14px;
-    font:11px/40px "DejaVu Sans Mono","Menlo","Consolas",monospace;letter-spacing:.2em;text-transform:uppercase;
-    color:rgba(255,214,150,.7);background:rgba(255,214,150,.05);border:1px solid rgba(255,214,150,.28);
-    border-radius:2px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 1.2s ease,background .2s,color .2s}
+  canvas{display:block;cursor:pointer}
+  #ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;align-items:center;opacity:0;pointer-events:none;transition:opacity .9s ease}
+  #ui.live{opacity:1;pointer-events:auto}
+  .b{height:34px;padding:0 12px;font:11px/34px "DejaVu Sans Mono","Menlo","Consolas",monospace;letter-spacing:.18em;text-transform:uppercase;
+    color:rgba(220,220,214,.62);background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.16);border-radius:2px;cursor:pointer;
+    transition:opacity 1.2s ease,background .2s,color .2s,border-color .2s;white-space:nowrap}
+  .b:hover,.b:focus-visible{background:rgba(255,255,255,.1);color:#fff;outline:none}
+  .b.off{color:rgba(220,220,214,.38)}
+  #vol{width:78px;height:34px;margin:0;accent-color:#d8d8d0;opacity:.55;cursor:pointer}
+  #vol:hover,#vol:focus-visible{opacity:1;outline:none}
+  #replay{opacity:0;pointer-events:none;color:rgba(255,214,150,.78);border-color:rgba(255,214,150,.3);background:rgba(255,214,150,.05)}
   #replay.on{opacity:1;pointer-events:auto}
-  #replay:hover,#replay:focus-visible{background:rgba(255,214,150,.14);color:#ffe2b8;outline:none}
+  #replay:hover,#replay:focus-visible{background:rgba(255,214,150,.16);color:#ffe2b8}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<button id="replay" type="button" title="Replay (R)">&#8635; Replay 1984</button>
+<div id="ui">
+  <button id="snd" class="b" type="button" title="Sound on/off (M)">&#9834; Sound on</button>
+  <input id="vol" type="range" min="0" max="100" value="70" aria-label="Volume">
+  <button id="replay" class="b" type="button" title="Replay (R)">&#8635; Replay 1984</button>
+</div>
 <script>
 /* ------------------------------------------------------------------ *
  *  ASCII Christmas — a computer evolving from 1984 to 2026.
@@ -32,14 +45,19 @@ const LIGHTS = 176;
 const FONT = '"DejaVu Sans Mono","Menlo","Consolas","Courier New",monospace';
 
 // timeline (seconds)
-const BOOT0_T = 0.5, REVEAL0 = 5.3, REVEAL1 = 9.6;   // 1984: boot text, then the tree is printed
-const TA0 = 10.5, TA1 = 13.5;  // sweep 1984 -> CRT
-const TB0 = 23,   TB1 = 26.5;  // sweep CRT  -> 2026
-const T_FINAL = 29;            // the year counter lands on 2026; the tree then rotates forever
+// Silent Night in 6/8: one eighth note and one bar, in seconds. The picture is locked to the bars.
+const E = 0.24, BAR = 6 * E;                             // 12 bars = 17.3 s
+const BOOT0_T = 0.15, REVEAL0 = 1.0, REVEAL1 = 3.5;      // 1984: short boot, the tree is printed almost at once
+const TA1 = 4 * BAR, TA0 = TA1 - 1.55;                   // sweep 1984 -> CRT  ends as bar 5 (retro synth) begins
+const TB1 = 8 * BAR, TB0 = TB1 - 1.5;                    // sweep CRT  -> 2026 ends as the last phrase begins
+const STAR_T = 9 * BAR;                                  // bar 10, "peace": the star is revealed
+const FINAL_T = 11 * BAR;                                // bar 12: final chord
+const T_FINAL = STAR_T;                                  // the year counter lands on 2026; the tree then rotates forever
+const LOOP_START = 12 * BAR + 1.9, LOOP_LEN = 12 * BAR + 1.6;   // afterwards the warm arrangement loops softly
 
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
-let DPR = 2, HC = H, DY = 0, UI = 1, scanPat, vig, stars = [];
+let DPR = 2, DPR_CAP = 2, HC = H, DY = 0, UI = 1, scanPat, vig, stars = [];
 
 // low-res buffer for the 1984 bitmap look (3x pixels)
 const LO = 3;
@@ -62,7 +80,7 @@ function setup() {
   DY = (HC - H) / 2;
   const scale = Math.min(vw / W, vh / HC);
   cv.style.width = (W * scale) + 'px'; cv.style.height = (HC * scale) + 'px';
-  DPR = clamp(scale * dpr * 1.5, 1, 2);
+  DPR = clamp(scale * dpr * 1.5, 1, DPR_CAP);
   cv.width = Math.round(W * DPR); cv.height = Math.round(HC * DPR);
   UI = clamp(9.5 / (11 * scale), 1, 2.4);          // keep small labels legible on phones
   gl.width = W / 6; gl.height = Math.round(HC / 6);
@@ -95,13 +113,46 @@ const RAMP = ".,:;-+=*/|ICTYSERNAHMM";
 const CODE = " .:-=+*/;<>[]{}()01#%&@";
 const SCRAMBLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
+/* ------------------------------------------------------------------ *
+ *  Score data — "Silent Night" (Franz Gruber, 1818; public domain), 6/8.
+ *  Shared by the picture and the sound so that lights, star and sweeps
+ *  land exactly on musical events.  Melody = [midi, length in eighths].
+ * ------------------------------------------------------------------ */
+const MEL = [
+  [[67,1.5],[69,.5],[67,1],[64,3]],                     //  1  Si-lent night
+  [[67,1.5],[69,.5],[67,1],[64,3]],                     //  2  Ho-ly night
+  [[74,2],[74,1],[71,3]],                               //  3  All is calm
+  [[72,2],[72,1],[67,3]],                               //  4  All is bright
+  [[69,2],[69,1],[72,1.5],[71,.5],[69,1]],              //  5  Round yon Vir-gin
+  [[67,1.5],[69,.5],[67,1],[64,3]],                     //  6  Moth-er and child
+  [[69,2],[69,1],[72,1.5],[71,.5],[69,1]],              //  7  Ho-ly in-fant so
+  [[67,1.5],[69,.5],[67,1],[64,3]],                     //  8  ten-der and mild
+  [[74,2],[74,1],[77,1.5],[74,.5],[71,1]],              //  9  Sleep in hea-ven-ly
+  [[72,6]],                                             // 10  peace            <- star
+  [[72,1.5],[67,.5],[64,1],[67,1.5],[65,.5],[62,1]],    // 11  Sleep in hea-ven-ly
+  [[60,6]],                                             // 12  peace            <- final chord
+];
+const CHORDS = {                                         // r = bass root, f = bass fifth, p = pad voicing
+  C: {r: 48, f: 55, p: [60, 64, 67]},
+  G: {r: 43, f: 50, p: [59, 62, 67]},
+  F: {r: 41, f: 48, p: [57, 60, 65]},
+};
+const PROG = ['C','C','G','C','F','C','F','C','G','C','C','C'];
+const chordAt = (bar, u) => CHORDS[bar === 10 && u >= 4.5 ? 'G' : PROG[bar]];
+
+// the 13 notes of the last phrase: each one lights a share of the 176 lights
+const ONSETS_C = [], NOTES_C = [];
+for (let b = 8; b < 12; b++) { let u = 0; for (const [m, len] of MEL[b]) { ONSETS_C.push(b * BAR + u * E); NOTES_C.push(m); u += len; } }
+const IGN = Array.from({length: LIGHTS}, (_, i) =>
+  ONSETS_C[Math.min(ONSETS_C.length - 1, Math.floor(i / LIGHTS * ONSETS_C.length))] + hash(i, 7) * 0.22);
+
 // gift `t` is seconds after the 2026 sweep completes
 const GIFTS = [
-  {x: 8,   y: 1000, w: 105, h: 115, c: [225,62,58],  t: 2.5},
-  {x: 190, y: 1065, w: 150, h: 105, c: [62,92,225],  t: 3.0},
-  {x: 800, y: 1010, w: 90,  h: 110, c: [215,62,72],  t: 3.4},
-  {x: 905, y: 985,  w: 120, h: 150, c: [232,66,60],  t: 3.8},
-  {x: 700, y: 1085, w: 85,  h: 70,  c: [72,102,232], t: 4.2},
+  {x: 8,   y: 1000, w: 105, h: 115, c: [225,62,58],  t: 1.8},
+  {x: 190, y: 1065, w: 150, h: 105, c: [62,92,225],  t: 2.2},
+  {x: 800, y: 1010, w: 90,  h: 110, c: [215,62,72],  t: 2.6},
+  {x: 905, y: 985,  w: 120, h: 150, c: [232,66,60],  t: 3.0},
+  {x: 700, y: 1085, w: 85,  h: 70,  c: [72,102,232], t: 3.4},
 ];
 
 /* ------------------------------------------------------------------ *
@@ -150,6 +201,7 @@ function typeLines(c, lines, t0, cps, x, y0, cw, lh, col, t, withCursor) {
  *  ERA 0 — 1984: monochrome low-res bitmap
  * ------------------------------------------------------------------ */
 const GRAY = [214, 214, 208];
+const showHud = () => !(DY < 40 && UI > 1.3);       // landscape phones: no room for decorative HUD text
 const S0 = {
   cw: 18, ch: 30, font: 'bold 28px ' + FONT, tiers: 3, step0: 0.62, R: R * 0.8, rotMul: 0, uFreq: 1,
   cell(c) {
@@ -165,8 +217,7 @@ const S0 = {
     return null;
   }
 };
-const BOOT0 = ["CHRISTMAS BASIC V1.0", "(C) 1984   64K RAM OK", "", "READY.", "10 FOR I=1 TO 28",
-  "20 PRINT SPC(28-I);", "30 NEXT I", "RUN"];
+const BOOT0 = ["XMAS BASIC 1.0", "(C) 1984  64K OK", "READY.", "RUN"];
 
 function layer0(t) {
   S0.t = t;
@@ -174,7 +225,7 @@ function layer0(t) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, lo.width, lo.height);
   c.setTransform(1 / LO, 0, 0, 1 / LO, 0, 0);
   c.font = S0.font; c.textAlign = 'center'; c.textBaseline = 'middle';
-  typeLines(c, BOOT0, BOOT0_T, 30, 24, 36, 18, 30, GRAY, t, true);
+  typeLines(c, BOOT0, BOOT0_T, 45, 24, 70, 18, 30, GRAY, t, true);
   const reveal = Y0 + (Y1 - Y0 + 140) * ramp(t, REVEAL0, REVEAL1);
   const revealY = t < REVEAL0 ? -1 : reveal;
   if (t > REVEAL0) {
@@ -220,10 +271,10 @@ const TERM1 = ["login: santa", "$ ./tree --density=high --spin", "compiling bran
 const GREEN = [70, 255, 120];
 
 function layer1(c, t, rot) {
-  S1.fill = 0.5 + 0.47 * ramp(t, TA1, TB0 - 1);
+  S1.fill = 0.5 + 0.47 * ramp(t, TA1, TB0 - 0.4);
   c.font = 'bold 17px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-  typeLines(c, TERM1, TA0 + 0.4, 34, 20, 30, 12, 20, GREEN, t, true);
-  drawTree(c, S1, rot * lerp(0.4, 1, ramp(t, TA1, TB0 - 2)));
+  typeLines(c, TERM1, TA0 + 0.2, 44, 20, 64, 12, 20, GREEN, t, true);
+  drawTree(c, S1, rot * lerp(0.4, 1, ramp(t, TA1, TB0 - 0.8)));
   // trunk
   for (let row = Math.floor(Y1 / 20); row * 20 < Y1 + 120; row++) {
     const cy = row * 20 + 10;
@@ -234,7 +285,7 @@ function layer1(c, t, rot) {
   }
   for (let x = 40; x < W - 30; x += 12) glyphAt(c, '-', x, Y1 + 150, [40, 160, 80], 0.5);
   // lights
-  const n = Math.floor(44 * ramp(t, TA1, TB0 - 2));
+  const n = Math.floor(44 * ramp(t, TA0 + 0.8, TB0 - 0.4));
   for (let i = 0; i < n; i++) {
     const k = i % 6, j = Math.floor(i / 6), hh = (k + 0.05) / 6;
     const ang = j * (Math.PI * 2 / 7.3) + k * 0.7 + rot;
@@ -246,7 +297,7 @@ function layer1(c, t, rot) {
     c.font = 'bold 19px ' + FONT; glyphAt(c, '*', x, y, [190, 255, 200], a);
   }
   // star
-  const sa = ramp(t, TA0 + 1.5, TA1 + 1), pulse = 0.75 + 0.25 * Math.sin(t * 5);
+  const sa = ramp(t, TA0 + 0.8, TA1 + 0.6), pulse = 0.75 + 0.25 * Math.sin(t * 5);
   if (sa > 0) {
     const g = c.createRadialGradient(CX, Y0 - 6, 0, CX, Y0 - 6, 50);
     g.addColorStop(0, rgba(GREEN, 0.45 * sa * pulse)); g.addColorStop(1, rgba(GREEN, 0));
@@ -258,7 +309,7 @@ function layer1(c, t, rot) {
   // status line
   c.font = `${13 * UI}px ${FONT}`; c.textAlign = 'left';
   const deg = (((13 + 31.4 * t) % 360) + 360) % 360;
-  glyphAt(c, `XMAS.EXE  rot=${deg.toFixed(1).padStart(5, '0')}  lights=${String(n).padStart(3, '0')}`, 14, 1262, GREEN, 0.8);
+  if (showHud()) glyphAt(c, `XMAS.EXE  rot=${deg.toFixed(1).padStart(5, '0')}  lights=${String(n).padStart(3, '0')}`, 14, 1262, GREEN, 0.8);
   c.textAlign = 'center';
 }
 
@@ -305,7 +356,8 @@ function renderGround(t) {
 
 function layer2(c, t, rot) {
   const u = t - TB1;                       // seconds since the 2026 stage began
-  const lightsOn = Math.floor(LIGHTS * ramp(u, 0.3, 4));
+  let lightsOn = 0;
+  for (let i = 0; i < LIGHTS; i++) if (t >= IGN[i]) lightsOn++;   // each melody note lights its share
   S2.lightsOn = lightsOn;
   c.textBaseline = 'middle'; c.textAlign = 'center';
 
@@ -318,20 +370,23 @@ function layer2(c, t, rot) {
 
   // lights
   const perTier = LIGHTS / 9;
-  for (let i = 0; i < lightsOn; i++) {
+  for (let i = 0; i < LIGHTS; i++) {
+    const age = t - IGN[i];
+    if (age < 0) continue;
+    const flash = Math.max(0, 1 - age / 0.55);                       // a brief bloom as the light ignites
     const k = i % 9, j = Math.floor(i / 9), hh = (k + 0.03) / 9;
     const ang = j * (Math.PI * 2 / perTier) + k * 0.7 + rot;
     const rr = R * (1 - hh) * 0.99;
     const x = CX + rr * Math.sin(ang), y = Y1 - hh * HF, depth = Math.cos(ang);
     const tw = 0.6 + 0.4 * Math.sin(t * 3 + i * 1.7);
     const col = LIGHT_COLS[i % LIGHT_COLS.length];
-    const a = depth > 0 ? 0.4 + 0.4 * tw : 0.08;
-    c.fillStyle = rgba(col, a * 0.22); c.beginPath(); c.arc(x, y, 6, 0, 6.283); c.fill();
-    c.fillStyle = rgba(col, a); c.beginPath(); c.arc(x, y, depth > 0 ? 2 : 1.2, 0, 6.283); c.fill();
+    const a = Math.min(1, (depth > 0 ? 0.4 + 0.4 * tw : 0.08) + flash * 0.6);
+    c.fillStyle = rgba(col, a * 0.22); c.beginPath(); c.arc(x, y, 6 + 9 * flash, 0, 6.283); c.fill();
+    c.fillStyle = rgba(col, a); c.beginPath(); c.arc(x, y, (depth > 0 ? 2 : 1.2) + 1.6 * flash, 0, 6.283); c.fill();
   }
 
   // star
-  const sa = ramp(u, 3.5, 5.5);
+  const sa = ramp(t, STAR_T, STAR_T + 0.9);
   if (sa > 0) {
     const ty = Y0 - 4, pulse = 0.8 + 0.2 * Math.sin(t * 4);
     const g = c.createRadialGradient(CX, ty, 0, CX, ty, 60);
@@ -376,7 +431,7 @@ function layer2(c, t, rot) {
 
   // greeting
   const text = "MERRY CHRISTMAS 2026";
-  const prog = ramp(u, 5, 8) * text.length;
+  const prog = ramp(u, 2.9, 5.7) * text.length;
   c.font = 'bold 24px ' + FONT;
   for (let i = 0; i < text.length; i++) {
     if (i >= prog) break;
@@ -388,9 +443,9 @@ function layer2(c, t, rot) {
   // HUD
   c.textAlign = 'left'; c.font = `${12 * UI}px ${FONT}`; c.letterSpacing = '2px';
   const deg = (((13 + 31.4 * t) % 360) + 360) % 360;
-  glyphAt(c, 'ASCII CHRISTMAS', 14, 1250, [150, 160, 190], 0.75);
+  if (showHud()) glyphAt(c, 'ASCII CHRISTMAS', 14, 1250, [150, 160, 190], 0.75);
   c.letterSpacing = '0px';
-  glyphAt(c, `rotation ${deg.toFixed(2).padStart(6, '0')}°   lights ${String(lightsOn).padStart(3, '0')}`, 14, 1250 + 22 * UI, [130, 140, 170], 0.7);
+  if (showHud()) glyphAt(c, `rotation ${deg.toFixed(2).padStart(6, '0')}°   lights ${String(lightsOn).padStart(3, '0')}`, 14, 1250 + 22 * UI, [130, 140, 170], 0.7);
   c.textAlign = 'center';
 }
 
@@ -406,7 +461,7 @@ function yearAt(t) {
 function drawTimeline(t, e) {
   const year = yearAt(t);
   const col = e < 1 ? mix3([205, 205, 200], [90, 255, 130], e) : mix3([90, 255, 130], [255, 214, 150], e - 1);
-  const x0 = 150, x1 = 930, y = HC - 22 * Math.min(UI, 1.4) - 2;
+  const x0 = 150, x1 = 930, y = HC - 14 * UI - 10;
   const X = yr => x0 + (yr - 1984) / 42 * (x1 - x0);
   const xp = X(year);
   ctx.save();
@@ -524,28 +579,358 @@ function frame(tt) {
 }
 
 /* ------------------------------------------------------------------ *
- *  clock, replay, resize
+ *  Sound — everything is synthesised live with the Web Audio API.
+ *  1984: authentic 8-bit (pulse + triangle) -> retro synth -> warm
+ *  music box / piano / bells with reverb.  Era weights follow the picture.
  * ------------------------------------------------------------------ */
-const btn = document.getElementById('replay');
-let t0 = performance.now(), hiddenAt = 0;
-function replay() { t0 = performance.now(); btn.classList.remove('on'); btn.blur(); }
-btn.addEventListener('click', replay);
-addEventListener('keydown', ev => { if (ev.key === 'r' || ev.key === 'R') replay(); });
-// don't let the story run on while the tab is hidden
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) hiddenAt = performance.now(); else t0 += performance.now() - hiddenAt;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const Snd = { ctx: null, master: null, conv: null, noise: null, pw: {}, bus: null, on: true, vol: 0.7, timer: 0, cursor: null };
+
+function sndGraph(ctx) {
+  Snd.ctx = ctx;
+  Snd.master = ctx.createGain(); Snd.master.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 3.5; comp.attack.value = 0.005; comp.release.value = 0.25;
+  Snd.master.connect(comp); comp.connect(ctx.destination);
+  // procedural reverb: decaying, darkened noise
+  const len = Math.floor(ctx.sampleRate * 2.8), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < len; i++) { lp += ((Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6) - lp) * 0.35; d[i] = lp; }
+  }
+  Snd.conv = ctx.createConvolver(); Snd.conv.buffer = ir;
+  const rv = ctx.createGain(); rv.gain.value = 0.9; Snd.conv.connect(rv); rv.connect(Snd.master);
+  // white noise
+  const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  Snd.noise = nb;
+  // pulse waves for the 8-bit duty cycles (band-limited to 40 partials)
+  for (const d of [0.5, 0.25, 0.125]) {
+    const re = new Float32Array(41), im = new Float32Array(41);
+    for (let n = 1; n <= 40; n++) {
+      const c = (2 / (n * Math.PI)) * Math.sin(n * Math.PI * d);
+      re[n] = c * Math.cos(n * Math.PI * d); im[n] = c * Math.sin(n * Math.PI * d);
+    }
+    Snd.pw[d] = ctx.createPeriodicWave(re, im);
+  }
+}
+let silentEl = null;
+function unlockIOSAudio() {
+  try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch (e) {}
+  // older iOS: a looping silent <audio> element moves the page to the media channel (generated, not a file)
+  if (silentEl || !/iP(hone|ad|od)/.test(navigator.userAgent)) return;
+  const n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  silentEl = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+  silentEl.loop = true; silentEl.setAttribute('playsinline', '');
+  const pr = silentEl.play(); if (pr && pr.catch) pr.catch(() => {});
+}
+function sndInit() {
+  if (Snd.ctx) return true;
+  unlockIOSAudio();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return false;
+  try { sndGraph(new AC({ latencyHint: 'interactive' })); } catch (e) { return false; }
+  return true;
+}
+function newBus() { const c = Snd.ctx, dry = c.createGain(), wet = c.createGain(); dry.connect(Snd.master); wet.connect(Snd.conv); return { dry, wet }; }
+function out(node, wet) {
+  node.connect(Snd.bus.dry);
+  if (wet > 0.004) { const s = Snd.ctx.createGain(); s.gain.value = wet; node.connect(s); s.connect(Snd.bus.wet); }
+}
+
+// ---- voices -------------------------------------------------------
+function vPulse(when, f, dur, g, duty, wet) {            // NES-style pulse channel: stepped envelope, gated notes
+  const c = Snd.ctx, o = c.createOscillator(), a = c.createGain();
+  o.setPeriodicWave(Snd.pw[duty]); o.frequency.value = f;
+  a.gain.setValueAtTime(0, when); a.gain.linearRampToValueAtTime(g, when + 0.002);
+  a.gain.setValueAtTime(g * 0.78, when + 0.09); a.gain.setValueAtTime(g * 0.78, when + dur * 0.9);
+  a.gain.linearRampToValueAtTime(0, when + dur * 0.9 + 0.012);
+  o.connect(a); out(a, wet); o.start(when); o.stop(when + dur + 0.05);
+}
+function vTri(when, f, dur, g, wet) {                    // NES triangle bass
+  const c = Snd.ctx, o = c.createOscillator(), a = c.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  a.gain.setValueAtTime(0, when); a.gain.linearRampToValueAtTime(g, when + 0.003);
+  a.gain.setValueAtTime(g, when + dur * 0.85); a.gain.linearRampToValueAtTime(0, when + dur * 0.85 + 0.015);
+  o.connect(a); out(a, wet); o.start(when); o.stop(when + dur + 0.05);
+}
+function vSaw(when, f, dur, g, cut, wet) {               // analogue-ish synth: detuned saws, plucked filter
+  const c = Snd.ctx, a = c.createGain(), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.Q.value = 2.5;
+  lp.frequency.setValueAtTime(cut * 0.4, when); lp.frequency.exponentialRampToValueAtTime(cut, when + 0.08);
+  lp.frequency.exponentialRampToValueAtTime(cut * 0.55, when + Math.max(0.2, dur));
+  for (const det of [-7, 7]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(when); o.stop(when + dur + 0.2); }
+  a.gain.setValueAtTime(0, when); a.gain.linearRampToValueAtTime(g, when + 0.012);
+  a.gain.setValueAtTime(g * 0.8, when + dur * 0.8); a.gain.linearRampToValueAtTime(0, when + dur + 0.12);
+  lp.connect(a); out(a, wet);
+}
+function vBox(when, f, g, wet) {                         // music box: a few sine partials with plucky decays
+  const c = Snd.ctx;
+  for (const [r, pg, dec] of [[1, 1, 2.2], [2, 0.3, 1.0], [3, 0.12, 0.55], [5.04, 0.05, 0.25]]) {
+    if (f * r > 9000) continue;
+    const o = c.createOscillator(), a = c.createGain();
+    o.frequency.value = f * r;
+    a.gain.setValueAtTime(0.0001, when); a.gain.linearRampToValueAtTime(g * pg, when + 0.002);
+    a.gain.exponentialRampToValueAtTime(0.0001, when + dec);
+    o.connect(a); out(a, wet); o.start(when); o.stop(when + dec + 0.05);
+  }
+}
+function vPiano(when, f, g, m, wet) {                    // soft piano: triangle+harmonics, pitch-dependent decay
+  const c = Snd.ctx, dec = clamp(2.8 - (m - 40) * 0.03, 0.9, 2.6);
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(8000, f * 5 + 900);
+  const a = c.createGain();
+  a.gain.setValueAtTime(0.0001, when); a.gain.linearRampToValueAtTime(g, when + 0.004);
+  a.gain.exponentialRampToValueAtTime(g * 0.25, when + 0.35); a.gain.exponentialRampToValueAtTime(0.0001, when + dec);
+  for (const [type, r, pg, det] of [['triangle', 1, 1, -3], ['triangle', 1, 0.7, 4], ['sine', 2, 0.32, 0], ['sine', 3, 0.12, 0], ['sine', 4, 0.05, 0]]) {
+    const o = c.createOscillator(), og = c.createGain(); o.type = type; o.frequency.value = f * r; o.detune.value = det;
+    og.gain.value = pg * 0.6; o.connect(og); og.connect(lp); o.start(when); o.stop(when + dec + 0.05);
+  }
+  lp.connect(a); out(a, wet);
+}
+function vBell(when, f, g, wet) {                        // bell: inharmonic partials, long ring
+  const c = Snd.ctx;
+  for (const [r, pg, dec] of [[1, 1, 3.2], [2, 0.55, 2.2], [2.76, 0.4, 1.6], [5.4, 0.18, 0.9], [8.93, 0.09, 0.5]]) {
+    if (f * r > 12000) continue;
+    const o = c.createOscillator(), a = c.createGain();
+    o.frequency.value = f * r;
+    a.gain.setValueAtTime(0.0001, when); a.gain.linearRampToValueAtTime(g * pg, when + 0.002);
+    a.gain.exponentialRampToValueAtTime(0.0001, when + dec);
+    o.connect(a); out(a, wet); o.start(when); o.stop(when + dec + 0.05);
+  }
+}
+function vPad(when, f, dur, g, wet) {                    // warm pad: detuned saws through a soft low-pass
+  const c = Snd.ctx, a = c.createGain(), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 850; lp.Q.value = 0.7;
+  for (const det of [-9, 0, 9]) { const o = c.createOscillator(); o.type = det ? 'sawtooth' : 'triangle'; o.frequency.value = f; o.detune.value = det; o.connect(lp); o.start(when); o.stop(when + dur + 1.2); }
+  a.gain.setValueAtTime(0.0001, when); a.gain.linearRampToValueAtTime(g, when + 0.45);
+  a.gain.setValueAtTime(g, when + dur); a.gain.linearRampToValueAtTime(0.0001, when + dur + 0.9);
+  lp.connect(a); out(a, wet);
+}
+function vHat(when, g) {
+  const c = Snd.ctx, s = c.createBufferSource(), hp = c.createBiquadFilter(), a = c.createGain();
+  s.buffer = Snd.noise; hp.type = 'highpass'; hp.frequency.value = 7000;
+  a.gain.setValueAtTime(g, when); a.gain.exponentialRampToValueAtTime(0.0001, when + 0.045);
+  s.connect(hp); hp.connect(a); out(a, 0); s.start(when, Math.random() * 0.5, 0.06);
+}
+function vSweep(when, dur, g, f0, f1, wet) {             // filtered-noise sweep (render pass)
+  const c = Snd.ctx, s = c.createBufferSource(), bp = c.createBiquadFilter(), a = c.createGain();
+  s.buffer = Snd.noise; s.loop = true; bp.type = 'bandpass'; bp.Q.value = 3;
+  bp.frequency.setValueAtTime(f0, when); bp.frequency.exponentialRampToValueAtTime(f1, when + dur);
+  a.gain.setValueAtTime(0.0001, when); a.gain.linearRampToValueAtTime(g, when + dur * 0.6);
+  a.gain.linearRampToValueAtTime(0.0001, when + dur);
+  s.connect(bp); bp.connect(a); out(a, wet); s.start(when); s.stop(when + dur + 0.05);
+}
+function vGlide(when, dur, f0, f1, g, duty) {            // 8-bit rising glide
+  const c = Snd.ctx, o = c.createOscillator(), a = c.createGain();
+  o.setPeriodicWave(Snd.pw[duty]); o.frequency.setValueAtTime(f0, when); o.frequency.exponentialRampToValueAtTime(f1, when + dur);
+  a.gain.setValueAtTime(g, when); a.gain.setValueAtTime(g, when + dur * 0.85); a.gain.linearRampToValueAtTime(0, when + dur);
+  o.connect(a); out(a, 0.05); o.start(when); o.stop(when + dur + 0.05);
+}
+
+function play(ev, when) {
+  const f = mtof(ev.m);
+  switch (ev.v) {
+    case 'pulse': vPulse(when, f, ev.d, ev.g, ev.p, ev.w); break;
+    case 'tri':   vTri(when, f, ev.d, ev.g, ev.w); break;
+    case 'saw':   vSaw(when, f, ev.d, ev.g, ev.p, ev.w); break;
+    case 'box':   vBox(when, f, ev.g, ev.w); break;
+    case 'piano': vPiano(when, f, ev.g, ev.m, ev.w); break;
+    case 'bell':  vBell(when, f, ev.g, ev.w); break;
+    case 'pad':   vPad(when, f, ev.d, ev.g, ev.w); break;
+    case 'hat':   vHat(when, ev.g); break;
+    case 'beep':  vPulse(when, 1000, ev.d, ev.g, 0.5, 0); break;
+    case 'glide': vGlide(when, ev.d, 180, 1900, ev.g, 0.25); break;
+    case 'sweep': vSweep(when, ev.d, ev.g, ev.p ? 500 : 300, ev.p ? 7000 : 3500, ev.w); break;
+  }
+}
+
+// ---- arrangement: which instruments play, by musical time -----------
+// chip: 8-bit pulse/triangle · syn: retro synth + harmonies · box: music box, piano, bells, pad
+const WT = T => ({ c: 1 - ramp(T, 6.0, 11.3), s: ramp(T, 4.1, 5.9) * (1 - ramp(T, 10.6, 12.4)), b: ramp(T, 9.6, 11.5) });
+
+function buildPass(off, loop) {
+  const ev = [];
+  const lv = loop ? 0.7 : 1;                          // the ambient loop sits softer than the main performance
+  const add = (t, v, m, d, g, w = 0, p = 0) => { g *= lv; if (g > 0.004) ev.push({ t: off + t, v, m, d, g, w, p }); };
+  for (let b = 0; b < 12; b++) {
+    const base = b * BAR;
+    let u = 0;
+    for (const [m, len] of MEL[b]) {                       // melody
+      const t = base + u * E, d = len * E, w = WT(loop ? 99 : t), chp = chordAt(b, u).p;
+      add(t, 'pulse', m, d, 0.17 * w.c, 0.02, 0.5);
+      if (w.s > 0.01) {
+        add(t, 'saw', m, d, 0.10 * w.s, 0.12, 2600);
+        let hm = -99;                                        // harmony: nearest chord tone a third or more below
+        for (const p of chp) for (let j = -2; j <= 2; j++) { const c2 = p + 12 * j; if (c2 <= m - 3 && c2 > hm) hm = c2; }
+        add(t, 'pulse', hm, d, 0.075 * w.s, 0.05, 0.25);
+      }
+      if (w.b > 0.01) {
+        add(t, 'box', m, 0, 0.22 * w.b, 0.35);
+        add(t, 'piano', m, 0, 0.17 * w.b, 0.3);
+        if (len >= 2.5) add(t, 'bell', m + 12, 0, 0.045 * w.b, 0.6);
+      }
+      u += len;
+    }
+    for (const hf of [0, 3]) {                             // bass, hats, pad — per half bar
+      const t = base + hf * E, w = WT(loop ? 99 : t), ch = chordAt(b, hf), bm = hf ? ch.f : ch.r;
+      if (b >= 2) add(t, 'tri', bm, 2.6 * E, 0.20 * w.c, 0.02);
+      add(t, 'saw', bm, 2.6 * E, 0.11 * w.s, 0.05, 700);
+      add(t, 'hat', 0, 0, 0.035 * w.s);
+      add(t + 1.5 * E, 'hat', 0, 0, 0.02 * w.s);
+      add(t, 'piano', bm, 0, 0.10 * w.b, 0.3);
+      for (const p of ch.p) add(t, 'pad', p, 3 * E + 0.25, 0.045 * w.b, 0.5);
+    }
+    for (let k = 0; k < 12; k++) {                         // arpeggio: quick pulse (synth era)
+      const t = base + k * 0.5 * E, w = WT(loop ? 99 : t);
+      if (b >= 4) add(t, 'pulse', chordAt(b, k * 0.5).p[k % 3] + 12, 0.5 * E, 0.04 * w.s, 0.05, 0.125);
+    }
+    for (let k = 0; k < 6; k++) {                          // arpeggio: soft music box (warm era)
+      const t = base + k * E + 0.07, w = WT(loop ? 99 : t);
+      add(t, 'box', chordAt(b, k).p[k % 3] + 12, 0, 0.03 * w.b, 0.4);
+    }
+  }
+  if (!loop) {                                             // events locked to the picture
+    add(0.08, 'beep', 0, 0.12, 0.09);                      // PC-speaker power-on beep
+    add(TA0, 'glide', 0, TA1 - TA0, 0.06);                 // 1984 -> CRT sweep
+    add(TA0, 'sweep', 0, TA1 - TA0, 0.05, 0.1, 0);
+    add(TB0, 'sweep', 0, TB1 - TB0, 0.08, 0.5, 1);         // CRT -> 2026 sweep
+    [84, 86, 88, 91, 93, 96, 98, 100, 103].forEach((m, i) => add(TB0 + i * (TB1 - TB0) / 9, 'bell', m, 0, 0.03, 0.6));
+    [84, 88, 91, 93, 96, 98, 100, 103].forEach((m, i) => add(STAR_T + i * 0.07, 'bell', m, 0, 0.05, 0.7));   // the star
+    ONSETS_C.forEach((t, i) => add(t + 0.03, 'bell', NOTES_C[i] + 24, 0, 0.022, 0.5));                       // lights twinkle with each note
+    [72, 76, 79, 84, 88].forEach(m => add(FINAL_T, 'bell', m, 0, 0.055, 0.7));                               // final chord
+    [84, 88, 91, 96, 100, 103].forEach((m, i) => add(FINAL_T + 0.25 + i * 0.09, 'bell', m, 0, 0.035, 0.8));
+  }
+  return ev;
+}
+
+// ---- scheduling ---------------------------------------------------
+const passes = [];
+function pass(p) {
+  return passes[p] || (passes[p] = buildPass(p === 0 ? 0 : LOOP_START + (p - 1) * LOOP_LEN, p > 0).sort((a, b) => a.t - b.t));
+}
+function sndSeek(now) { Snd.cursor = { p: now < LOOP_START ? 0 : 1 + Math.floor((now - LOOP_START) / LOOP_LEN), i: 0 }; }
+function sndTick() {
+  if (!Snd.ctx || !Snd.on || !Snd.bus || document.hidden || !running) return;
+  const now = clockT(), c = Snd.ctx, horizon = now + 0.8, cur = Snd.cursor;
+  for (;;) {
+    const list = pass(cur.p);
+    if (cur.i >= list.length) { cur.p++; cur.i = 0; continue; }
+    const ev = list[cur.i];
+    if (ev.t > horizon) break;
+    cur.i++;
+    if (ev.t < now - 0.03) continue;                       // already in the past (joined mid-story)
+    play(ev, Math.max(c.currentTime, c.currentTime + (ev.t - now) - (c.outputLatency || 0)));
+  }
+}
+function applyVol() {
+  if (!Snd.ctx) return;
+  Snd.master.gain.setTargetAtTime(Snd.on ? Math.pow(Snd.vol, 2) * 0.9 : 0, Snd.ctx.currentTime, 0.04);
+}
+function sndStop() {
+  clearInterval(Snd.timer);
+  const b = Snd.bus; Snd.bus = null;
+  if (b && Snd.ctx) { const n = Snd.ctx.currentTime; b.dry.gain.setTargetAtTime(0, n, 0.02); b.wet.gain.setTargetAtTime(0, n, 0.02); setTimeout(() => { try { b.dry.disconnect(); b.wet.disconnect(); } catch (e) {} }, 300); }
+}
+// (re)start the music in sync with the picture's current time — must be called from a user gesture the first time
+function sndStart() {
+  if (!Snd.on || !sndInit()) return;
+  Snd.ctx.resume();
+  sndStop(); Snd.bus = newBus(); sndSeek(clockT()); applyVol();
+  Snd.timer = setInterval(sndTick, 60); sndTick();
+}
+
+/* ------------------------------------------------------------------ *
+ *  clock, power-on gate, controls, replay, resize
+ * ------------------------------------------------------------------ */
+const btn = document.getElementById('replay'), sndBtn = document.getElementById('snd'),
+      volEl = document.getElementById('vol'), uiEl = document.getElementById('ui');
+let running = fixedT !== null;                 // browsers only allow audio after a gesture, so we wait for a "power on"
+let t0 = performance.now(), hiddenAt = 0, curT = 0;
+const clockT = () => running ? (performance.now() - t0) / 1000 : 0;
+
+const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+const stored = k => { try { return store && store.getItem(k); } catch (e) { return null; } };
+const save = (k, v) => { try { store && store.setItem(k, v); } catch (e) {} };
+Snd.on = stored('xmas.sound') !== '0';
+Snd.vol = stored('xmas.vol') !== null && !isNaN(parseFloat(stored('xmas.vol'))) ? clamp(parseFloat(stored('xmas.vol'))) : 0.7;
+volEl.value = Math.round(Snd.vol * 100);
+function paintSnd() {
+  sndBtn.textContent = Snd.on ? '♪ Sound on' : '♪ Sound off';
+  sndBtn.setAttribute('aria-pressed', String(Snd.on)); sndBtn.classList.toggle('off', !Snd.on);
+}
+paintSnd();
+if (!(window.AudioContext || window.webkitAudioContext)) { Snd.on = false; sndBtn.hidden = true; volEl.hidden = true; }
+function setSound(on) {
+  Snd.on = on; save('xmas.sound', on ? '1' : '0'); paintSnd();
+  if (on) sndStart(); else { sndStop(); applyVol(); }
+}
+sndBtn.addEventListener('click', () => { setSound(!Snd.on); sndBtn.blur(); });
+volEl.addEventListener('input', () => {
+  Snd.vol = volEl.value / 100; save('xmas.vol', String(Snd.vol));
+  if (Snd.vol > 0 && !Snd.on) setSound(true); else applyVol();
 });
-let curT = 0;
-addEventListener('resize', () => { setup(); frame(curT); });   // resizing clears the canvas: redraw at once
+
+function powerOn() {
+  if (running) return;
+  running = true; t0 = performance.now();
+  uiEl.classList.add('live');
+  if (Snd.on) sndStart();                      // inside the user's gesture, so the browser lets the audio start
+}
+function replay() {
+  t0 = performance.now(); btn.classList.remove('on'); btn.blur();
+  if (Snd.on) sndStart();                      // picture and music restart together
+}
+btn.addEventListener('click', replay);
+// iOS Safari doesn't deliver `click` for taps on non-interactive elements, so listen for the touch/pointer end as well
+for (const type of ['click', 'touchend', 'pointerup']) { cv.addEventListener(type, powerOn); document.addEventListener(type, powerOn); }
+addEventListener('keydown', ev => {
+  const k = ev.key.toLowerCase();
+  if (!running) { if (k === 'm') { setSound(!Snd.on); return; } if (!ev.metaKey && !ev.ctrlKey && !ev.altKey && k.length === 1 || k === 'enter' || k === ' ') powerOn(); return; }
+  if (k === 'r') replay(); else if (k === 'm') setSound(!Snd.on);
+});
+// don't let the story (or the music) run on while the tab is hidden
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = performance.now(); if (Snd.ctx && Snd.ctx.suspend) Snd.ctx.suspend(); }
+  else { t0 += performance.now() - hiddenAt; if (Snd.ctx && Snd.on && running) Snd.ctx.resume(); }
+});
+
+// the 1984 "power on" prompt
+function drawGate(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, HC);
+  const fs = 28 * Math.min(UI, 1.7), cy = HC / 2;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `bold ${fs}px ${FONT}`; ctx.fillStyle = rgba(GRAY, 0.92);
+  ctx.fillText('XMAS BASIC 1.0', W / 2, cy - fs * 1.6);
+  ctx.font = `bold ${fs * 0.7}px ${FONT}`;
+  ctx.fillText('PRESS ANY KEY OR TAP TO POWER ON' + (Math.floor(now / 500) % 2 === 0 ? '█' : ' '), W / 2, cy);
+  ctx.font = `${fs * 0.55}px ${FONT}`; ctx.fillStyle = rgba(GRAY, 0.45);
+  if (!sndBtn.hidden) ctx.fillText(Snd.on ? '♪ SOUND ON  ·  M TO MUTE' : '♪ SOUND OFF  ·  M TO UNMUTE', W / 2, cy + fs * 1.5);
+}
+
+addEventListener('resize', () => { setup(); if (running) frame(curT); else drawGate(performance.now()); });   // resizing clears the canvas
 setup();
 
+// slow device? render at a lower internal resolution instead of stuttering (smoothed frame interval, ignoring tab switches)
+let lastNow = 0, ema = 16, lastAdapt = 0;
+function adapt(now, t) {
+  const dt = now - lastNow; lastNow = now;
+  if (dt > 0 && dt < 120) ema += (dt - ema) * 0.05;
+  if (t > 1.5 && ema > 45 && DPR > 1.01 && now - lastAdapt > 1500 && !document.hidden) {
+    lastAdapt = now; DPR_CAP = Math.max(1, DPR * 0.8); ema = 16; setup(); frame(curT);
+  }
+}
 function loop(now) {
+  if (!running) { drawGate(now); requestAnimationFrame(loop); return; }
   const t = fixedT !== null ? parseFloat(fixedT) : (now - t0) / 1000;
   curT = t;
-  btn.classList.toggle('on', t >= T_FINAL + 6);     // offered once the greeting has finished
+  btn.classList.toggle('on', t >= FINAL_T + 3.2);     // offered once the greeting has finished
   frame(t);
-  if (fixedT === null) requestAnimationFrame(loop);
+  if (fixedT === null) { adapt(now, t); requestAnimationFrame(loop); }
 }
+if (fixedT !== null) uiEl.classList.add('live');
 requestAnimationFrame(loop);
 </script>
 </body>
