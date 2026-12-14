@@ -23,6 +23,12 @@
   #replay{opacity:0;pointer-events:none;color:rgba(255,214,150,.78);border-color:rgba(255,214,150,.3);background:rgba(255,214,150,.05)}
   #replay.on{opacity:1;pointer-events:auto}
   #replay:hover,#replay:focus-visible{background:rgba(255,214,150,.16);color:#ffe2b8}
+#play{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px}
+#play[hidden]{display:none}
+#play button{background:#101519ed;color:#ffdfa0;border-radius:22px;letter-spacing:.06em}
+.b,#vol{height:44px}
+@media(max-width:480px){#ui{gap:4px}.b{padding:0 8px;letter-spacing:.04em}#vol{width:54px}}
+@media(orientation:landscape) and (max-height:510px){#play{left:auto;right:max(8px,env(safe-area-inset-right));transform:none;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -32,6 +38,7 @@
   <input id="vol" type="range" min="0" max="100" value="70" aria-label="Volume">
   <button id="replay" class="b" type="button" title="Replay (R)">&#8635; Replay 1984</button>
 </div>
+<div id="play" hidden><button class="b" id="gift" aria-live="polite">✧ Tap to light · 0/8</button><button class="b" id="sendTree">↗ Share</button></div>
 <script>
 /* ------------------------------------------------------------------ *
  *  ASCII Christmas — a computer evolving from 1984 to 2026.
@@ -505,7 +512,7 @@ function sweepBar(y, col) {
 function frame(tt) {
   const t = Math.max(0, tt);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const rot = (13 + 31.4 * t) * Math.PI / 180;
+  const rot = turn + (13 + 31.4 * t) * Math.PI / 180;
   const sA = ease((t - TA0) / (TA1 - TA0)), sB = ease((t - TB0) / (TB1 - TB0));
   const e = t < TA0 ? 0 : t < TA1 ? sA : t < TB0 ? 1 : t < TB1 ? 1 + sB : 2;
   const crtAmt = e <= 1 ? 0.18 + 0.82 * e : clamp(2 - e);   // CRT-ness: faint -> full -> gone
@@ -872,13 +879,97 @@ volEl.addEventListener('input', () => {
   if (Snd.vol > 0 && !Snd.on) setSound(true); else applyVol();
 });
 
+// Mobile play. Store normalized scene coordinates so decorations survive rotation.
+const gift = document.querySelector('#gift'), sendTree = document.querySelector('#sendTree');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const palette = ['#ff827b','#8effcf','#ffdb85','#9dcfff','#ffc2ea'];
+const tune = [392,440,392,329.63,392,440,392,329.63];
+let taps=0, lights = [], turn = 0, drag = null, burst = -10;
+function resetGift(){
+  taps=0; lights = []; turn = 0; drag = null; burst = -10;
+  gift.textContent = '✧ Tap to light · 0/8';
+}
+function light(x,y){
+  const i = taps++, note = tune[i%8];
+  if(lights.length===32) lights.shift();
+  lights.push({x,y,t:curT,color:palette[(i+Math.floor(x))%5]});
+  if(Snd.on && Snd.bus && Snd.ctx && Snd.ctx.state==='running')
+    vBox(Snd.ctx.currentTime+.01,note,.045,.15);
+  if(taps%8===0) burst=curT;
+  gift.textContent = taps%8 ? '✦ Light up · '+taps%8+'/8' : '★ Merry Christmas!';
+}
+function autoLight(){
+  const i=taps%8;
+  light(CX+Math.sin(i*2.4)*(55+i*32),Y0+145+i*91);
+}
+gift.onclick=autoLight;
+cv.style.touchAction='pinch-zoom';
+cv.onpointerdown=e=>{
+  if(!running || !e.isPrimary || e.button!==0){ drag=null; return; }
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:turn,moved:false};
+  cv.setPointerCapture(e.pointerId);
+};
+cv.onpointermove=e=>{
+  if(!drag || drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x;
+  if(Math.hypot(dx,e.clientY-drag.y)>8)drag.moved=true;
+  if(drag.moved)turn=drag.a+dx*5/cv.getBoundingClientRect().width;
+};
+cv.onpointercancel=cv.onlostpointercapture=()=>{drag=null};
+cv.onpointerup=e=>{
+  const d=drag; drag=null;
+  if(!d || d.id!==e.pointerId || d.moved)return;
+  const b=cv.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width, y=(e.clientY-b.top)*HC/b.height-DY;
+  if(y<Y0-45 || y>Y1+35 || Math.abs(x-CX)>R*clamp((y-Y0)/HF)+55)autoLight();
+  else light(x,y);
+};
+function drawGift(t){
+  ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,DY*DPR);
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const p of lights){
+    ctx.fillStyle=ctx.shadowColor=p.color; ctx.shadowBlur=12*DPR;
+    ctx.font=(40+(reduce.matches?0:30*Math.max(0,1-(t-p.t)*2)))+'px monospace';
+    ctx.fillText('✦',p.x,p.y);
+  }
+  const f=(t-burst)/2.4;
+  if(f>=0 && f<1 && !reduce.matches){
+    ctx.shadowBlur=0; ctx.globalAlpha=1-f*f; ctx.font='32px monospace';
+    for(let i=0;i<64;i++){
+      ctx.fillStyle=palette[i%5];
+      ctx.fillText(i%2?'*':'+',CX+Math.sin(i*17)*f*650,Y0-f*(240+i%7*70)+1300*f*f);
+    }
+  }
+  ctx.restore();
+}
+sendTree.onclick=async()=>{
+  const base=location.protocol==='https:'?location.origin+location.pathname:'https://tz-streampower.github.io/Christmas-Tree-Coding/';
+  const url=base+(lights.length?'#lights='+lights.map(p=>Math.round(p.x)+'-'+Math.round(p.y)).join('.'):'');
+  try{
+    if(navigator.share){await navigator.share({title:document.title,text:'Light up a Christmas tree with me ✨',url});return}
+  }catch(e){if(e.name==='AbortError')return}
+  try{
+    await navigator.clipboard.writeText(url);
+    sendTree.textContent='Copied ✓';
+    setTimeout(()=>sendTree.textContent='↗ Share',1800);
+  }catch{prompt('Copy this Christmas tree link',url)}
+};
+
 function powerOn() {
   if (running) return;
+  document.querySelector("#play").hidden=false;
+  if(location.hash.startsWith('#lights=')){
+    for(const pair of location.hash.slice(8,360).split('.').slice(0,32)){
+      if(!/^\d{1,4}-\d{1,4}$/.test(pair))continue;
+      const [x,y]=pair.split('-').map(Number);
+      if(x>=0 && x<=W && y>=Y0-45 && y<=Y1+35)light(x,y);
+    }
+  }
   running = true; t0 = performance.now();
   uiEl.classList.add('live');
   if (Snd.on) sndStart();                      // inside the user's gesture, so the browser lets the audio start
 }
 function replay() {
+  resetGift();
   t0 = performance.now(); btn.classList.remove('on'); btn.blur();
   if (Snd.on) sndStart();                      // picture and music restart together
 }
@@ -927,7 +1018,7 @@ function loop(now) {
   const t = fixedT !== null ? parseFloat(fixedT) : (now - t0) / 1000;
   curT = t;
   btn.classList.toggle('on', t >= FINAL_T + 3.2);     // offered once the greeting has finished
-  frame(t);
+  frame(t); drawGift(t);
   if (fixedT === null) { adapt(now, t); requestAnimationFrame(loop); }
 }
 if (fixedT !== null) uiEl.classList.add('live');
