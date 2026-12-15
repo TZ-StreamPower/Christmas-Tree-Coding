@@ -2,10 +2,14 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1728;color:#fff9e9;font:14px system-ui;overflow:hidden}canvas{display:block;touch-action:none}header,footer{position:fixed;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 1px 9px #122034}header{top:0;padding: max(14px,env(safe-area-inset-top)) 0 54px;background:linear-gradient(#08182b99,transparent)}small{font:11px Georgia;letter-spacing:.37em}h1{font:italic clamp(19px,min(5.9vw,4vh),48px) Georgia;margin:6px}footer{bottom:0;padding:46px 0 max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#071628bd)}nav{display:inline-flex;gap:3px;padding:4px;background:#0c1729c9;border:1px solid #ffffff45;border-radius:40px;pointer-events:auto;backdrop-filter:blur(10px)}button{cursor:pointer;color:inherit;background:none;border:0;border-radius:30px;min-height:44px;padding:0 clamp(12px,4vw,29px);font:14px system-ui}button[aria-pressed=true]{background:#ffe6b6;color:#271d14}p{margin:0 0 7px;font-size:12px;letter-spacing:.12em}#home{position:fixed;right:16px;top:max(22px,env(safe-area-inset-top));background:#0c17298c;padding:0;width:44px;font-size:22px}
 @media(max-width:540px){h1{font-size:5vw}#home{top:6px;right:6px;min-height:38px;width:38px}}
+#tour{position:fixed;left:12px;top:max(12px,env(safe-area-inset-top));padding:0 12px;background:#091729ba;border:1px solid #ffffff40;font-size:12px}
+@media(max-width:680px){#tour{top:78px}}
 </style>
 <header><small>LONDON　·　W1</small><h1>Christmas on Regent Street</h1></header>
-<footer><p>拖动环视　·　双指缩放　·　轻点添灯</p><nav><button>圣诞雪夜</button><button>傍晚晚霞</button><button>冬日白昼</button></nav></footer><button id="home" aria-label="恢复视角">↺</button>
+<button id="tour">看橱窗</button><footer><p>拖动环视　·　双指缩放　·　轻点添灯</p><nav><button>圣诞雪夜</button><button>傍晚晚霞</button><button>冬日白昼</button></nav></footer><button id="home" aria-label="恢复视角">↺</button>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="addons/windows.js"></script>
+<script src="addons/street.js"></script>
 <script>
 const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(45,1,.12,160),R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 document.body.prepend(R.domElement);
@@ -105,8 +109,15 @@ function facade(side,z,i){
  part(.1,1.59,0,.45,3.18,7.95,shops[i%4]);
  for(let j=-1;j<=1;j++){
  const d=j*2.55;
- part(.36,1.47,d,.09,2.35,2.18,[0xf5c081,0xffdbab,0xc18155][(i+j+1)%3],'glass');
- for(let u of [-1,0,1])part(.44,1.5,d+u,.09,2.5,.069,ink);
+ const display=d===0 && Math.abs(z)<=8;
+ if(display){
+   part(.53,.425,d,.62,.15,2.12,0x61402b);
+   part(.53,.478,d,.63,.028,2.14,0xac7d43,'metal');
+   part(.39,1.35,d,.10,1.78,1.99,0x352126);
+   part(.61,2.16,d,.29,.042,1.93,0xffce85,'lit');
+   for(let s of [-1,1])part(.57,1.34,d+s*.975,.54,1.75,.06,0x402b1b);
+ }else part(.36,1.47,d,.09,2.35,2.18,[0xf5c081,0xffdbab,0xc18155][(i+j+1)%3],'glass');
+ for(let u of display?[-1,1]:[-1,0,1])part(.44,1.5,d+u,.09,2.5,.069,ink);
  part(.44,2.19,d,.12,.08,2.26,ink);
  for(let y of [5.43,8.96,h+.76]){
  let roof=y>h,hh=roof?1.16:2.23,o=roof?-.04:.1;
@@ -301,6 +312,62 @@ function points(data,texture,glowing){
 }
 const halos=points(bulbs,discTexture([[0,1],[.1,.55],[.3,.16],[1,0]]),true);
 const flakes=points(Array.from({length:2400},()=>[rand()*31-15.5,rand()*20,rand()*43-21,.019+rand()*.084,0xffffff]),soft,false);
+// Painted theatrical scenery behind the toy railway, shared by all six bays.
+const card=document.createElement('canvas');card.width=1024;card.height=896;
+const brush=card.getContext('2d'),wash=brush.createLinearGradient(0,0,0,896);
+wash.addColorStop(0,'#091c31');wash.addColorStop(.77,'#556776');wash.addColorStop(1,'#dac39d');
+brush.fillStyle=wash;brush.fillRect(0,0,1024,896);
+for(let j=0;j<500;j++){
+ brush.fillStyle='rgba(255,224,166,'+(.15+.66*rand())+')';
+ brush.fillRect(rand()*1024,rand()*740,1+rand()*3,1+rand()*3)
+}
+brush.textAlign='center';brush.fillStyle='#ffdc92';brush.font='italic 72px Georgia';brush.fillText('The Midnight Express',528,226);
+brush.font='23px Georgia';brush.fillText('L O N D O N     •     D E C E M B E R',528,284);
+for(let i=0;i<2;i++)for(let x=0;x<1024;){
+ const w=52+rand()*66,y=430+rand()*174+i*93;
+ brush.fillStyle=i?'#182736':'#314558';brush.fillRect(x,y,w,896-y);brush.fillRect(x+13,y-37,15,40);
+ brush.fillStyle='#dddbcd';brush.fillRect(x,y,w,5);
+ for(let k=0;k<3;k++)for(let l=0;l<4;l++){
+ brush.fillStyle=rand()>.6?'#ffc875':'#112131';brush.fillRect(x+8+k*w*.3,y+19+l*32,w*.16,20)}
+ x+=w
+}
+const mural=new T.CanvasTexture(card);mural.colorSpace=T.SRGBColorSpace;
+const panel=new T.PlaneGeometry(1.91,1.62),paint=new T.MeshBasicMaterial({map:mural});
+for(const side of [-1,1])for(const z of [-8,0,8]){
+ const wall=new T.Mesh(panel,paint);wall.rotation.y=-side*pi/2;wall.position.set(side*11.55,1.32,z);S.add(wall)
+}
+const displayLight=new T.PointLight(0xffda98,2.6,2.25);
+displayLight.position.set(10.89,1.91,0);S.add(displayLight);
+const addons=[LondonWindows.create(T),LondonStreet.create(T)];
+S.add(...addons);
+// Static HDR panorama. Cool open sky, banks of shop windows and long warm strip lights.
+// Three prefiltered probes are generated lazily; no per-frame capture.
+const probes=[],pmrem=new T.PMREMGenerator(R);
+function environment(i){
+ if(!probes[i]){
+   const w=256,h=128,data=new Uint16Array(w*h*4);
+   const upper=new T.Color(modes[i][1]),horizon=new T.Color(modes[i][2]);
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const v=y/h-.5,u=x/w*TAU;
+     const c=horizon.clone().lerp(upper,Math.min(1,Math.abs(v)*3));
+     c.multiplyScalar(v<0?.24:[.56,.86,1.24][i]);
+     const strip=Math.abs(cos(u))>.44 && v>.012 && v<.14 && cos(32*u)>.04;
+     const lamp=v>.16&&v<.194&&cos(8*u)>.84;
+     if(strip||lamp)c.add(new T.Color(0xffca87).multiplyScalar((lamp?8:2.2)*[1,.76,.38][i]));
+     data.set([c.r,c.g,c.b,1].map(n=>T.DataUtils.toHalfFloat(n)),4*(y*w+x))
+   }
+   const map=new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType);
+   map.mapping=T.EquirectangularReflectionMapping;map.needsUpdate=true;
+   probes[i]=pmrem.fromEquirectangular(map);map.dispose()
+ }
+ S.environment=probes[i].texture;
+ for(const mat of Object.values(mats))if(mat.isMeshStandardMaterial)mat.envMapIntensity=mat===mats.metal?1:.2;
+}
+addEventListener('pagehide',e=>{
+ if(e.persisted)return;
+ for(const a of addons)a.dispose();
+ probes.forEach(p=>p.dispose());pmrem.dispose()
+});
 const modes=[
  [0x030d25,0x102c59,0x547097,0x142641,0x80aaff,0x615780,1.04,0xb6dcff,.96,21,1,1,.89],
  [0x39306b,0xcf6982,0xffc57c,0xc68681,0xffcfcb,0x88709c,1.53,0xffa45e,2.6,33,.76,.58,.53],
@@ -308,7 +375,7 @@ const modes=[
 ];
 let mode=0;
 function light(i){
- mode=i;const a=modes[i],u=sky.material.uniforms;
+ mode=i;environment(i);const a=modes[i],u=sky.material.uniforms;
  [u.topC,u.midC,u.lowC].forEach((k,j)=>k.value.setHex(a[j]));
  fog.color.set(a[3]);fog.density=[.024,.021,.016][i];
  hemi.color.set(a[4]);hemi.groundColor.set(a[5]);hemi.intensity=a[6];
@@ -323,7 +390,20 @@ function resize(){
  for(const p of [halos,flakes])p.material.uniforms.scale.value=R.domElement.height*1.2
 }
 onresize=resize;resize();
+let shot=0;
+const tour=document.querySelector('#tour');
+function preset(n){
+ shot=n;tour.textContent=['看橱窗','看街沿','回到树下'][shot];
+ document.querySelector('footer p').textContent=shot?'切换时段观察材质　·　↺ 返回全景':'拖动环视　·　双指缩放　·　轻点添灯'
+}
+tour.onclick=()=>preset((shot+1)%3);
 function camera(){
+ if(shot){
+   const d=Math.max(1,1/C.aspect);
+   if(shot===1){C.position.set(11.26-2.49*d,1.56,.39);C.lookAt(11.36,1.24,0)}
+   else{C.position.set(4.72+1.94*d,1.28,2+.73*d);C.lookAt(4.72,.42,2)}
+   C.fov=48;C.updateProjectionMatrix();sky.position.copy(C.position);return
+ }
  const target=Math.min(30,Math.max(18.9,10.4/C.aspect)*zoom);
  const distance=Math.min(target,10.85/Math.max(.01,Math.abs(sin(yaw)*cos(pitch))));
  C.fov=360/pi*Math.atan(Math.tan(pi/8)*Math.min(1.67,target/distance));C.updateProjectionMatrix();
@@ -332,7 +412,7 @@ function camera(){
 const active=new Map(),view=R.domElement,clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
 let moved=false;
 function gap(){let [a,b]=active.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
-view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);active.set(e.pointerId,e);moved=active.size>1};
+view.onpointerdown=e=>{if(shot)return;view.setPointerCapture(e.pointerId);active.set(e.pointerId,e);moved=active.size>1};
 view.onpointermove=e=>{
  const p=active.get(e.pointerId);if(!p)return;
  const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY;
@@ -344,7 +424,7 @@ view.onwheel=e=>zoom=clamp(zoom*Math.exp(e.deltaY*.001),.49,1.34);
 view.onpointercancel=e=>active.delete(e.pointerId);
 const extras=[];
 view.onpointerup=e=>{
- active.delete(e.pointerId);if(moved)return;
+ active.delete(e.pointerId);if(moved||shot)return;
  const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),C);
  const hit=ray.intersectObjects(S.children.filter(m=>m.isInstancedMesh)).find(h=>h.point.y>.85&&h.point.y<8.1&&Math.hypot(h.point.x,h.point.z)<3.65);
  const a=yaw+(rand()-.5)*2,y=1.2+rand()*6,r=radius(y)+.34-.02*y;
@@ -353,7 +433,7 @@ view.onpointerup=e=>{
  sprite.scale.set(8,8,1);b.add(sprite);S.add(b);extras.push(b);
  if(extras.length>32){let old=extras.shift();S.remove(old);old.children[0].material.dispose()}
 };
-document.querySelector('#home').onclick=()=>{yaw=0;pitch=.095;zoom=1};
+document.querySelector('#home').onclick=()=>{preset(0);yaw=0;pitch=.095;zoom=1};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function render(ms){
  const dt=reduced.matches?0:Math.min(.06,(ms-last)/1000);last=ms;t+=dt;camera();
