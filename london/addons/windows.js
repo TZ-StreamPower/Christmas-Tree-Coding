@@ -250,21 +250,21 @@
       [0x255b43, 0x88243a, 0xc49c62]
     ];
 
-    var WOOD_WALNUT = 0x4b3324;
-    var WOOD_OAK = 0x6a4932;
-    var IRON_DARK = 0x252b31;
-    var IRON_WORN = 0x3b434b;
-    var BRASS_POLISHED = 0xd2a854;
-    var BRASS_WARM = 0xc39240;
-    var PINE_DEEP = 0x1c4a35;
-    var PINE_MID = 0x275e42;
-    var PINE_TIP = 0x316c4c;
-    var POT_RED = 0x7c342b;
-    var BAUBLE_COLORS = [0xd4a44a, 0xa82630, 0xdfbe72, 0x8f222d];
+    var WOOD_WALNUT = 0x563b2a;
+    var WOOD_OAK = 0x765239;
+    var IRON_DARK = 0x353f49;
+    var IRON_WORN = 0x4b5661;
+    var BRASS_POLISHED = 0xd8ae58;
+    var BRASS_WARM = 0xc99844;
+    var PINE_DEEP = 0x1e5039;
+    var PINE_MID = 0x296547;
+    var PINE_TIP = 0x347452;
+    var POT_RED = 0x86392f;
+    var BAUBLE_COLORS = [0xd8a84e, 0xb02a34, 0xe2c276, 0x962531];
 
     // ------------------------------------------------------------------
     // Reusable hero assembly 1: Classic 0-4-0 Toy Steam Train + Coach
-    // Built with flanged wheels, solid axles, enamel paint & bare brass
+    // Center zone: lz in [-0.41, +0.44], completely clear of gifts & fir
     // ------------------------------------------------------------------
     function addToyTrain(side, wz, themeIdx) {
       var theme = TRAIN_THEMES[themeIdx % TRAIN_THEMES.length];
@@ -272,107 +272,102 @@
       var wheelR = 0.036;
       var axleY = railY + wheelR;
 
-      // Track bed & 5 timber sleepers along z in [-0.76, +0.34]
-      pushWindowPart('woodBox', side, wz, 0.01, FLOOR_Y + 0.020, 0.00, 0.25, 0.040, 1.72, WOOD_WALNUT);
-      pushWindowPart('woodBox', side, wz, 0.01, FLOOR_Y + 0.046, -0.22, 0.145, 0.012, 1.12, WOOD_OAK);
+      // Full-width walnut window plinth + track bed & 5 timber sleepers in center zone
+      pushWindowPart('woodBox', side, wz, 0.01, FLOOR_Y + 0.020, 0.00, 0.25, 0.040, 1.74, WOOD_WALNUT);
+      pushWindowPart('woodBox', side, wz, 0.01, FLOOR_Y + 0.046, 0.02, 0.142, 0.012, 0.86, WOOD_OAK);
       for (var s = 0; s < 5; s++) {
-        var sz = -0.70 + s * 0.24;
-        pushWindowPart('woodBox', side, wz, 0.01, FLOOR_Y + 0.053, sz, 0.132, 0.008, 0.032, WOOD_WALNUT);
+        var sz = -0.34 + s * 0.18;
+        pushWindowPart('woodBox', side, wz, 0.01, FLOOR_Y + 0.053, sz, 0.130, 0.008, 0.028, WOOD_WALNUT);
       }
       // Twin brass rails (gauge = 0.088m)
-      pushWindowPart('brassBox', side, wz, 0.01 - 0.044, railY + 0.004, -0.22, 0.009, 0.009, 1.10, BRASS_WARM);
-      pushWindowPart('brassBox', side, wz, 0.01 + 0.044, railY + 0.004, -0.22, 0.009, 0.009, 1.10, BRASS_WARM);
+      pushWindowPart('brassBox', side, wz, 0.01 - 0.044, railY + 0.004, 0.02, 0.009, 0.009, 0.84, BRASS_WARM);
+      pushWindowPart('brassBox', side, wz, 0.01 + 0.044, railY + 0.004, 0.02, 0.009, 0.009, 0.84, BRASS_WARM);
 
-      // Helper for one flanged wheelset (2 flanged wheels + 1 solid brass/steel axle)
+      // Helper for one flanged wheelset (2 flanged wheels + 1 solid axle)
       function addWheelset(zPos) {
-        // Left & right flanged wheels (flanges facing inward toward track centre)
         pushWindowPart('ironWheel', side, wz, 0.01 - 0.042, axleY, zPos, 0.020, wheelR, wheelR, IRON_WORN, 0, Math.PI, 0);
         pushWindowPart('ironWheel', side, wz, 0.01 + 0.042, axleY, zPos, 0.020, wheelR, wheelR, IRON_WORN, 0, 0, 0);
-        // Solid axle spanning across both wheels (cylinder rotated onto X)
-        pushWindowPart('brassCyl', side, wz, 0.01, axleY, zPos, 0.009, 0.106, 0.009, IRON_WORN, 0, 0, Math.PI / 2);
+        pushWindowPart('brassCyl', side, wz, 0.01, axleY, zPos, 0.009, 0.106, 0.009, BRASS_WARM, 0, 0, Math.PI / 2);
       }
 
-      // Locomotive (z in [-0.66, -0.18], facing -Z along the window)
-      addWheelset(-0.56);
-      addWheelset(-0.32);
+      // Locomotive (lz in [-0.36, +0.02], facing -Z toward gift cluster)
+      addWheelset(-0.27);
+      addWheelset(-0.07);
 
       // Chassis & buffer beam (beveled enamel)
-      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.036, -0.42, 0.125, 0.032, 0.48, theme.trim);
-      // Boiler (enamel cylinder along Z) & smokebox front (dark iron)
-      pushWindowPart('paintCyl', side, wz, 0.01, axleY + 0.105, -0.45, 0.056, 0.28, 0.056, theme.loco, Math.PI / 2, 0, 0);
-      pushWindowPart('paintCyl', side, wz, 0.01, axleY + 0.105, -0.60, 0.058, 0.085, 0.058, IRON_DARK, Math.PI / 2, 0, 0);
-      // Flared chimney (iron) + brass chimney rim + brass steam dome + front brass buffers
-      pushWindowPart('paintCyl', side, wz, 0.01, axleY + 0.188, -0.59, 0.021, 0.092, 0.021, IRON_DARK);
-      pushWindowPart('brassCyl', side, wz, 0.01, axleY + 0.236, -0.59, 0.027, 0.016, 0.027, BRASS_POLISHED);
-      pushWindowPart('brassCyl', side, wz, 0.01, axleY + 0.172, -0.45, 0.026, 0.042, 0.026, BRASS_POLISHED);
-      pushWindowPart('bauble', side, wz, 0.01, axleY + 0.194, -0.45, 0.025, 0.018, 0.025, BRASS_POLISHED);
-      // Twin front brass buffers (grip/impact hardware)
-      pushWindowPart('brassCyl', side, wz, 0.01 - 0.036, axleY + 0.038, -0.675, 0.013, 0.032, 0.013, BRASS_POLISHED, Math.PI / 2, 0, 0);
-      pushWindowPart('brassCyl', side, wz, 0.01 + 0.036, axleY + 0.038, -0.675, 0.013, 0.032, 0.013, BRASS_POLISHED, Math.PI / 2, 0, 0);
+      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.036, -0.17, 0.122, 0.032, 0.38, theme.trim);
+      // Boiler (enamel cylinder along Z) & smokebox front (charcoal iron)
+      pushWindowPart('paintCyl', side, wz, 0.01, axleY + 0.104, -0.20, 0.054, 0.21, 0.054, theme.loco, Math.PI / 2, 0, 0);
+      pushWindowPart('paintCyl', side, wz, 0.01, axleY + 0.104, -0.32, 0.056, 0.072, 0.056, IRON_DARK, Math.PI / 2, 0, 0);
+      // Flared chimney + brass rim + brass steam dome + front brass buffers
+      pushWindowPart('paintCyl', side, wz, 0.01, axleY + 0.186, -0.315, 0.020, 0.090, 0.020, IRON_DARK);
+      pushWindowPart('brassCyl', side, wz, 0.01, axleY + 0.233, -0.315, 0.026, 0.016, 0.026, BRASS_POLISHED);
+      pushWindowPart('brassCyl', side, wz, 0.01, axleY + 0.170, -0.20, 0.025, 0.040, 0.025, BRASS_POLISHED);
+      pushWindowPart('bauble', side, wz, 0.01, axleY + 0.192, -0.20, 0.024, 0.018, 0.024, BRASS_POLISHED);
+      pushWindowPart('brassCyl', side, wz, 0.01 - 0.035, axleY + 0.038, -0.375, 0.013, 0.030, 0.013, BRASS_POLISHED, Math.PI / 2, 0, 0);
+      pushWindowPart('brassCyl', side, wz, 0.01 + 0.035, axleY + 0.038, -0.375, 0.013, 0.030, 0.013, BRASS_POLISHED, Math.PI / 2, 0, 0);
 
       // Locomotive cab & beveled roof
-      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.125, -0.25, 0.124, 0.148, 0.145, theme.loco);
-      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.208, -0.25, 0.142, 0.024, 0.172, theme.roof);
+      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.124, -0.04, 0.122, 0.146, 0.128, theme.loco);
+      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.206, -0.04, 0.138, 0.024, 0.152, theme.roof);
 
       // Brass coupling rod between locomotive and festive coach
-      pushWindowPart('brassCyl', side, wz, 0.01, axleY + 0.036, -0.14, 0.008, 0.095, 0.008, BRASS_WARM, Math.PI / 2, 0, 0);
+      pushWindowPart('brassCyl', side, wz, 0.01, axleY + 0.036, 0.055, 0.008, 0.082, 0.008, BRASS_POLISHED, Math.PI / 2, 0, 0);
 
-      // Festive passenger / parcel coach (z in [-0.10, +0.30])
-      addWheelset(-0.01);
-      addWheelset(0.21);
-      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.036, 0.10, 0.122, 0.028, 0.39, IRON_DARK);
-      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.118, 0.10, 0.126, 0.136, 0.37, theme.coach);
-      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.194, 0.10, 0.140, 0.022, 0.40, theme.roof);
+      // Festive passenger / parcel coach (lz in [+0.09, +0.40])
+      addWheelset(0.16);
+      addWheelset(0.33);
+      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.036, 0.245, 0.120, 0.028, 0.31, IRON_DARK);
+      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.116, 0.245, 0.124, 0.132, 0.295, theme.coach);
+      pushWindowPart('enamelBox', side, wz, 0.01, axleY + 0.190, 0.245, 0.138, 0.022, 0.32, theme.roof);
     }
 
     // ------------------------------------------------------------------
     // Reusable hero assembly 2: Stacked Beveled Gift Boxes with Ribbons
+    // Left zone: lz in [-0.85, -0.45], completely clear of locomotive
     // ------------------------------------------------------------------
     function addGiftCluster(side, wz, paletteIdx) {
       var pal = GIFT_PALETTES[paletteIdx % GIFT_PALETTES.length];
       var baseY = FLOOR_Y + 0.040; // rests on walnut window plinth
 
-      // Wooden display riser on the left/back side behind the train
-      pushWindowPart('woodBox', side, wz, -0.02, baseY + 0.045, -0.56, 0.17, 0.09, 0.44, WOOD_OAK);
+      // Wooden display riser in left zone
+      pushWindowPart('woodBox', side, wz, 0.00, baseY + 0.040, -0.65, 0.19, 0.08, 0.39, WOOD_OAK);
 
       var specs = [
         // [lx, bottomY, lz, sx, sy, sz, color, rotY]
-        [-0.015, baseY + 0.09, -0.64, 0.155, 0.17, 0.19, pal[0],  0.08],
-        [-0.010, baseY + 0.09, -0.44, 0.145, 0.13, 0.16, pal[1], -0.10],
-        [-0.012, baseY + 0.26, -0.62, 0.115, 0.11, 0.125, pal[2], 0.16]
+        [0.005, baseY + 0.08, -0.74, 0.155, 0.18, 0.175, pal[0],  0.07],
+        [0.008, baseY + 0.08, -0.55, 0.145, 0.13, 0.150, pal[1], -0.09],
+        [0.005, baseY + 0.26, -0.73, 0.112, 0.115, 0.120, pal[2], 0.14]
       ];
 
       for (var g = 0; g < specs.length; g++) {
         var sp = specs[g];
         var cy = sp[1] + sp[4] * 0.5;
-        // Beveled gift box (matte non-metallic paper)
         pushWindowPart('paperBox', side, wz, sp[0], cy, sp[2], sp[3], sp[4], sp[5], sp[6], 0, sp[7], 0);
-        // Crossed metallic gold satin ribbons
-        pushWindowPart('brassBox', side, wz, sp[0], cy, sp[2], sp[3] + 0.008, sp[4] + 0.008, 0.022, BRASS_POLISHED, 0, sp[7], 0);
-        pushWindowPart('brassBox', side, wz, sp[0], cy, sp[2], 0.022, sp[4] + 0.008, sp[5] + 0.008, BRASS_POLISHED, 0, sp[7], 0);
+        pushWindowPart('brassBox', side, wz, sp[0], cy, sp[2], sp[3] + 0.008, sp[4] + 0.008, 0.020, BRASS_POLISHED, 0, sp[7], 0);
+        pushWindowPart('brassBox', side, wz, sp[0], cy, sp[2], 0.020, sp[4] + 0.008, sp[5] + 0.008, BRASS_POLISHED, 0, sp[7], 0);
       }
     }
 
     // ------------------------------------------------------------------
     // Reusable hero assembly 3: Miniature Layered Fir Tree in Turned Pot
-    // Fits strictly inside y in [0.54, 1.94] (<= 1.98) and depth <= 0.28m
+    // Right zone: lz = +0.66, y in [0.54, 1.94] (<= 1.98), depth <= 0.27m
     // ------------------------------------------------------------------
     function addMiniFir(side, wz, variantIdx) {
       var baseY = FLOOR_Y + 0.040;
-      var tz = 0.62;
+      var tz = 0.66;
       var tx = 0.0;
 
       // Turned terracotta/enamel pot + brass rim band
-      pushWindowPart('paintCyl', side, wz, tx, baseY + 0.09, tz, 0.095, 0.18, 0.095, POT_RED);
-      pushWindowPart('brassCyl', side, wz, tx, baseY + 0.175, tz, 0.102, 0.018, 0.102, BRASS_POLISHED);
+      pushWindowPart('paintCyl', side, wz, tx, baseY + 0.09, tz, 0.092, 0.18, 0.092, POT_RED);
+      pushWindowPart('brassCyl', side, wz, tx, baseY + 0.175, tz, 0.099, 0.018, 0.099, BRASS_POLISHED);
 
       // 7 layered conifer foliage tiers rising cleanly to y = 1.85m
-      // Radius clamped to <= 0.132m so tree never clips the 0.30m window depth
       var tierCount = 7;
       var foliageColors = [PINE_DEEP, PINE_MID, PINE_TIP];
       for (var t = 0; t < tierCount; t++) {
         var u = t / (tierCount - 1);
-        var radius = 0.132 * (1 - u * 0.70);
+        var radius = 0.130 * (1 - u * 0.68);
         var tierH = 0.26 - u * 0.09;
         var tierY = baseY + 0.27 + t * 0.165;
         var rotY = t * 0.65 + variantIdx * 0.4;
@@ -400,11 +395,11 @@
 
       // 5 miniature baubles arranged on the street-facing side of the fir
       var baubleSpecs = [
-        [0.095, baseY + 0.34, tz - 0.09],
-        [0.085, baseY + 0.52, tz + 0.08],
-        [0.078, baseY + 0.72, tz - 0.06],
-        [0.066, baseY + 0.94, tz + 0.05],
-        [0.052, baseY + 1.14, tz - 0.03]
+        [0.092, baseY + 0.34, tz - 0.08],
+        [0.084, baseY + 0.52, tz + 0.07],
+        [0.076, baseY + 0.72, tz - 0.06],
+        [0.064, baseY + 0.94, tz + 0.05],
+        [0.050, baseY + 1.14, tz - 0.03]
       ];
       for (var b = 0; b < baubleSpecs.length; b++) {
         var bs = baubleSpecs[b];

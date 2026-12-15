@@ -208,11 +208,11 @@
       buckets[bucketName].items.push([dummy.matrix.clone(), colorScratch.clone()]);
     }
 
-    var IRON_CHARCOAL = 0x242a31;
-    var IRON_WET = 0x1e252c;
-    var IRON_GRATE_BAR = 0x2c343d;
-    var SUMP_WET = 0x171d23;
-    var BRASS_SCUFF = 0xc69c4f;
+    var IRON_CHARCOAL = 0x36404b;
+    var IRON_WET = 0x2c3640;
+    var IRON_GRATE_BAR = 0x414d59;
+    var SUMP_WET = 0x202830;
+    var BRASS_SCUFF = 0xd2a656;
     var SNOW_FRESH = 0xdde7f0;
     var SNOW_PACKED = 0xcfdbe6;
 
