@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>London 3D · Antigravity Standalone Asset Harness (A1–A3)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0a1424; color: #f2ebd8; font: 12px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud {
+    position: fixed; top: 10px; left: 10px; right: 10px;
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+    pointer-events: none; z-index: 2;
+  }
+  .bar {
+    pointer-events: auto; display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center;
+    padding: 5px 8px; background: rgba(11, 20, 35, 0.84);
+    border: 1px solid rgba(255, 224, 166, 0.28); border-radius: 8px;
+  }
+  button {
+    cursor: pointer; min-height: 32px; padding: 0 10px; border-radius: 6px;
+    border: 1px solid rgba(255, 224, 166, 0.24); background: rgba(255, 255, 255, 0.06);
+    color: #f4ead4; font: 12px system-ui, sans-serif;
+  }
+  button[aria-pressed="true"] { background: #ffe4b0; color: #241910; border-color: #ffe4b0; }
+  #metrics { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: #d8e6f4; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="bar" id="modes">
+    <button type="button" data-mode="0" aria-pressed="true">圣诞雪夜</button>
+    <button type="button" data-mode="1" aria-pressed="false">傍晚晚霞</button>
+    <button type="button" data-mode="2" aria-pressed="false">冬日白昼</button>
+  </div>
+  <div class="bar" id="cams">
+    <button type="button" data-cam="window_closeup">橱窗近景</button>
+    <button type="button" data-cam="street_closeup">路缘近景</button>
+    <button type="button" data-cam="wide_street">街道远景</button>
+  </div>
+  <div class="bar" id="metrics">loading…</div>
+</div>
+
+<script src="../../addons/windows.js"></script>
+<script src="../../addons/street.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var params = new URLSearchParams(window.location.search);
+  var threeUrl = params.get('three') || 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+  var hideHud = params.get('hud') === '0';
+  if (hideHud) {
+    document.getElementById('hud').style.display = 'none';
+  }
+
+  function loadScript(src, onLoad, onError) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = onLoad;
+    s.onerror = onError;
+    document.head.appendChild(s);
+  }
+
+  function boot() {
+    var THREE = window.THREE;
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.08, 140);
+    var renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    document.body.prepend(renderer.domElement);
+
+    // Simulated West End street shell (read-only approximation of main scene)
+    var shell = new THREE.Group();
+    shell.name = 'SimulatedMainSceneShell';
+    var shellMats = {
+      road: new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.48, metalness: 0.05 }),
+      curb: new THREE.MeshStandardMaterial({ color: 0xd9e4ee, roughness: 0.90, metalness: 0.0 }),
+      stone: new THREE.MeshStandardMaterial({ color: 0xd8c3aa, roughness: 0.86, metalness: 0.0 }),
+      shop: new THREE.MeshStandardMaterial({ color: 0x1a443c, roughness: 0.62, metalness: 0.04 }),
+      back: new THREE.MeshStandardMaterial({ color: 0x4c3728, roughness: 0.80, metalness: 0.0 })
+    };
+    var shellGeos = [];
+    function addShellBox(w, h, d, x, y, z, mat) {
+      var g = new THREE.BoxGeometry(w, h, d);
+      shellGeos.push(g);
+      var m = new THREE.Mesh(g, mat);
+      m.position.set(x, y, z);
+      m.receiveShadow = true;
+      shell.add(m);
+      return m;
+    }
+
+    // Pedestrian island top at y = 0.112, carriageways at y = 0.05
+    addShellBox(9.84, 0.112, 60, 0, 0.056, 0, shellMats.curb);
+    addShellBox(5.2, 0.05, 60, -7.5, 0.025, 0, shellMats.road);
+    addShellBox(5.2, 0.05, 60, 7.5, 0.025, 0, shellMats.road);
+    addShellBox(3.0, 0.112, 60, -11.5, 0.056, 0, shellMats.curb);
+    addShellBox(3.0, 0.112, 60, 11.5, 0.056, 0, shellMats.curb);
+
+    // Shopfront facades & recessed window backing behind x = +/-11.36
+    for (var si = 0; si < 2; si++) {
+      var side = si === 0 ? -1 : 1;
+      addShellBox(0.4, 9.0, 30, side * 11.95, 4.5, 0, shellMats.stone);
+      addShellBox(0.32, 0.50, 26, side * 11.36, 0.25, 0, shellMats.shop);
+      addShellBox(0.32, 0.90, 26, side * 11.36, 2.48, 0, shellMats.shop);
+      // Warm display backing inside the 6 window bays
+      var wzs = [-8, 0, 8];
+      for (var zi = 0; zi < wzs.length; zi++) {
+        addShellBox(0.06, 1.56, 1.88, side * 11.55, 1.26, wzs[zi], shellMats.back);
+      }
+    }
+    scene.add(shell);
+
+    // Three lighting presets aligned with london/index.html
+    var hemi = new THREE.HemisphereLight(0x80aaff, 0x615780, 1.04);
+    var sun = new THREE.DirectionalLight(0xb6dcff, 0.96);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 0.5, far: 70 });
+    var windowFill = new THREE.PointLight(0xffbe6b, 4.5, 9, 1.6);
+    windowFill.position.set(10.2, 1.85, 0.0);
+    var streetLamp = new THREE.PointLight(0xffb55a, 7.0, 14, 1.6);
+    streetLamp.position.set(4.55, 3.9, 3.5);
+    scene.add(hemi, sun, windowFill, streetLamp);
+
+    var MODES = [
+      // 0: Christmas Snow Night
+      { name: 'night', bg: 0x0d1b33, fog: 0x142641, fogD: 0.022, hemiSky: 0x80aaff, hemiGnd: 0x564e74, hemiI: 1.05, sunC: 0xb6dcff, sunI: 0.96, sunPos: [-15, 27, 27], fillI: 5.5, lampI: 8.0 },
+      // 1: Sunset Glow
+      { name: 'sunset', bg: 0x6f4a66, fog: 0xc68681, fogD: 0.018, hemiSky: 0xffcfcb, hemiGnd: 0x88709c, hemiI: 1.53, sunC: 0xffa45e, sunI: 2.60, sunPos: [-15, 15, 27], fillI: 3.4, lampI: 4.5 },
+      // 2: Winter Daylight
+      { name: 'daylight', bg: 0x9acae8, fog: 0xc4d7e5, fogD: 0.012, hemiSky: 0xe4f6ff, hemiGnd: 0xb5bdd3, hemiI: 1.68, sunC: 0xffebc4, sunI: 2.05, sunPos: [-15, 39, 27], fillI: 1.2, lampI: 0.8 }
+    ];
+
+    var currentMode = 0;
+    function setMode(idx) {
+      currentMode = idx;
+      var m = MODES[idx] || MODES[0];
+      scene.background = new THREE.Color(m.bg);
+      scene.fog = new THREE.FogExp2(m.fog, m.fogD);
+      hemi.color.setHex(m.hemiSky);
+      hemi.groundColor.setHex(m.hemiGnd);
+      hemi.intensity = m.hemiI;
+      sun.color.setHex(m.sunC);
+      sun.intensity = m.sunI;
+      sun.position.set(m.sunPos[0], m.sunPos[1], m.sunPos[2]);
+      windowFill.intensity = m.fillI;
+      streetLamp.intensity = m.lampI;
+      document.querySelectorAll('#modes button').forEach(function (btn, i) {
+        btn.setAttribute('aria-pressed', String(i === idx));
+      });
+      renderOnce();
+    }
+
+    var CAMERA_PRESETS = {
+      // Close-up on right-side shop window (x=+11.36, z=0) showing flanged toy train, gifts & mini fir
+      window_closeup: { pos: [9.05, 1.24, 0.14], look: [11.36, 1.18, 0.00], fov: 46 },
+      // Close-up on right-side curb (x=+4.72, z=+2) showing cast-iron bollard, brass collar, wet drain & snow
+      street_closeup: { pos: [6.45, 0.92, 3.65], look: [4.76, 0.42, 2.22], fov: 42 },
+      // Wide street perspective matching mobile 390x844 composition (shows both curb bollards & shop windows)
+      wide_street: { pos: [1.9, 2.75, 16.5], look: [5.4, 1.35, -1.5], fov: 46 }
+    };
+
+    var currentPreset = 'window_closeup';
+    function setCameraPreset(name) {
+      currentPreset = name;
+      var p = CAMERA_PRESETS[name] || CAMERA_PRESETS.window_closeup;
+      camera.fov = p.fov;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.position.set(p.pos[0], p.pos[1], p.pos[2]);
+      camera.lookAt(p.look[0], p.look[1], p.look[2]);
+      camera.updateProjectionMatrix();
+      renderOnce();
+    }
+
+    // Instantiate A1 (LondonWindows) and A2 (LondonStreet)
+    var windowsGroup = window.LondonWindows.create(THREE);
+    var streetGroup = window.LondonStreet.create(THREE);
+    scene.add(windowsGroup, streetGroup);
+
+    function renderOnce() {
+      renderer.render(scene, camera);
+      var info = renderer.info;
+      document.getElementById('metrics').textContent =
+        'mode=' + MODES[currentMode].name +
+        ' | cam=' + currentPreset +
+        ' | calls=' + info.render.calls +
+        ' | tris=' + info.render.triangles +
+        ' | geo=' + info.memory.geometries +
+        ' | tex=' + info.memory.textures;
+    }
+
+    function measureOnly(target) {
+      var prevShell = shell.visible;
+      var prevWin = windowsGroup.visible;
+      var prevStr = streetGroup.visible;
+      var prevShadow = renderer.shadowMap.enabled;
+
+      // Disable shadow map pass during isolated draw-call/triangle measurement so
+      // renderer.info.render reflects exact main-camera draws (matching PROGRESS.md methodology)
+      renderer.shadowMap.enabled = false;
+      shell.visible = target === 'scene';
+      windowsGroup.visible = target === 'windows' || target === 'both' || target === 'scene';
+      streetGroup.visible = target === 'street' || target === 'both' || target === 'scene';
+
+      // Position camera so all 6 windows and 12 street stations are inside frustum
+      var savedPos = camera.position.clone();
+      var savedFov = camera.fov;
+      camera.fov = 65;
+      camera.position.set(0, 6.5, 24);
+      camera.lookAt(0, 1.0, 0);
+      camera.updateProjectionMatrix();
+
+      renderer.render(scene, camera);
+      var result = {
+        target: target,
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures
+      };
+
+      // Restore visibility & camera
+      camera.fov = savedFov;
+      camera.position.copy(savedPos);
+      camera.updateProjectionMatrix();
+      shell.visible = prevShell;
+      windowsGroup.visible = prevWin;
+      streetGroup.visible = prevStr;
+      renderer.shadowMap.enabled = prevShadow;
+      setCameraPreset(currentPreset);
+      return result;
+    }
+
+    function testDispose() {
+      renderer.render(scene, camera);
+      var before = {
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        windowsChildren: windowsGroup.children.length,
+        streetChildren: streetGroup.children.length
+      };
+
+      windowsGroup.dispose();
+      windowsGroup.dispose(); // idempotent check
+      streetGroup.dispose();
+      streetGroup.dispose();  // idempotent check
+
+      scene.remove(windowsGroup);
+      scene.remove(streetGroup);
+      renderer.render(scene, camera);
+
+      var after = {
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        windowsChildren: windowsGroup.children.length,
+        streetChildren: streetGroup.children.length
+      };
+
+      return {
+        before: before,
+        after: after,
+        freedGeometries: before.geometries - after.geometries,
+        freedTextures: before.textures - after.textures
+      };
+    }
+
+    document.querySelectorAll('#modes button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setMode(Number(btn.dataset.mode));
+      });
+    });
+    document.querySelectorAll('#cams button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setCameraPreset(btn.dataset.cam);
+      });
+    });
+    window.addEventListener('resize', function () {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      setCameraPreset(currentPreset);
+    });
+
+    setMode(0);
+    setCameraPreset('window_closeup');
+
+    window.__londonQA = {
+      ready: true,
+      setMode: setMode,
+      setCameraPreset: setCameraPreset,
+      measureOnly: measureOnly,
+      testDispose: testDispose,
+      getMemory: function () {
+        return {
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures
+        };
+      }
+    };
+  }
+
+  loadScript(
+    threeUrl,
+    boot,
+    function () {
+      document.getElementById('metrics').textContent = 'Failed to load Three.js r160 from ' + threeUrl;
+    }
+  );
+})();
+</script>
+</body>
+</html>
