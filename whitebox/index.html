@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Winter Post • London 1935</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edece6;color:#232724;font:14px system-ui;display:flex;flex-direction:column;height:100dvh;padding:3vh 4vw}
+header,footer,nav,#labels{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font:italic 48px Georgia;margin:5px 0}small,#labels{font:12px monospace;letter-spacing:2px}
+small{color:#90442c}section{position:relative;flex:1;min-height:0;border-block:1px solid #aaa99f;margin:2vh 0;overflow:hidden}
+canvas{position:absolute;inset:0;touch-action:none}#labels{position:absolute;bottom:2%;width:100%;pointer-events:none}span{flex:1;text-align:center}
+button{font:inherit;background:transparent;border:1px solid #bcbcb3;border-radius:4px;padding:9px 13px;color:inherit;cursor:pointer}
+.active{background:#2c302d;color:white}nav{flex-wrap:wrap}
+@media(max-width:740px){header,footer{flex-wrap:wrap}h1{font-size:30px}button{padding:7px;font-size:13px}small,#labels{font-size:10px;letter-spacing:1px}nav{gap:4px}body{padding:2vh 3vw}}
+</style>
+<header><div><small>LONDON　／　1935　　 CH — 01</small><h1>Winter Post</h1></div>
+<nav><button>01　低模</button><button class="active">02　三视图</button><button>03　行走</button><button>04　街道</button></nav></header>
+<section><canvas></canvas><div id="labels"></div></section>
+<footer><div id="note"></div><nav><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.160.0/"}}</script>
+<script type="module">
+import * as T from 'three'
+import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+// MODEL
+const {PI,sin,cos}=Math, $=s=>document.querySelector(s)
+const scene=new T.Scene(),view=new T.WebGLRenderer({canvas:$('canvas'),alpha:true,antialias:true})
+view.setPixelRatio(Math.min(2,devicePixelRatio))
+const sun=new T.DirectionalLight(0xffffff,2.15)
+sun.position.set(-4,7,4)
+scene.add(sun,new T.HemisphereLight(0xffffff,0xbcbcbc,1.85))
+const chalk=0xe2e1da, ash=0xb6b6b0, ink=0x343532, slate=0x868983
+const mats=new Map(), geo=new Map()
+function put(p,o,x=0,y=0,z=0){p.add(o);o.position.set(x,y,z);return o}
+function joint(p,name,...a){const o=put(p,new T.Group(),...a);o.name=name;return o}
+function solid(p,g,c,...a){
+ if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:1}))
+ return put(p,new T.Mesh(g,mats.get(c)),...a)
+}
+function reuse(k,f){if(!geo.has(k))geo.set(k,f());return geo.get(k)}
+function box(p,c,x,y,z,w,h,d,r=0){
+ const g=r?reuse([w,h,d,r].join(),()=>new RoundedBoxGeometry(w,h,d,2,r)):reuse('box',()=>new T.BoxGeometry())
+ const o=solid(p,g,c,x,y,z)
+ if(!r)o.scale.set(w,h,d)
+ return o
+}
+function ball(p,c,x,y,z,w,h,d,n=24){
+ const o=solid(p,reuse(n,()=>new T.SphereGeometry(1,n,n/2)),c,x,y,z)
+ o.scale.set(w,h,d);return o
+}
+function turn(p,c,x,y,z,profile,depth=1,n=32){
+ const g=reuse(JSON.stringify(profile)+n,()=>new T.LatheGeometry(profile.map(a=>new T.Vector2(...a)),n))
+ const o=solid(p,g,c,x,y,z);o.scale.z=depth;return o
+}
+function cord(p,c,r,points){
+ const curve=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a)))
+ return solid(p,new T.TubeGeometry(curve,16,r,8,false),c)
+}
+function carrier(low=false){
+ const root=new T.Group(), body=joint(root,'Pelvis',0,1.2,0), chest=joint(body,'Spine'), head=joint(chest,'Head',0,1.552,0)
+ const n=low?8:32
+ turn(chest,chalk,0,0,0,low?[[0,0],[.54,0],[.37,1.04],[0,1.04]]:
+ [[0,-.06],[.49,-.06],[.54,-.04],[.55,0],[.48,.32],[.43,.63],[.435,.9],[.41,1],[.32,1.06],[0,1.08]],.81,n)
+ ball(head,chalk,0,0,0,.596,.607,.555,n)
+ ball(head,ash,0,.48,-.04,.697,.255,.637,n).rotation.x=-.1
+ ball(head,slate,0,.322,.43,.54,.056,.363,n).rotation.x=.12
+ ball(head,ash,0,-.052,.56,.147,.12,.16,n)
+ ball(chest,ash,0,1.09,0,.457,.157,.406,n)
+ const bag=joint(chest,'Dispatch',-.452,.205,-.283)
+ box(bag,ash,0,0,0,.246,.435,.634,low?0:.05)
+ if(!low){
+  turn(head,slate,0,.296,0,[[.525,0],[.583,.025],[.608,.157],[.57,.18],[.525,0]],.96)
+  ball(head,chalk,0,.421,.579,.095,.09,.024)
+  box(head,slate,0,.424,.606,.107,.065,.01)
+  for(const s of [-1,1])cord(head,chalk,.006,[[s*.05,.45,.615],[0,.415,.615],[s*-.05,.45,.615]])
+  cord(head,ink,.013,[[-.15,-.18,.513],[-.05,-.23,.515],[.082,-.216,.516],[.19,-.142,.515]])
+
+  cord(chest,slate,.042,[[.34,1.01,-.22],[.412,1.08,0],[.334,.975,.263],[.02,.658,.366],[-.294,.374,.324],[-.466,.36,.082]])
+  cord(chest,slate,.042,[[.34,1.01,-.22],[0,.67,-.37],[-.294,.374,-.324],[-.47,.36,-.475]])
+  box(bag,slate,-.104,.075,0,.067,.262,.65,.03)
+  box(bag,chalk,-.145,-.065,0,.027,.139,.089,.012)
+  ball(bag,ink,-.168,-.059,0,.014,.022,.022)
+  for(const s of [-1,1]){
+   ball(head,chalk,s*.586,-.054,0,.122,.159,.093)
+   ball(head,ash,s*.623,-.054,.066,.068,.096,.032)
+   ball(head,ink,s*.165,.084,.527,.067,.15,.046).rotation.y=s*.23
+   ball(head,0xffffff,s*.151,.146,.57,.021,.029,.01)
+   cord(head,ink,.019,[[s*.084,.257,.5],[s*.169,.291,.464],[s*.26,.249,.441]])
+   for(let j=0;j<3;j++)ball(chest,slate,s*.137,.14+j*.291,.399-j*.033,.043,.043,.024)
+   box(chest,ash,s*.371,.256,.273,.19,.079,.046,.018).rotation.y=s*.75
+  }
+  ball(chest,ash,-.313,1.047,.288,.146,.125,.107)
+  box(chest,ash,-.378,.814,.316,.174,.463,.084,.035).rotation.z=-.29
+  for(let i=0;i<5;i++)box(chest,ash,-.509+i*.034,.556+i*.01,.316,.021,.08,.04)
+  cord(chest,slate,.012,[[-.355,1.115,.257],[-.1,1.072,.399],[.19,1.08,.366],[.406,1.103,.184]])
+ }
+ for(const s of [-1,1]){
+  const side=s<0?'L':'R',arm=joint(chest,'Shoulder'+side,s*.452,.896,0)
+  arm.rotation.z=s*(s<0?.478:.24)
+  const fore=joint(arm,'Elbow'+side,0,-.414,0)
+  fore.rotation.x=-.28
+  ball(arm,chalk,0,-.16,0,.149,.315,.154,n)
+  ball(fore,chalk,0,-.151,0,.137,.245,.141,n)
+  ball(fore,chalk,0,-.503,.02,.138,.183,.158,n)
+  if(!low){
+   box(fore,ash,0,-.337,0,.291,.122,.295,.057)
+   ball(fore,chalk,-s*.068,-.462,.14,.076,.108,.082)
+  }
+  const hip=joint(body,'Hip'+side,s*.209,0,0),knee=joint(hip,'Knee'+side,0,-.49,0),foot=joint(knee,'Ankle'+side,0,-.49,0)
+  ball(hip,ash,0,-.217,0,.156,.356,.155,n)
+  ball(knee,ash,0,0,0,.124,.126,.123,n)
+  ball(knee,ash,0,-.167,0,.143,.327,.141,n)
+  ball(foot,slate,0,.045,0,.16,.193,.169,n)
+  ball(foot,slate,0,-.064,.118,.195,.137,.318,n)
+  if(!low){
+   box(foot,ink,0,-.182,.12,.374,.076,.602,.037)
+   for(let j=0;j<3;j++)cord(foot,ash,.013,[[-.09,.065-j*.017,.132+j*.058],[0,.083-j*.017,.145+j*.058],[.09,.065-j*.017,.132+j*.058]])
+  }
+ }
+ root.scale.setScalar(.48)
+ return root
+}
+// Sample one stride. A planted sole travels backwards at the street speed.
+function walkClip(){
+ const tracks=[],N=48, period=1.12,times=Array.from({length:N+1},(_,i)=>period*i/N)
+ function channel(name,prop,f){
+  const values=[]
+  for(let i=0;i<=N;i++){
+   const t=i/N, v=f(t,2*PI*t)
+   values.push(...(prop==='position'?v:new T.Quaternion().setFromEuler(new T.Euler(...v)).toArray()))
+  }
+  const Track=prop==='position'?T.VectorKeyframeTrack:T.QuaternionKeyframeTrack
+  tracks.push(new Track(name+'.'+prop,times,values))
+ }
+ const height=a=>1.126-.034*cos(2*a)
+ channel('Pelvis','position',(_,a)=>[.028*sin(a),height(a),0])
+ channel('Spine','quaternion',(_,a)=>[.064,.105*cos(a),.035*sin(a)])
+ channel('Head','quaternion',(_,a)=>[-.067+.027*sin(2*a),-.084*cos(a),-.03*sin(a)])
+ channel('Dispatch','quaternion',(_,a)=>[.076*sin(a),0,-.09+.043*cos(2*a)])
+ for(const s of [-1,1]){
+  const side=s<0?'L':'R'
+  channel('Shoulder'+side,'quaternion',(_,a)=>[s*(s<0?.32:.46)*cos(a),0,s*(s<0?.49:.212)])
+  channel('Elbow'+side,'quaternion',(_,a)=>[-.34+.16*s*cos(a),0,0])
+  for(const [i,name] of ['Hip','Knee','Ankle'].entries())channel(name+side,'quaternion',(t,a)=>{
+   const p=(t+(s<0?.5:0))%1, u=2*p-1
+   const z=.32*(u<=0?-1-2*u:2*u-1-.32*sin(2*PI*u))
+   const y=height(a)-.22-(u>0?.154*sin(PI*u)**2:0)
+   const bend=Math.acos(Math.min(1,Math.hypot(z,y)/.98)),angle=-Math.atan2(z,y)
+   return [[angle-bend,2*bend,-angle-bend][i],0,0]
+  })
+ }
+ return new T.AnimationClip('Round_01',period,tracks)
+}
+const models=[carrier(true),carrier()],clip=walkClip()
+const sheet=models.map(m=>[m.clone(),m.clone(),m.clone()])
+const actor=models[1].clone(), mixer=new T.AnimationMixer(actor)
+mixer.clipAction(clip).play()
+const street=new T.Group(),walkers=[]
+function london(){
+ box(street,slate,0,-.21,0,26,.18,44)
+ for(const s of [-1,1]){
+  box(street,ash,s*6,-.1,0,5,.2,44)
+  for(let i=-4;i<=3;i++){
+   const z=i*5+2.5,x=s*9,H=10+(i%3)*.55
+   box(street,chalk,x, H/2,z,2,H,4.99)
+   for(const h of [3.2,3.49,H-.3,H])box(street,ash,s*7.94,h,z,.48,.154,5)
+   for(let j=-1;j<=1;j++){
+    box(street,slate,s*7.99,1.48,z+j*1.52,.08,2.62,1.323)
+    for(const h of [4.9,7.54]){
+     box(street,ash,s*7.98,h,z+j*1.52,.1,1.85,1.04)
+     box(street,chalk,s*7.91,h-.956,z+j*1.52,.26,.106,1.24)
+    }
+   }
+  }
+  for(let z=-16;z<20;z+=8){
+   const x=s*3.83
+   turn(street,slate,x,0,z,[[.135,0],[.111,.63],[.062,.79],[.047,3.33],[.205,3.41],[.24,3.83],[0,4.035]],1,8)
+  }
+ }
+ for(let i=-3;i<=3;i++){
+  box(street,ash,i*4,4.1,-22,4,8.2,2)
+  box(street,chalk,i*4,8.3,-22,4,.22,2.3)
+  for(let j=1;j<4;j++)for(const dx of [-1,1])box(street,slate,i*4+dx,j*2.3-.5,-20.95,1.12,1.5,.13)
+ }
+ box(street,ash,0,.065,0,5,.37,5)
+ turn(street,slate,0,.25,0,[[.26,0],[.21,2],[0,2]],1,10)
+ for(let j=0;j<9;j++){
+  const r=2.24-j*.208
+  turn(street,ash,0,1.02+.72*j,0,[[0,0],[r*.62,0],[0,j===8?1.45:1.33]],1,12).rotation.y=j*.27
+  for(let i=0;i<13;i++){
+   const a=i*2*PI/13+j*.86, l=r*(.93+.09*cos(i*7+j))
+   const limb=solid(street,reuse('bough',()=>new T.ConeGeometry(1,1,6)),chalk,l*.54*sin(a),1.43+.72*j+.095*sin(i*12+j),l*.54*cos(a))
+   limb.scale.set(.33*l,l*1.18,.228*l)
+   limb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(sin(a),-.46,cos(a)).normalize())
+  }
+ }
+ // Batch repeated street geometry by shape and clay value.
+ const batches=new Map()
+ for(const o of street.children){
+  const key=o.geometry.uuid+o.material.uuid
+  if(!batches.has(key))batches.set(key,[])
+  batches.get(key).push(o)
+ }
+ for(const items of batches.values()){
+  if(items.length<2)continue
+  const batch=new T.InstancedMesh(items[0].geometry,items[0].material,items.length)
+  items.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);street.remove(o)})
+  street.add(batch)
+ }
+ for(let j=0;j<6;j++){
+  const m=models[1].clone(),mix=new T.AnimationMixer(m)
+  mix.clipAction(clip).play()
+  const dir=j%2?1:-1
+  m.rotation.y=dir>0?0:PI
+  m.scale.multiplyScalar(.88+.055*(j%4))
+  m.position.x=(j<3?1:-1)*(dir>0?4.58:5.93)
+  street.add(m);walkers.push({m,mix,dir})
+ }
+}
+london()
+const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,100),persp=new T.PerspectiveCamera(48,1,.05,90)
+let mode=1,yaw=0,time=0,stop=matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
+const buttons=[...document.querySelectorAll('header button')]
+function select(i){
+ mode=i;yaw=0;dirty=true
+ for(const o of [...sheet.flat(),actor,street])scene.remove(o)
+ scene.add(...(i<2?sheet[i]:[i===2?actor:street]))
+ buttons.forEach((b,j)=>b.classList.toggle('active',j===i))
+ $('#note').textContent=['形体比例　/　拖动转向','邮差　/　正交投影 · 拖动转向','步态测试　/　拖动转向','街道尺度　/　拖动环视'][i]
+ $('#pause').hidden=i<2;$('#pause').textContent=stop?'播放':'暂停'
+ $('#save').hidden=i===3
+ layout()
+}
+function layout(){
+ const {clientWidth:w,clientHeight:h}=$('section'),a=w/h
+ view.setSize(w,h);dirty=true
+ const count=mode<2&&a>1.06?3:1
+ const H=Math.max(2.26,(count===3?2.94:1.06)/a)
+ ortho.left=-H*a/2;ortho.right=H*a/2;ortho.top=H/2;ortho.bottom=-H/2
+ ortho.position.set(0,.954,6);ortho.updateProjectionMatrix()
+ persp.aspect=a;persp.updateProjectionMatrix()
+ $('#labels').innerHTML=mode<2?(count===3?['FRONT','PROFILE','BACK']:['↔　360°']).map(x=>'<span>'+x+'</span>').join(''):''
+ if(mode<2)sheet[mode].forEach((o,i)=>{o.visible=i<count;o.position.x=count===1?0:(i-1)*H*a/3})
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i))
+$('#pause').onclick=()=>{stop=!stop;$('#pause').textContent=stop?'播放':'暂停'}
+$('#mesh').onclick=e=>{for(const m of mats.values())m.wireframe=!m.wireframe;e.target.classList.toggle('active');dirty=true}
+let start
+view.domElement.onpointerdown=e=>{start=e.clientX;view.domElement.setPointerCapture(e.pointerId)}
+view.domElement.onpointermove=e=>{
+ if(!view.domElement.hasPointerCapture(e.pointerId))return
+ yaw+=(e.clientX-start)*.012;start=e.clientX;dirty=true
+ if(mode<2)$('#labels').innerHTML='<span>↔　360°</span>'
+}
+window.addEventListener('resize',layout)
+async function exportGLB(){
+ const low=mode===0
+ return new GLTFExporter().parseAsync(models[low?0:1],{binary:true,animations:low?[]:[clip]})
+}
+$('#save').onclick=async()=>{
+ const a=document.createElement('a')
+ a.download=mode===0?'Block.glb':'Postman.glb'
+ a.href=URL.createObjectURL(new Blob([await exportGLB()]));a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+select(1)
+let last=0
+function frame(ms){
+ requestAnimationFrame(frame)
+ const dt=Math.min(.07,(ms-last)/1000);last=ms
+ if(!dirty&&(stop||mode<2))return
+ dirty=false
+ if(!stop)time+=dt
+ if(mode<2)sheet[mode].forEach((o,i)=>o.rotation.y=yaw+i*PI/2)
+ if(mode===2){actor.rotation.y=yaw+.83;mixer.setTime(time)}
+ if(mode===3){
+  walkers.forEach(({m,mix,dir},i)=>{
+   const t=time*(.94+.027*i)+.183*i
+   m.position.z=dir*((t*1.28*m.scale.x/clip.duration+[7,19,24,15,4,33][i])%40-20)
+   mix.setTime(t)
+  })
+  const r=persp.aspect<.83?16:11.8
+  persp.position.set(1.6*cos(yaw),2.48,r*cos(yaw)-1.6*sin(yaw))
+  persp.position.x+=r*sin(yaw)
+  persp.lookAt(0,4.01,0)
+ }
+ view.render(scene,mode===3?persp:ortho)
+}
+requestAnimationFrame(frame)
+</script></html>
