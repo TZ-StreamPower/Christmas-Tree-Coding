@@ -3,8 +3,8 @@
 const fs=require('node:fs'),{chromium}=require('playwright');
 async function exportScene(page){
 const data=await page.evaluate(()=>({
- shapes:Object.fromEntries(Object.entries(geo).map(([k,g])=>[k,[
- Array.from(g.attributes.position.array),Array.from(g.attributes.normal.array),Array.from(g.index.array)]])),
+ shapes:Object.fromEntries(Object.entries(geo).filter(([k])=>Object.keys(groups).some(id=>id.startsWith(k+"_"))).map(([k,g])=>[k,[
+ Array.from(g.attributes.position.array),Array.from(g.attributes.normal.array),g.index ? Array.from(g.index.array) : Array.from({length:g.attributes.position.count},(_,i)=>i)]])),
  batches:Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v.map(([m,c])=>[m.elements,c.toArray()])]))
 }));
 const doc={asset:{version:'2.0',generator:'West End / linked geometry'},scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],buffers:[],bufferViews:[],accessors:[]};
