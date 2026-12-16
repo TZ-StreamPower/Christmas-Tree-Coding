@@ -12,8 +12,8 @@ button{font:inherit;background:transparent;border:1px solid #bcbcb3;border-radiu
 .active{background:#2c302d;color:white}nav{flex-wrap:wrap}
 @media(max-width:740px){header,footer{flex-wrap:wrap}h1{font-size:30px}button{padding:7px;font-size:13px}small,#labels{font-size:10px;letter-spacing:1px}nav{gap:4px}body{padding:2vh 3vw}}
 </style>
-<header><div><small>LONDON　／　1935　　 CH — 01</small><h1>Winter Post</h1></div>
-<nav><button>01　低模</button><button class="active">02　三视图</button><button>03　行走</button><button>04　街道</button></nav></header>
+<header><div><small>LONDON　／　1935　　 ENV — 02</small><h1>Winter Post</h1></div>
+<nav><button>01　低模</button><button class="active">02　三视图</button><button>03　行走</button><button>04　街道</button><button>05　云杉</button></nav></header>
 <section><canvas></canvas><div id="labels"></div></section>
 <footer><div id="note"></div><nav><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.160.0/"}}</script>
@@ -21,6 +21,7 @@ button{font:inherit;background:transparent;border:1px solid #bcbcb3;border-radiu
 import * as T from 'three'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 // MODEL
 const {PI,sin,cos}=Math, $=s=>document.querySelector(s)
 const scene=new T.Scene(),view=new T.WebGLRenderer({canvas:$('canvas'),alpha:true,antialias:true})
@@ -165,7 +166,16 @@ function london(){
    for(const h of [3.2,3.49,H-.3,H])box(street,ash,s*7.94,h,z,.48,.154,5)
    for(let j=-1;j<=1;j++){
     box(street,slate,s*7.99,1.48,z+j*1.52,.08,2.62,1.323)
+    for(const y of [.37,2.32,2.76])box(street,ash,s*7.92,y,z+j*1.52,.14,.074,1.36)
     for(const h of [4.9,7.54]){
+     const Z=z+j*1.52
+     for(const off of [-.57,.57,0])box(street,chalk,s*7.9,h,Z+off,.14,1.9,off?.094:.045)
+     for(const off of [.23,.95])box(street,chalk,s*7.88,h+off,Z,.19,off>.5?.14:.047,1.22)
+     if(h<5){
+      for(let k=-4;k<=4;k++)box(street,slate,s*7.63,4.27,Z+k*.14,.04,.52,.034)
+      box(street,slate,s*7.63,4.54,Z,.072,.06,1.24)
+      box(street,chalk,s*7.79,3.99,Z,.48,.12,1.35)
+     }
      box(street,ash,s*7.98,h,z+j*1.52,.1,1.85,1.04)
      box(street,chalk,s*7.91,h-.956,z+j*1.52,.26,.106,1.24)
     }
@@ -182,17 +192,7 @@ function london(){
   for(let j=1;j<4;j++)for(const dx of [-1,1])box(street,slate,i*4+dx,j*2.3-.5,-20.95,1.12,1.5,.13)
  }
  box(street,ash,0,.065,0,5,.37,5)
- turn(street,slate,0,.25,0,[[.26,0],[.21,2],[0,2]],1,10)
- for(let j=0;j<9;j++){
-  const r=2.24-j*.208
-  turn(street,ash,0,1.02+.72*j,0,[[0,0],[r*.62,0],[0,j===8?1.45:1.33]],1,12).rotation.y=j*.27
-  for(let i=0;i<13;i++){
-   const a=i*2*PI/13+j*.86, l=r*(.93+.09*cos(i*7+j))
-   const limb=solid(street,reuse('bough',()=>new T.ConeGeometry(1,1,6)),chalk,l*.54*sin(a),1.43+.72*j+.095*sin(i*12+j),l*.54*cos(a))
-   limb.scale.set(.33*l,l*1.18,.228*l)
-   limb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(sin(a),-.46,cos(a)).normalize())
-  }
- }
+ for(let i=0;i<3;i++)box(street,i===1?slate:ash,0,.26+i*.089,0,4.8-i*.3,.09,4.8-i*.3)
  // Batch repeated street geometry by shape and clay value.
  const batches=new Map()
  for(const o of street.children){
@@ -217,16 +217,27 @@ function london(){
  }
 }
 london()
+const specimen=new T.Group()
+const treeURL='./Spruce.glb'
+new GLTFLoader().load(treeURL,({scene:tree})=>{
+ tree.traverse(o=>{if(o.isMesh)mats.set(o.name,o.material)})
+ tree.position.y=.485
+ street.add(tree)
+ const copy=tree.clone()
+ copy.position.y=0
+ specimen.add(copy)
+ dirty=true
+},undefined,()=>{$('#note').textContent='云杉加载失败，请检查 Spruce.glb'})
 const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,100),persp=new T.PerspectiveCamera(48,1,.05,90)
 let mode=1,yaw=0,time=0,stop=matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const buttons=[...document.querySelectorAll('header button')]
 function select(i){
  mode=i;yaw=0;dirty=true
- for(const o of [...sheet.flat(),actor,street])scene.remove(o)
- scene.add(...(i<2?sheet[i]:[i===2?actor:street]))
+ for(const o of [...sheet.flat(),actor,street,specimen])scene.remove(o)
+ scene.add(...(i<2?sheet[i]:[i===2?actor:i===3?street:specimen]))
  buttons.forEach((b,j)=>b.classList.toggle('active',j===i))
- $('#note').textContent=['形体比例　/　拖动转向','邮差　/　正交投影 · 拖动转向','步态测试　/　拖动转向','街道尺度　/　拖动环视'][i]
- $('#pause').hidden=i<2;$('#pause').textContent=stop?'播放':'暂停'
+ $('#note').textContent=['形体比例　/　拖动转向','邮差　/　正交投影 · 拖动转向','步态测试　/　拖动转向','街道尺度　/　拖动环视','挪威云杉　/　8 m · 拖动旋转'][i]
+ $('#pause').hidden=i<2||i===4;$('#pause').textContent=stop?'播放':'暂停'
  $('#save').hidden=i===3
  layout()
 }
@@ -234,9 +245,9 @@ function layout(){
  const {clientWidth:w,clientHeight:h}=$('section'),a=w/h
  view.setSize(w,h);dirty=true
  const count=mode<2&&a>1.06?3:1
- const H=Math.max(2.26,(count===3?2.94:1.06)/a)
+ const H=mode===4?Math.max(9.2,5.75/a):Math.max(2.26,(count===3?2.94:1.06)/a)
  ortho.left=-H*a/2;ortho.right=H*a/2;ortho.top=H/2;ortho.bottom=-H/2
- ortho.position.set(0,.954,6);ortho.updateProjectionMatrix()
+ ortho.position.set(0,mode===4?4:.954,6);ortho.updateProjectionMatrix()
  persp.aspect=a;persp.updateProjectionMatrix()
  $('#labels').innerHTML=mode<2?(count===3?['FRONT','PROFILE','BACK']:['↔　360°']).map(x=>'<span>'+x+'</span>').join(''):''
  if(mode<2)sheet[mode].forEach((o,i)=>{o.visible=i<count;o.position.x=count===1?0:(i-1)*H*a/3})
@@ -258,27 +269,29 @@ async function exportGLB(){
 }
 $('#save').onclick=async()=>{
  const a=document.createElement('a')
+ if(mode===4){a.download="Spruce.glb";a.href=treeURL;a.click();return}
  a.download=mode===0?'Block.glb':'Postman.glb'
  a.href=URL.createObjectURL(new Blob([await exportGLB()]));a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
-select(1)
+select(3)
 let last=0
 function frame(ms){
  requestAnimationFrame(frame)
  const dt=Math.min(.07,(ms-last)/1000);last=ms
- if(!dirty&&(stop||mode<2))return
+ if(!dirty&&(stop||mode<2||mode===4))return
  dirty=false
  if(!stop)time+=dt
  if(mode<2)sheet[mode].forEach((o,i)=>o.rotation.y=yaw+i*PI/2)
  if(mode===2){actor.rotation.y=yaw+.83;mixer.setTime(time)}
+ if(mode===4)specimen.rotation.y=yaw
  if(mode===3){
   walkers.forEach(({m,mix,dir},i)=>{
    const t=time*(.94+.027*i)+.183*i
    m.position.z=dir*((t*1.28*m.scale.x/clip.duration+[7,19,24,15,4,33][i])%40-20)
    mix.setTime(t)
   })
-  const r=persp.aspect<.83?16:11.8
+  const r=persp.aspect<.83?14.2:11.8
   persp.position.set(1.6*cos(yaw),2.48,r*cos(yaw)-1.6*sin(yaw))
   persp.position.x+=r*sin(yaw)
   persp.lookAt(0,4.01,0)
