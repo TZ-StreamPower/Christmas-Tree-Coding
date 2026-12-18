@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Winter Post • London 1935</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#edece6;color:#232724;font:14px system-ui;display:flex;flex-direction:column;height:100dvh;padding:3vh 4vw}
+*{box-sizing:border-box}body{margin:0;background:#edece6;color:#232724;font:14px system-ui;display:flex;flex-direction:column;height:100vh;height:100dvh;padding:3vh 4vw}
 header,footer,nav,#labels{display:flex;align-items:center;justify-content:space-between;gap:8px}
 h1{font:italic 48px Georgia;margin:5px 0}small,#labels{font:12px monospace;letter-spacing:2px}
 small{color:#90442c}section{position:relative;flex:1;min-height:0;border-block:1px solid #aaa99f;margin:2vh 0;overflow:hidden}
@@ -11,17 +11,18 @@ canvas{position:absolute;inset:0;touch-action:none}#labels{position:absolute;bot
 select,button{font:inherit;background:transparent;border:1px solid #bcbcb3;border-radius:4px;padding:9px 13px;color:inherit;cursor:pointer}
 .active{background:#2c302d;color:white}nav{flex-wrap:wrap}
 @media(max-width:740px){header,footer{flex-wrap:wrap}h1{font-size:30px}select,button{padding:6px;font-size:13px}small,#labels{font-size:10px;letter-spacing:1px}nav{gap:4px}body{padding:2vh 3vw}}
-</style>
-<header><div><small>LONDON　／　1935　　 ENV — 03</small><h1>Winter Post</h1></div>
+#deck{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}#deck[hidden]{display:none}#deck label{display:flex;align-items:center;gap:6px;flex:1;min-width:160px}input{flex:1;min-width:60px;width:90px;accent-color:#845039}output{width:31px}#deck button{padding:6px 10px}body{padding:1.6vh 2.4vw}h1{font-size:32px}section{margin:1vh 0} @media(max-width:740px){header>div{display:flex;align-items:center;gap:10px}h1{font-size:22px}#deck button{padding:5px 7px}#deck label{flex-basis:100%}footer{gap:3px}#note{font-size:11px}header button{font-size:12px;padding:6px 4px}}</style>
+<header><div><small>LONDON　／　1935　　 ENV — 04</small><h1>Winter Post</h1></div>
 <nav><button>01　低模</button><button class="active">02　三视图</button><button>03　行走</button><button>04　街道</button><button>05　云杉</button></nav></header>
-<section><canvas></canvas><div id="labels"></div></section>
-<footer><div id="note"></div><nav><select aria-label="建筑机位" id="shot"><option>街景</option><option>百货正面</option><option>沿街侧视</option><option>屋顶俯视</option><option>弧形立面</option></select><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
+<div id="deck"><label>俯角 <output>58°</output><input aria-label="俯角" id="tilt" type="range" min="32" max="90" value="58"></label><button id="top">正俯视</button><button id="near">前排剖开</button><button id="slice">剖开商铺</button><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="reset">复位</button></div><section><canvas></canvas><div id="labels"></div></section>
+<footer><div id="note"></div><nav><select aria-label="建筑机位" id="shot"><option>街景</option><option>百货正面</option><option>沿街侧视</option><option>街区俯瞰</option><option>弧形立面</option></select><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.160.0/"}}</script>
 <script type="module">
 import * as T from 'three'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import furniture from './furniture.js'
 // MODEL
 const {PI,sin,cos}=Math, $=s=>document.querySelector(s)
 const scene=new T.Scene(),view=new T.WebGLRenderer({canvas:$('canvas'),alpha:true,antialias:true})
@@ -166,6 +167,91 @@ const actor=models[1].clone(), mixer=new T.AnimationMixer(actor)
 mixer.clipAction(clip).play()
 const street=new T.Group(),walkers=[]
 const shadowMetal=0x50504e
+// Reuse one indexed mesh for every copy of a furniture model.
+function furnish(name,c,x,y,z,h,rot=0){
+ const g=reuse(name,()=>{
+  const [p,f]=furniture[name],g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(f)
+  g.computeVertexNormals();g.computeBoundingBox()
+  const b=g.boundingBox,mid=b.getCenter(new T.Vector3()),k=1/(b.max.y-b.min.y)
+  g.translate(-mid.x,-b.min.y,-mid.z);g.scale(k,k,k);return g
+ })
+ const obj=solid(street,g,c,x,y,z)
+ obj.scale.setScalar(h);obj.rotation.y=rot
+}
+function shop(B,seq,w,x,z,corner){
+ const dark=0x676762, wood=0x938b7c, paper=0xebe8de
+ B(wood,0,.018,-2.78,corner?w+.57:w,.09,5.55)
+ B(chalk,0,1.61,-5.47,corner?w+.8:w,3.22,.18)
+ B(chalk,0,1.61,-2.73,.135,3.22,5.52).position.x=-w/2+.065
+ if(seq===12||corner)B(chalk,w/2-.065,1.61,-2.73,.13,3.22,5.52)
+ for(let j=0;j<12;j++)B(seq%2?0xb5afa2:0xc9c3b6,.04,.066,-.24-j*.443,w-.21,.019,.427)
+ const style=(seq+(x>0?2:0)+(corner?1:0)+Math.floor(seq/4))%4
+ if(style===2){
+  for(let k=0;k<3;k++){
+   const d=-1.26-k*1.58
+   B(dark,-.35,.5,d,1.62,.83,.71)
+   for(let v=0;v<5;v++)B([paper,slate,wood][(k+v)%3],-.97+v*.31,.988,d,.255,.15,.55)
+  }
+  furnish('lampRoundFloor',dark,1,.08,-4.8,1.72)
+ }else if(style===3){
+  for(let k=0;k<3;k++)furnish('bookcaseOpen',wood,-1.05,.08,-1.18-1.52*k,1.62,PI/2)
+  furnish('tableRound',paper,.29,.08,-3.49,.82)
+  furnish('chair',dark,.29,.08,-4.28,.96)
+  furnish('loungeChair',wood,.72,.08,-1.15,.95,-.67)
+ }else if(style===0){
+  for(const depth of [-1.3,-3.58]){
+   furnish('tableRound',dark,-.22,.08,depth,.72)
+   for(let s of [-1,1])furnish('chair',s===1?chalk:wood,-.22,.08,depth+s*.68,.88,s===1?PI:0)
+   turn(street,paper,-.21,.8,depth,[[.07,0],[.04,.12],[.055,.18]],1,8)
+  }
+  B(dark,.03,.53,-5,2.38,.9,.48);B(chalk,.03,1,-5,2.51,.08,.58)
+ }else{
+  furnish('bookcaseOpen',dark,0,.08,-5,1.95)
+  furnish('loungeChair',wood,-.55,.08,-3.55,.97,.37)
+  furnish('lampRoundFloor',dark,.81,.08,-4.28,1.62)
+  furnish('tableCoffee',dark,0,.08,-2.4,.47)
+  for(let s of [-1,1]){
+   B(dark,s*.65,.4,-.83,.84,.63,.63)
+   for(let k=0;k<3;k++){
+    B(k%2?wood:paper,s*.65,.86+k*.27,-.83,.64-k*.12,.25,.5)
+    B(slate,s*.65,.86+k*.27,-.83,.062,.257,.51)
+   }
+  }
+ }
+}
+// A complete roof section, including the rear slope and glazed ridge.
+function roof(B,H,w,store,corner,seq){
+ const width=corner?w+.73:w
+ const R=(c,y,d,h,t,a=0)=>{const o=B(c,0,H+y,d,width,h,t);o.rotation.x=a;return o}
+ if(store){
+  R(0x92928e,.51,-2.8,.08,5.38)
+  R(chalk,.74,-5.36,.48,.21)
+  for(let s of [-1,1]){
+   R(0x696e70,.91,-2.74+s*.67,.09,1.53,s*.46)
+   for(let k=-1;k<2;k++)B(chalk,k*.96,H+.98,-2.74+s*.67,.058,.07,1.55).rotation.x=s*.46
+  }
+  R(chalk,1.31,-2.74,.09,.18)
+  if(seq===3||seq===8)B(ash,seq===3?-1.45:1.45,H+.84,-2.76,.14,.85,5.44)
+ }else{
+  R(0x797c7c,2.57,-1.82,.13,2.23,.245)
+  R(0x737575,2.24,-4.16,.15,2.97,-.414)
+  R(chalk,2.88,-2.87,.12,.175)
+  R(ash,1.63,-5.47,.13,.23)
+  for(let k=-2;k<=2;k++){
+   B(0x939590,k*.59,H+2.30,-4.16,.035,.068,2.96).rotation.x=-.414
+   B(0x939590,k*.59,H+2.63,-1.82,.035,.06,2.2).rotation.x=.245
+  }
+  if(seq%2===0){
+   B(ash,0,H+2.35,-4,.98,.2,1.3).rotation.x=-.414
+   B(shadowMetal,0,H+2.46,-3.95,.84,.072,1.13).rotation.x=-.414
+   B(chalk,0,H+2.5,-3.93,.05,.05,1.14).rotation.x=-.414
+  }
+  if(!corner)for(const s of [-1,1]){
+   B(ash,w*.48*s,H+1.16,-2.95,.13,2.27,4.1)
+  }
+ }
+}
 // L03–04 Oxford Circus, L05/09 Selfridges, HE 1265195.
 // Each bay uses local X along the frontage and +Z towards the street.
 function frontage(x,z,angle,w,kind,seq){
@@ -176,9 +262,33 @@ function frontage(x,z,angle,w,kind,seq){
  const band=(c,y,d,h,t)=>B(c,0,y,d,w,h,t)
  const shaft=(u,y,d,profile)=>turn(street,stone,u,y,d,profile,1,12)
  // Back wall and recessed shopfront. Entrance bays sit behind the glazing line.
- band(ash,H/2,-2.36,H,4.0)
+ shop(B,seq,w,x,z,corner)
+ const firstShell=street.children.length
+ B(ash,0,(H+3.25)/2,-2.87,w,H-3.25,5.19)
+ B(ash,0,H+(store?.21:.77),-2.83,w,store?.46:1.55,5.25)
+ roof(B,H,w,store,corner,seq)
+ // Rear elevation, lead downpipes and sash windows
+ B(ash,0,H*.5,-5.5,corner?w+.8:w,H,.22)
+ for(let row=0;row<4;row++){
+  const y=1.71+row*2.85
+  for(const u of [-.68,.68]){
+   B(0x646561,u,y,-5.64,.88,1.55,.1)
+   B(stone,u,y-.82,-5.68,1.06,.108,.24)
+   B(ash,u,y+.14,-5.71,.897,.075,.057)
+   B(ash,u,y,-5.707,.055,1.55,.054)
+  }
+ }
+ B(slate,-1.34,H/2,-5.695,.076,H,.095)
+ B(stone,0,H-.12,-5.58,corner?w+.82:w,.2,.48)
+ if(corner){
+  B(ash,0,H*.5,-4.24,w+.62,H,2.41)
+  for(const s of [-1,1]){
+   const wing=B(ash,s*1.68,H/2,-2.85,.17,H,5.5)
+   wing.rotation.y=-s*.068
+  }
+ }
  const door=seq%3===1, depth=door?-.26:.01
- band(glass,1.6,depth,3.02,.08)
+ if(door)band(0x77776e,1.6,depth,3.02,.08)
  for(const s of [-1,1]){
   B(stone,s*(w/2-.14),1.98,-.04,.29,3.96,.75)
   B(slate,s*(w/2-.32),1.53,depth+.06,.072,2.99,.1)
@@ -296,13 +406,26 @@ function frontage(x,z,angle,w,kind,seq){
  }
  for(let i=start;i<street.children.length;i++){
   const obj=street.children[i]
+  if(i>=firstShell)obj.userData.shell=corner?(z>0?3:4):(x>0?1:2)
   obj.position.applyAxisAngle(up,angle);obj.position.x+=x;obj.position.z+=z
   obj.rotateOnWorldAxis(up,angle)
  }
 }
 const up=new T.Vector3(0,1,0)
 function london(){
- box(street,slate,0,-.21,0,60,.18,66)
+ box(street,0x858581,0,-.21,0,27.5,.18,57)
+ box(street,0x565751,0,-.64,0,28,.7,57.5)
+ for(let i=-10;i<=10;i++)for(let s of [-1,1]){
+  box(street,0x9e9d96,s*2.93,-.112,i*1.94,.68,.035,1.9)
+  if([2,6,-2,-6].includes(i)){
+   box(street,ash,s*3.91,.47,i*1.94,.49,.92,1.57)
+   for(let j=-1;j<=1;j++)ball(street,0x74766e,s*3.91,1.01,i*1.94+j*.47,.33,.44,.38,10)
+  }
+ }
+ for(let s of [-1,1]){
+  for(let i=0;i<8;i++)box(street,ash,i*.83-2.91,-.108,s*18.58,.42,.037,2.23)
+  for(let i=-10;i<=10;i++)for(let j=0;j<3;j++)box(street,0xbcbcb4,s*(4.38+j*1.32),.004,i*1.98,1.294,.025,1.95)
+ }
  for(const s of [-1,1]){
   box(street,ash,s*6,-.1,0,5,.2,44)
   for(let i=-6;i<=6;i++)frontage(s*8,3*i,-s*PI/2,3.005,s<0&&i>=-3&&i<=2?1:0,i+6)
@@ -312,21 +435,35 @@ function london(){
    turn(street,shadowMetal,x,0,z,[[.19,0],[.19,.09],[.145,.15],[.13,.69],[.16,.73],[.08,.94],[.058,3.19],[.117,3.26],[.079,3.33],[.207,3.42]],1,12)
    turn(street,chalk,x,3.42,z,[[.205,0],[.287,.54]],1,6)
    turn(street,shadowMetal,x,3.95,z,[[.33,0],[.34,.059],[.1,.217],[0,.38]],1,6)
+   for(let s of [-1,1]){
+    box(street,shadowMetal,x,3.06,z+s*.26,.074,.074,.57)
+    ball(street,shadowMetal,x,3.06,z+s*.57,.075,.075,.075,10)
+    box(street,shadowMetal,x,2.88,z+s*.21,.046,.57,.046).rotation.x=s*.86
+   }
    for(let i=0;i<6;i++)box(street,shadowMetal,x+.244*sin(i*PI/3),3.69,z+.244*cos(i*PI/3),.024,.56,.024)
   }
  }
  for(const side of [-1,1]){
-  box(street,ash,0,-.11,side*24,42,.22,4)
+  box(street,ash,0,-.11,side*22.2,27,.22,5.55)
   for(let j=-3;j<=3;j++){
    const a=j*.143
    frontage(21*sin(a),side*(23-21*(1-cos(a))),side===-1?-a:PI+a,3.025,2,j+5)
+  }
+ }
+ for(let s of [-1,1])for(let z of [-8,0,8]){
+  const x=s*3.98
+  for(let j=0;j<4;j++)box(street,0x766f61,x+.114*j*s,.49,z+2,.102,.087,1.76)
+  for(let j=0;j<2;j++)box(street,slate,x-.064*s,.73+j*.175,z+2,.072,.138,1.76)
+  for(let k of [-1,1]){
+   box(street,shadowMetal,x,.49,z+2+k*.68,.08,.94,.07)
+   box(street,shadowMetal,x+.29*s,.245,z+2+k*.68,.07,.5,.07)
   }
  }
  for(let i=0;i<3;i++)box(street,i===1?slate:ash,0,.26+i*.089,0,4.8-i*.3,.09,4.8-i*.3)
  // Batch repeated street geometry by shape and clay value.
  const batches=new Map()
  for(const o of street.children){
-  const key=o.geometry.uuid+o.material.uuid
+  const key=o.geometry.uuid+o.material.uuid+(o.userData.shell||0)
   if(!batches.has(key))batches.set(key,[])
   batches.get(key).push(o)
  }
@@ -334,16 +471,33 @@ function london(){
   if(items.length<2)continue
   const batch=new T.InstancedMesh(items[0].geometry,items[0].material,items.length)
   items.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);street.remove(o)})
-  batch.castShadow=true;batch.receiveShadow=true;street.add(batch)
+  batch.userData.shell=items[0].userData.shell;batch.castShadow=true;batch.receiveShadow=true;street.add(batch)
  }
  street.children.forEach(o=>o.receiveShadow=true)
  for(let j=0;j<6;j++){
   const m=models[1].clone(),mix=new T.AnimationMixer(m)
   mix.clipAction(clip).play()
   const dir=j%2?1:-1
+  const head=m.getObjectByName('Head')
+  if(j%3){
+   const bag=m.getObjectByName('Dispatch')
+   bag.visible=false
+   head.children.slice(1,3).forEach(o=>o.visible=false)
+   head.children.slice(4,9).forEach(o=>o.visible=false)
+   if(j%3===1){
+    ball(head,ash,0,.43,0,.63,.37,.62)
+    ball(head,chalk,0,.82,0,.141,.141,.141,12)
+    turn(head,slate,0,.28,0,[[.55,0],[.646,.04],[.63,.158],[.56,.18]],1,16)
+   }else{
+    ball(head,ink,0,.33,0,.8,.072,.73)
+    turn(head,slate,0,.34,0,[[.55,0],[.52,.46],[.46,.51],[0,.51]],1,20)
+    turn(head,ink,0,.36,0,[[.562,0],[.55,.125]],1,20)
+    box(m.getObjectByName('ElbowR'),slate,0,-.91,.04,.26,.49,.64,.045)
+   }
+  }
   m.rotation.y=dir>0?0:PI
-  m.scale.multiplyScalar(.88+.055*(j%4))
-  m.position.x=(j<3?1:-1)*(dir>0?4.58:5.93)
+  m.scale.multiplyScalar([1,.72,1.06,.83,.94,1.02][j])
+  m.position.x=(j<3?1:-1)*(dir>0?4.92:6.14)
   ball(m,0x74756e,0,.005,.04,.54,.013,.59,12)
   street.add(m);walkers.push({m,mix,dir})
  }
@@ -366,7 +520,49 @@ const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,100),persp=new T.PerspectiveC
 let mode=1,yaw=0,time=0,stop=matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const buttons=[...document.querySelectorAll('header button')]
 const shots=$('#shot')
-shots.onchange=()=>{yaw=0;dirty=true}
+const bird=new T.OrthographicCamera(-1,1,1,-1,.1,220)
+const tilt=$('#tilt'),deck=$('#deck'),slice=$('#slice')
+let nearCut=false,cut=false, zoom=1, px=0,pz=0, target=58, pitch=58,span=60,heading=0
+shots.selectedIndex=3
+const overhead=()=>mode===3&&shots.selectedIndex===3
+function layers(){
+ const open=overhead()&&cut
+ for(const o of street.children)if(o.userData.shell)o.visible=!open&&!(overhead()&&nearCut&&o.userData.shell===(persp.aspect>1.16?1:3))
+ $('#near').classList.toggle('active',nearCut)
+ slice.classList.toggle('active',open)
+ slice.textContent=open?'还原屋顶':'剖开商铺'
+ deck.hidden=!overhead()
+ sun.shadow.needsUpdate=true;dirty=true
+}
+function aim(n){
+ target=n;tilt.value=n
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)pitch=n
+ dirty=true
+}
+tilt.oninput=()=>{pitch=+tilt.value;aim(pitch)}
+$('#top').onclick=()=>aim(target===90?58:90)
+$('#near').onclick=()=>{nearCut=!nearCut;cut=false;layers();if(nearCut)aim(52)}
+slice.onclick=()=>{nearCut=false;cut=!cut;layers();if(cut)aim(90)}
+function magnify(k){zoom=T.MathUtils.clamp(zoom*k,.78,6);dirty=true}
+$('#plus').onclick=()=>magnify(1.35)
+$('#minus').onclick=()=>magnify(1/1.35)
+$('#reset').onclick=()=>{zoom=1;px=pz=0;nearCut=cut=false;aim(58);layers()}
+shots.onchange=()=>{yaw=0;layers();$('#note').textContent=overhead()?'拖动平移 · 双指缩放':'街道 · 拖动转向'}
+function aerial(dt){
+ pitch+=T.MathUtils.clamp(target-pitch,-dt*38,dt*38)
+ const angle=pitch*PI/180,a=persp.aspect
+ heading=(a>1.16?PI/2:0)+.42*(90-pitch)/42
+ const t=cos(heading),u=sin(heading),v=cos(angle),w=sin(angle)
+ const height=cut?3:16
+ span=Math.max((30*Math.abs(t)+60*u)/a,(60*Math.abs(t)+30*u)*w+height*v)/zoom
+ bird.left=-span*a/2;bird.right=-bird.left;bird.top=span/2;bird.bottom=-bird.top
+ bird.position.set(px+100*u*v,height*.43+100*w,pz+100*t*v)
+ bird.up.set(-u*w,v,-t*w)
+ bird.lookAt(px,height*.43,pz);bird.updateProjectionMatrix()
+ $('output').value=Math.round(pitch)+'°'
+ $('#top').textContent=target===90?'斜俯视':'正俯视'
+ if(pitch!==target)dirty=true
+}
 function select(i){
  sun.shadow.needsUpdate=i===3
  shots.hidden=i!==3
@@ -377,6 +573,8 @@ function select(i){
  $('#note').textContent=['形体比例　/　拖动转向','邮差　/　正交投影 · 拖动转向','步态测试　/　拖动转向','街道尺度　/　拖动环视','挪威云杉　/　8 m · 拖动旋转'][i]
  $('#pause').hidden=i<2||i===4;$('#pause').textContent=stop?'播放':'暂停'
  $('#save').hidden=i===3
+ layers()
+ if(overhead())$('#note').textContent='拖动平移 · 双指缩放'
  layout()
 }
 function layout(){
@@ -386,18 +584,30 @@ function layout(){
  const H=mode===4?Math.max(9.2,5.75/a):Math.max(2.26,(count===3?2.94:1.06)/a)
  ortho.left=-H*a/2;ortho.right=H*a/2;ortho.top=H/2;ortho.bottom=-H/2
  ortho.position.set(0,mode===4?4:.954,6);ortho.updateProjectionMatrix()
- persp.aspect=a;persp.updateProjectionMatrix()
+ persp.aspect=a;persp.updateProjectionMatrix();if(nearCut)layers()
  $('#labels').innerHTML=mode<2?(count===3?['FRONT','PROFILE','BACK']:['↔　360°']).map(x=>'<span>'+x+'</span>').join(''):''
  if(mode<2)sheet[mode].forEach((o,i)=>{o.visible=i<count;o.position.x=count===1?0:(i-1)*H*a/3})
 }
 buttons.forEach((b,i)=>b.onclick=()=>select(i))
 $('#pause').onclick=()=>{stop=!stop;$('#pause').textContent=stop?'播放':'暂停'}
 $('#mesh').onclick=e=>{for(const m of mats.values())m.wireframe=!m.wireframe;e.target.classList.toggle('active');dirty=true}
-let start
-view.domElement.onpointerdown=e=>{start=e.clientX;view.domElement.setPointerCapture(e.pointerId)}
-view.domElement.onpointermove=e=>{
- if(!view.domElement.hasPointerCapture(e.pointerId))return
- yaw+=(e.clientX-start)*.012;start=e.clientX;dirty=true
+const canvas=view.domElement,fingers=new Map()
+const dist=()=>{const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
+canvas.onpointerdown=e=>{fingers.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId)}
+canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>fingers.delete(e.pointerId)
+canvas.onwheel=e=>{if(overhead()){e.preventDefault();magnify(Math.exp(-e.deltaY*.001))}}
+canvas.onpointermove=e=>{
+ const prev=fingers.get(e.pointerId);if(!prev)return
+ const old=fingers.size===2?dist():0
+ fingers.set(e.pointerId,[e.clientX,e.clientY])
+ const dx=e.clientX-prev[0],dy=e.clientY-prev[1]
+ if(overhead()){
+  if(old){magnify(dist()/old);return}
+  const k=span/canvas.clientHeight,v=dy/sin(pitch*PI/180)
+  px=T.MathUtils.clamp(px-k*(dx*cos(heading)+v*sin(heading)),-14,14)
+  pz=T.MathUtils.clamp(pz-k*(v*cos(heading)-dx*sin(heading)),-28,28)
+ }else yaw+=dx*.012
+ dirty=true
  if(mode<2)$('#labels').innerHTML='<span>↔　360°</span>'
 }
 window.addEventListener('resize',layout)
@@ -444,7 +654,8 @@ function frame(ms){
   else persp.position.set(x,y,z)
   persp.lookAt(tx+(shots.selectedIndex?4*sin(yaw):0),ty,tz+(shots.selectedIndex?6*sin(yaw):0))
  }
- view.render(scene,mode===3?persp:ortho)
+ if(overhead())aerial(dt)
+ view.render(scene,overhead()?bird:mode===3?persp:ortho)
 }
 requestAnimationFrame(frame)
 </script></html>
