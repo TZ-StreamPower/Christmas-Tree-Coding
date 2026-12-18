@@ -11,11 +11,11 @@ canvas{position:absolute;inset:0;touch-action:none}#labels{position:absolute;bot
 select,button{font:inherit;background:transparent;border:1px solid #bcbcb3;border-radius:4px;padding:9px 13px;color:inherit;cursor:pointer}
 .active{background:#2c302d;color:white}nav{flex-wrap:wrap}
 @media(max-width:740px){header,footer{flex-wrap:wrap}h1{font-size:30px}select,button{padding:6px;font-size:13px}small,#labels{font-size:10px;letter-spacing:1px}nav{gap:4px}body{padding:2vh 3vw}}
-#deck{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}#deck[hidden]{display:none}#deck label{display:flex;align-items:center;gap:6px;flex:1;min-width:160px}input{flex:1;min-width:60px;width:90px;accent-color:#845039}output{width:31px}#deck button{padding:6px 10px}body{padding:1.6vh 2.4vw}h1{font-size:32px}section{margin:1vh 0} @media(max-width:740px){header>div{display:flex;align-items:center;gap:10px}h1{font-size:22px}#deck button{padding:5px 7px}#deck label{flex-basis:100%}footer{gap:3px}#note{font-size:11px}header button{font-size:12px;padding:6px 4px}}</style>
-<header><div><small>LONDON　／　1935　　 ENV — 04</small><h1>Winter Post</h1></div>
+#deck{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}#deck[hidden]{display:none}#deck label{display:flex;align-items:center;gap:6px;flex:1;min-width:160px}input{flex:1;min-width:60px;width:90px;accent-color:#845039}output{width:31px}#deck button{padding:6px 10px}body{padding:1.6vh 2.4vw}h1{font-size:32px}section{margin:1vh 0} @media(max-width:740px){header>div{display:flex;align-items:center;gap:10px}h1{font-size:22px}#deck button{padding:5px 7px}#deck label{flex-basis:100%}footer{gap:3px}#note{font-size:11px}header button{font-size:12px;padding:6px 4px}}body{background:#eee8d6;color:#21493f}section{background:#e3e5d8;border-color:#a08b55}.active{background:#21493f}small{color:#805835}button,select{border-color:#bdb599}input{accent-color:#32675d}h1{letter-spacing:-1px}</style>
+<header><div><small>LONDON　／　1935　　 OXFORD CIRCUS　05</small><h1>Winter Post</h1></div>
 <nav><button>01　低模</button><button class="active">02　三视图</button><button>03　行走</button><button>04　街道</button><button>05　云杉</button></nav></header>
 <div id="deck"><label>俯角 <output>58°</output><input aria-label="俯角" id="tilt" type="range" min="32" max="90" value="58"></label><button id="top">正俯视</button><button id="near">前排剖开</button><button id="slice">剖开商铺</button><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="reset">复位</button></div><section><canvas></canvas><div id="labels"></div></section>
-<footer><div id="note"></div><nav><select aria-label="建筑机位" id="shot"><option>街景</option><option>百货正面</option><option>沿街侧视</option><option>街区俯瞰</option><option>弧形立面</option></select><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
+<footer><div id="note"></div><nav><select aria-label="建筑机位" id="shot"><option>街景</option><option>百货柱廊</option><option>沿街侧视</option><option>街区俯瞰</option><option>弧形立面</option><option>牛津街角</option><option>Liberty</option><option>地铁站</option></select><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.160.0/"}}</script>
 <script type="module">
 import * as T from 'three'
@@ -166,7 +166,7 @@ const sheet=models.map(m=>[m.clone(),m.clone(),m.clone()])
 const actor=models[1].clone(), mixer=new T.AnimationMixer(actor)
 mixer.clipAction(clip).play()
 const street=new T.Group(),walkers=[]
-const shadowMetal=0x50504e
+const shadowMetal=0x304844
 // Reuse one indexed mesh for every copy of a furniture model.
 function furnish(name,c,x,y,z,h,rot=0){
  const g=reuse(name,()=>{
@@ -228,19 +228,19 @@ function roof(B,H,w,store,corner,seq){
   R(0x92928e,.51,-2.8,.08,5.38)
   R(chalk,.74,-5.36,.48,.21)
   for(let s of [-1,1]){
-   R(0x696e70,.91,-2.74+s*.67,.09,1.53,s*.46)
+   R(0x476e6a,.91,-2.74+s*.67,.09,1.53,s*.46)
    for(let k=-1;k<2;k++)B(chalk,k*.96,H+.98,-2.74+s*.67,.058,.07,1.55).rotation.x=s*.46
   }
   R(chalk,1.31,-2.74,.09,.18)
   if(seq===3||seq===8)B(ash,seq===3?-1.45:1.45,H+.84,-2.76,.14,.85,5.44)
  }else{
-  R(0x797c7c,2.57,-1.82,.13,2.23,.245)
-  R(0x737575,2.24,-4.16,.15,2.97,-.414)
+  R(0x506b68,2.57,-1.82,.13,2.23,.245)
+  R(0x475e60,2.24,-4.16,.15,2.97,-.414)
   R(chalk,2.88,-2.87,.12,.175)
   R(ash,1.63,-5.47,.13,.23)
   for(let k=-2;k<=2;k++){
-   B(0x939590,k*.59,H+2.30,-4.16,.035,.068,2.96).rotation.x=-.414
-   B(0x939590,k*.59,H+2.63,-1.82,.035,.06,2.2).rotation.x=.245
+   B(0x788985,k*.59,H+2.30,-4.16,.035,.068,2.96).rotation.x=-.414
+   B(0x788985,k*.59,H+2.63,-1.82,.035,.06,2.2).rotation.x=.245
   }
   if(seq%2===0){
    B(ash,0,H+2.35,-4,.98,.2,1.3).rotation.x=-.414
@@ -256,7 +256,7 @@ function roof(B,H,w,store,corner,seq){
 // Each bay uses local X along the frontage and +Z towards the street.
 function frontage(x,z,angle,w,kind,seq){
  const start=street.children.length, store=kind===1, corner=kind===2
- const stone=corner?0xd5d2c9:chalk,shadow=0x686966, glass=0x505350
+ const stone=corner?0xddcfb4:cream,shadow=jade, glass=glassBlue
  const H=store?12.8:corner?12.35:11.55
  const B=(c,u,y,d,l,h,t)=>box(street,c,u,y,d,l,h,t)
  const band=(c,y,d,h,t)=>B(c,0,y,d,w,h,t)
@@ -295,13 +295,13 @@ function frontage(x,z,angle,w,kind,seq){
   B(shadow,s*(w/2-.325),1.5,depth-.08,.05,3,.48)
   if(door)B(chalk,s*.087,1.06,depth+.12,.035,.47,.06)
  }
- band(slate,.16,.04,.32,.28)
+ band(jade,.16,.04,.32,.28)
  band(ash,.33,.12,.055,.21)
  for(const y of [2.39,2.98])band(slate,y,depth+.05,.088,.14)
  for(let j=-1;j<=1;j++)B(ash,j*w*.21,1.66,depth+.054,.036,2.62,.077)
  band(shadow,3.22,.034,.44,.27)
  for(const y of [2.99,3.46,4.19,4.32])band(stone,y,.14,.085,.54)
- band(slate,3.83,-.02,.66,.35)
+ band(copper,3.83,-.02,.66,.35)
  for(let k=-2;k<=2;k++)B(stone,k*w*.18,3.83,.18,.057,.64,.14)
  if(!door&&seq%4===0){
   band(ash,2.76,.61,.1,1.21).rotation.x=.26
@@ -352,7 +352,7 @@ function frontage(x,z,angle,w,kind,seq){
   band(ash,H+.26,-2.42,.52,3.9)
  }else{
   // Sloping slate roof, dormers and paired chimney pots.
-  B(slate,0,H+1.17,-.38,corner?w+.16:w,2.54,.18).rotation.x=-.39
+  B(copper,0,H+1.17,-.38,corner?w+.16:w,2.54,.18).rotation.x=-.39
   B(ash,0,H+1.17,-2.47,corner?w+.66:w,2.29,3.36)
   band(stone,H+2.34,-.84,.092,.32)
   B(stone,0,H+.84,-.19,1.05,1.38,.86)
@@ -400,7 +400,7 @@ function frontage(x,z,angle,w,kind,seq){
   ball(street,ink,0,y,.701,.077,.077,.04,12)
   if(corner){
    shaft(0,H+.12,-1.17,[[1.45,0],[1.46,2.41],[1.55,2.49],[1.55,2.66],[1.35,2.73]])
-   turn(street,slate,0,H+2.85,-1.17,[[1.45,0],[1.32,.49],[.97,1.01],[.39,1.41],[.16,1.46],[0,2.28]],1,24)
+   turn(street,copper,0,H+2.85,-1.17,[[1.45,0],[1.32,.49],[.97,1.01],[.39,1.41],[.16,1.46],[0,2.28]],1,24)
    for(const s of [-1,1])B(stone,s*.65,H+2.21,.24,.16,1.06,.27)
   }
  }
@@ -412,12 +412,214 @@ function frontage(x,z,angle,w,kind,seq){
  }
 }
 const up=new T.Vector3(0,1,0)
+// Oxford Circus study. The tree occupies a pedestrian island at the crossing.
+function lettering(label,w,h,y,d,fg='#e6c581',bg='#1b4842'){
+ const key='sign-'+label
+ if(!mats.has(key)){
+  const canvas=document.createElement('canvas')
+  canvas.width=1024;canvas.height=160
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle=bg;ctx.fillRect(0,0,1024,160)
+  ctx.fillStyle=fg;ctx.font='bold 86px Georgia';ctx.textAlign='center'
+  ctx.fillText(label,512,110,950)
+  ctx.strokeStyle=fg;ctx.lineWidth=4;ctx.strokeRect(9,9,1006,142)
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+  mats.set(key,new T.MeshBasicMaterial({map}))
+ }
+ const sign=solid(street,reuse('lettering',()=>new T.PlaneGeometry()),key,0,y,d)
+ sign.scale.set(w,h,1)
+}
+const jade=0x27594f, copper=0x49736b, brass=0xb69354, cream=0xebe0c4,
+ glassBlue=0x3a5054, claret=0x874e40, oak=0x4a3830
+function placeRange(start,x,z,a,layer){
+ for(let i=start;i<street.children.length;i++){
+  const m=street.children[i]
+  if(layer)m.userData.shell=layer
+  m.position.applyAxisAngle(up,a);m.position.x+=x;m.position.z+=z
+  m.rotateOnWorldAxis(up,a)
+ }
+}
+function oxford(s,t){
+ const layer=s>0?1:2, cx=11.5*s,cz=7.5*t
+ const B=(...args)=>box(street,...args)
+ // Corner floor, rear service walls and display island.
+ B(ash,s*12.49,.04,t*5.75,2.04,.12,3.5)
+ B(chalk,s*13.42,1.55,t*5.8,.16,3.1,3.58)
+ B(ash,s*12.47,.16,t*4.16,2,.14,.28)
+ turn(street,brass,s*11.62,.12,t*6.12,[[.55,0],[.55,.67],[.62,.68],[.62,.77],[0,.77]],1,20)
+ furnish('loungeChair',jade,s*12.73,.12,t*6.79,.95,Math.atan2(-s,-t))
+ const begin=street.children.length
+ // Quarter cylinder with precisely bounded returns.
+ function arc(c,y,r0,r1,h){
+  const shape=new T.Shape()
+  shape.moveTo(0,0);shape.absarc(0,0,r0,0,PI/2,false);shape.lineTo(0,0)
+  const g=reuse('arc'+[r0,h].join(),()=>new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:16}))
+  const m=solid(street,g,c,cx,y,cz)
+  m.rotation.x=-PI/2
+  m.rotateOnWorldAxis(up,s<0?(t<0?0:-PI/2):(t<0?PI:PI/2))
+  if(r1!==r0){
+   // Frustum for the mansard.
+   const tapered=reuse('taper'+[r0,r1,h],()=>{
+    const copy=g.clone(),p=copy.attributes.position
+    for(let j=0;j<p.count;j++){const k=1+(r1/r0-1)*p.getZ(j)/h;p.setXY(j,p.getX(j)*k,p.getY(j)*k)}
+    copy.computeVertexNormals();return copy
+   })
+   m.geometry=tapered
+  }
+ }
+ arc(0xbeb6a1,.026,3.49,3.49,.103)
+ const H=s===1&&t===-1?13.5:12.55
+ arc(cream,3.3,3.48,3.48,H-3.3)
+ arc(copper,H,3.55,2.47,2.65)
+ arc(jade,H+2.65,2.47,1.94,.45)
+ arc(jade,H+3.1,1.96,1.96,.09)
+ for(let j=0;j<=12;j++){
+  const a=PI*j/24
+  const dx=-s*cos(a),dz=-t*sin(a)
+  turn(street,brass,cx+dx*1.93,H+3.17,cz+dz*1.93,[[.037,0],[.03,.18],[.062,.24],[0,.36]],1,6)
+ }
+ for(let j=0;j<3;j++){
+  const y=5.22+j*2.8
+  for(let k=0;k<3;k++){
+   B(glassBlue,s*13.576,y,t*(4.65+k*1.12),.09,1.83,.77)
+   B(cream,s*13.638,y-.955,t*(4.65+k*1.12),.15,.085,.91)
+  }
+ }
+ B(cream,s*13.52,H-.22,t*5.75,.21,.22,3.5)
+ B(copper,s*12.52,H+1.33,t*4.49,2.06,.15,2.89).rotation.x=-t*1.21
+ for(const [y,r,h,c] of [[3.08,3.8,.39,jade],[3.47,3.87,.11,brass],[4,3.86,.21,chalk],[H-.72,3.68,.12,ash],[H-.34,3.87,.23,chalk],[H-.1,3.99,.13,cream]]){
+  arc(c,y,r,r,h)
+ }
+ // Street return and rear closure, capped by a setback attic.
+ for(const [d,w,h] of [[5.75,3.5,H],[6.25,2.5,H+2.54]]){
+  B(h===H?cream:copper,s*12.52,(h+3.32)/2,t*d,2.06,h-3.32,w)
+ }
+ for(let i=0;i<=3;i++){
+  const a=i*PI/6,x=cx-s*3.55*cos(a),z=cz-t*3.55*sin(a)
+  turn(street,cream,x,3.91,z,[[.245,0],[.245,.27],[.17,.42],[.143,H-4.96],[.237,H-4.74],[.243,H-4.61]],1,16)
+  B(cream,x,1.62,z,.36,3.24,.36)
+  for(let k of [-1,1])ball(street,brass,x+k*.15*sin(a),H-.87,z+k*.15*cos(a),.113,.111,.112,10)
+ }
+ for(let j=0;j<3;j++){
+  const a=(j+.5)*PI/6,dx=-s*cos(a),dz=-t*sin(a),first=street.children.length
+  const p=(c,x,y,d,w,h,l)=>B(c,x,y,d,w,h,l)
+  p(jade,0,.28,3.51,1.55,.46,.14)
+  for(let side of [-1,1])p(jade,.71*side,1.7,3.5,.1,2.9,.17)
+  for(let k=0;k<3;k++){
+   const q=(H-4.75)/3,y=4.17+q*(k+.49)
+   p(glassBlue,0,y,3.51,1.5,q*.77,.17)
+   for(let f of [-1,1]){
+    p(brass,f*.28,y,3.615,.04,q*.78,.056)
+    p(cream,0,y+f*q*.395,3.62,1.53,.1,.24)
+   }
+   p(brass,0,y+.38,3.622,1.53,.042,.05)
+   if(!k){
+    p(jade,0,y-.25,3.88,1.66,.062,.08)
+    for(let f=-4;f<=4;f++)p(jade,f*.189,y-.6,3.88,.027,.7,.04)
+   }
+  }
+  for(let k=0;k<2;k++){
+   const d=3.39-.48*k
+   p(cream,0,H+.68+1.16*k,d,.9,.97,.48)
+   p(glassBlue,0,H+.68+1.16*k,d+.26,.67,.76,.06)
+   p(brass,0,H+.68+1.16*k,d+.3,.04,.76,.05)
+   p(cream,0,H+1.2+1.16*k,d+.13,1.03,.11,.58)
+  }
+  if(j===1)lettering(s>0&&t<0?'PETER ROBINSON':'W I N T E R',1.75,.32,3.28,3.842)
+  // Fanlights with whiplash stems and gilded rosettes.
+  for(let k of [-1,1]){
+   const curve=reuse('stem'+k,()=>new T.TubeGeometry(new T.CatmullRomCurve3([[0,2.06,0],[.5*k,2.55,0],[.46*k,2.93,0],[.23*k,2.79,0],[.33*k,2.67,0]].map(v=>new T.Vector3(...v))),16,.025,5))
+   solid(street,curve,brass,0,0,3.62)
+  }
+  for(let k=0;k<8;k++)ball(street,brass,.118*sin(k*PI/4),2.67+.118*cos(k*PI/4),3.633,.052,.09,.042,8).rotation.z=-k*PI/4
+  placeRange(first,cx,cz,Math.atan2(dx,dz),layer)
+ }
+ for(let j=0;j<2;j++){
+  const x=s*(11.97+j*1.04)
+  B(jade,x,1.62,t*4.05,.94,3.19,.15)
+  for(let k=0;k<3;k++)B(glassBlue,x,5.4+k*2.75,t*3.965,.74,1.92,.11)
+ }
+ for(let i=begin;i<street.children.length;i++)if(street.children[i].position.y>.05)street.children[i].userData.shell=layer
+}
+function landmark(s,i,station){
+ const z=3*i,x=s*8,B=(...args)=>box(street,...args),start=street.children.length
+ if(!station)shop(B,i+6,3,x,z,false)
+ else{
+  B(ash,0,.035,-2.72,3,.13,5.45)
+  B(cream,0,1.57,-5.34,3,3,.12)
+  for(let k of [-1,0,1]){
+   B(jade,k*.93,.58,-2.3,.2,1.02,1.55)
+   B(brass,k*.93,1.1,-2.3,.22,.07,1.59)
+   B(glassBlue,k*.93,1.55,-5.22,.68,1.15,.15)
+  }
+ }
+ const begin=street.children.length,h=station?7.6:10.8,c=station?claret:cream
+ B(c,0,(h+3.16)/2,-2.75,3,h-3.16,5.48)
+ B(c,0,h/2,-5.49,3,h,.23)
+ for(let k of [-1,1]){
+  B(station?claret:oak,k*1.39,h/2,.04,.22,h,.41)
+  B(c,k*1.46,1.6,-2.74,.08,3.2,5.5)
+ }
+ B(jade,0,.25,0,2.7,.47,.17)
+ B(jade,0,3,0,2.75,.44,.31)
+ for(let y of [2.72,3.23,h-.28,h])B(station?cream:oak,0,y,.07,3,.12,.48)
+ if(station){
+  B(glassBlue,0,4.52,.01,2.25,2.05,.16)
+  solid(street,reuse('arch2',()=>new T.CircleGeometry(1.124,32,0,PI)),glassBlue,0,5.54,.1)
+  for(let k=0;k<13;k++){
+   const a=PI*(k+.5)/13
+   B(k===6?brass:0xb86a50,1.22*cos(a),5.54+1.22*sin(a),.13,.21,.28,.25).rotation.z=a
+  }
+  for(let k=-2;k<=2;k++)B(cream,k*.415,4.98,.13,.037,2.9-.16*k*k,.045)
+  for(let y of [4.35,5.53])B(brass,0,y,.15,2.26,.049,.048)
+  B(ash,0,7.64,-2.71,3,.13,5.4)
+  for(let d of [-5.3,-.15])B(claret,0,7.875,d,3,.49,.2)
+  lettering('UNDERGROUND',1.23,.235,2.92,.51,'#fdf4d5','#26394d')
+  solid(street,reuse('roundel',()=>new T.TorusGeometry(.44,.081,8,36)),claret,0,2.92,.41)
+  B(glassBlue,0,2.92,.45,1.22,.23,.092)
+ }else{
+  for(let y of [4.87,7.36,9.52]){
+   B(oak,0,y,.12,2.68,1.58,.41)
+   B(0x557271,0,y,.339,2.43,1.34,.054)
+   for(let k=-3;k<=3;k++)B(oak,k*.341,y,.39,.047,1.4,.06)
+   B(oak,0,y+.24,.39,2.54,.065,.08)
+   for(let a of [-1,1])B(oak,0,y+a*.834,.16,3,.116,.62)
+  }
+  const rise=i===-5?3.15:2.35
+  const g=reuse('gable'+rise,()=>{let sh=new T.Shape();sh.moveTo(-1.5,0);sh.lineTo(1.5,0);sh.lineTo(0,rise);sh.closePath();return new T.ExtrudeGeometry(sh,{depth:5.65,bevelEnabled:false})})
+  solid(street,g,cream,0,h,-5.51)
+  for(let k of [-1,1]){
+   B(0x455758,k*.76,h+rise/2,-2.63,Math.hypot(1.52,rise)+.25,.15,6.03).rotation.z=-k*Math.atan2(rise,1.52)
+   B(oak,k*.62,h+rise*.24,.19,.1,rise*.49,.135).rotation.z=k*.51
+  }
+  for(let k=-2;k<=2;k++)B(oak,k*.4,h+rise*(1-.269*Math.abs(k))/2,.18,.103,rise*(1-.269*Math.abs(k)),.135)
+  B(claret,.85,h+1.52,-4.64,.45,3.1,.68)
+ }
+ if(!station){
+  if(i===-5)lettering("L I B E R T Y",2.72,.417,3,.183)
+  for(let y of [3.67,5.99,8.48]){
+   for(let k=-3;k<=3;k++)B(oak,k*.355,y,.14,.065,.53,.137).rotation.z=k%2?.54:-.54
+  }
+  B(oak,0,7.04,-5.66,3,6.22,.16)
+  for(let k=0;k<3;k++)B(copper,0,4.66+k*2.36,-5.8,2.34,1.41,.14)
+ }
+ if(station){
+  for(let k of [-1,1]){
+   B(glassBlue,k*.64,5.03,-5.65,.95,1.98,.17)
+   B(cream,k*.64,4,-5.72,1.15,.094,.23)
+  }
+  B(copper,0,7.94,-2.61,1.73,.57,2.92)
+  for(let k=-2;k<=2;k++)B(brass,0,8.25,-2.61+.55*k,1.77,.06,.046)
+ }
+ for(let j=begin;j<street.children.length;j++)street.children[j].userData.shell=s>0?1:2
+ placeRange(start,x,z,-s*PI/2)
+}
 function london(){
- box(street,0x858581,0,-.21,0,27.5,.18,57)
+ box(street,0x8a8881,0,-.21,0,27.5,.18,57)
  box(street,0x565751,0,-.64,0,28,.7,57.5)
  for(let i=-10;i<=10;i++)for(let s of [-1,1]){
   box(street,0x9e9d96,s*2.93,-.112,i*1.94,.68,.035,1.9)
-  if([2,6,-2,-6].includes(i)){
+  if([6,-6].includes(i)){
    box(street,ash,s*3.91,.47,i*1.94,.49,.92,1.57)
    for(let j=-1;j<=1;j++)ball(street,0x74766e,s*3.91,1.01,i*1.94+j*.47,.33,.44,.38,10)
   }
@@ -428,9 +630,20 @@ function london(){
  }
  for(const s of [-1,1]){
   box(street,ash,s*6,-.1,0,5,.2,44)
-  for(let i=-6;i<=6;i++)frontage(s*8,3*i,-s*PI/2,3.005,s<0&&i>=-3&&i<=2?1:0,i+6)
+  for(let t of [-1,1])oxford(s,t)
+  for(let i=-6;i<=6;i++){
+   if(Math.abs(i)<3)continue
+   if(s<0&&i<=-4)landmark(s,i,false)
+   else if(s>0&&i>=3&&i<=4)landmark(s,i,true)
+   else frontage(s*8,3*i,-s*PI/2,3.005,s<0&&i>=3?1:0,i+6)
+  }
+  box(street,0x868884,s*8.75,.035,0,10.5,.068,5.22)
+  for(let t of [-1,1]){
+   box(street,ash,s*10.74,.025,t*3.32,6.02,.084,1.42)
+   for(let k=-3;k<=3;k++)box(street,cream,s*6.59,.08,k*.68,1.25,.024,.31)
+  }
   for(let i=0;i<44;i++)box(street,chalk,s*3.55,-.063,i-21.5,.167,.16,.981)
-  for(let z=-16;z<=16;z+=8){
+  for(let z of [-16,-8,-3,3,8,16]){
    const x=s*3.83
    turn(street,shadowMetal,x,0,z,[[.19,0],[.19,.09],[.145,.15],[.13,.69],[.16,.73],[.08,.94],[.058,3.19],[.117,3.26],[.079,3.33],[.207,3.42]],1,12)
    turn(street,chalk,x,3.42,z,[[.205,0],[.287,.54]],1,6)
@@ -450,7 +663,7 @@ function london(){
    frontage(21*sin(a),side*(23-21*(1-cos(a))),side===-1?-a:PI+a,3.025,2,j+5)
   }
  }
- for(let s of [-1,1])for(let z of [-8,0,8]){
+ for(let s of [-1,1])for(let z of [-8,8]){
   const x=s*3.98
   for(let j=0;j<4;j++)box(street,0x766f61,x+.114*j*s,.49,z+2,.102,.087,1.76)
   for(let j=0;j<2;j++)box(street,slate,x-.064*s,.73+j*.175,z+2,.072,.138,1.76)
@@ -458,6 +671,23 @@ function london(){
    box(street,shadowMetal,x,.49,z+2+k*.68,.08,.94,.07)
    box(street,shadowMetal,x+.29*s,.245,z+2+k*.68,.07,.5,.07)
   }
+ }
+ // Festoon ribs share geometry on both approaches. Hide in section.
+ for(const z of [-15,-9,9,15]){
+  const first=street.children.length
+  for(let s of [-1,1]){
+   for(let k=0;k<6;k++){
+    const curve=reuse('ribbon'+s+'-'+k,()=>new T.TubeGeometry(new T.CatmullRomCurve3([
+     [0,6.45,0],[1.22*s,6.26+k*.19,.15],[2.64*s,6.65+k*.18,.19],[4.34*s,7.95,.04]
+    ].map(v=>new T.Vector3(...v))),18,.022,4))
+    solid(street,curve,0xd2ad5f,0,0,z)
+   }
+   box(street,brass,s*6.1,8.14,z,3.65,.031,.033).rotation.z=s*.108
+   for(let k=1;k<9;k++)ball(street,0xe0bb75,s*.43*k,6.17+.019*k*k,z+.12,.058,.079,.058,8)
+  }
+  ball(street,brass,0,6.51,z,.23,.41,.18,12)
+  ball(street,cream,0,6.99,z,.143,.143,.143,12)
+  for(let i=first;i<street.children.length;i++)street.children[i].userData.shell=5
  }
  for(let i=0;i<3;i++)box(street,i===1?slate:ash,0,.26+i*.089,0,4.8-i*.3,.09,4.8-i*.3)
  // Batch repeated street geometry by shape and clay value.
@@ -642,11 +872,14 @@ function frame(ms){
   const narrow=persp.aspect<.83
   const cameras=[
    [1.6,2.48,narrow?14.2:11.8,0,4.01,0],
-   [7.38,6.7,-4.3,-8,6.7,-4.3],
+   [7.38,6.7,12,-8,6.7,12],
    [-4.45,1.93,7.4,-7.55,4.2,-3],
    [1,32,15,0,2,-2],
-   [0,8,-4,0,8,-22]]
-  persp.fov=[48,54,57,64,53][shots.selectedIndex]
+   [0,8,-4,0,8,-22],
+   narrow?[1.3,7.2,6.8,9.3,8,-6]:[-1.4,7.75,5.53,6.3,8,-7.6],
+   [6,6.5,-14,-8,6.5,-15],
+   [-4,3.6,9,8,3.6,10.5]]
+  persp.fov=[48,54,57,64,53,62,62,48][shots.selectedIndex]
   persp.updateProjectionMatrix()
   const [x,y,z,tx,ty,tz]=cameras[shots.selectedIndex]
   const a=shots.selectedIndex===3?yaw:Math.atan2(x,z)+.43*Math.sin(yaw)
