@@ -8,14 +8,14 @@ header,footer,nav,#labels{display:flex;align-items:center;justify-content:space-
 h1{font:italic 48px Georgia;margin:5px 0}small,#labels{font:12px monospace;letter-spacing:2px}
 small{color:#90442c}section{position:relative;flex:1;min-height:0;border-block:1px solid #aaa99f;margin:2vh 0;overflow:hidden}
 canvas{position:absolute;inset:0;touch-action:none}#labels{position:absolute;bottom:2%;width:100%;pointer-events:none}span{flex:1;text-align:center}
-button{font:inherit;background:transparent;border:1px solid #bcbcb3;border-radius:4px;padding:9px 13px;color:inherit;cursor:pointer}
+select,button{font:inherit;background:transparent;border:1px solid #bcbcb3;border-radius:4px;padding:9px 13px;color:inherit;cursor:pointer}
 .active{background:#2c302d;color:white}nav{flex-wrap:wrap}
-@media(max-width:740px){header,footer{flex-wrap:wrap}h1{font-size:30px}button{padding:7px;font-size:13px}small,#labels{font-size:10px;letter-spacing:1px}nav{gap:4px}body{padding:2vh 3vw}}
+@media(max-width:740px){header,footer{flex-wrap:wrap}h1{font-size:30px}select,button{padding:6px;font-size:13px}small,#labels{font-size:10px;letter-spacing:1px}nav{gap:4px}body{padding:2vh 3vw}}
 </style>
-<header><div><small>LONDON　／　1935　　 ENV — 02</small><h1>Winter Post</h1></div>
+<header><div><small>LONDON　／　1935　　 ENV — 03</small><h1>Winter Post</h1></div>
 <nav><button>01　低模</button><button class="active">02　三视图</button><button>03　行走</button><button>04　街道</button><button>05　云杉</button></nav></header>
 <section><canvas></canvas><div id="labels"></div></section>
-<footer><div id="note"></div><nav><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
+<footer><div id="note"></div><nav><select aria-label="建筑机位" id="shot"><option>街景</option><option>百货正面</option><option>沿街侧视</option><option>屋顶俯视</option><option>弧形立面</option></select><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.160.0/"}}</script>
 <script type="module">
 import * as T from 'three'
@@ -27,7 +27,16 @@ const {PI,sin,cos}=Math, $=s=>document.querySelector(s)
 const scene=new T.Scene(),view=new T.WebGLRenderer({canvas:$('canvas'),alpha:true,antialias:true})
 view.setPixelRatio(Math.min(2,devicePixelRatio))
 const sun=new T.DirectionalLight(0xffffff,2.15)
-sun.position.set(-4,7,4)
+sun.position.set(-8,17,9)
+view.shadowMap.enabled=true
+view.shadowMap.type=T.PCFSoftShadowMap
+sun.castShadow=true
+sun.shadow.mapSize.setScalar(innerWidth<680?1024:2048)
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:.1,far:62})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.normalBias=.026
+sun.shadow.bias=-.00014
+sun.shadow.autoUpdate=false
 scene.add(sun,new T.HemisphereLight(0xffffff,0xbcbcbc,1.85))
 const chalk=0xe2e1da, ash=0xb6b6b0, ink=0x343532, slate=0x868983
 const mats=new Map(), geo=new Map()
@@ -156,42 +165,163 @@ const sheet=models.map(m=>[m.clone(),m.clone(),m.clone()])
 const actor=models[1].clone(), mixer=new T.AnimationMixer(actor)
 mixer.clipAction(clip).play()
 const street=new T.Group(),walkers=[]
+const shadowMetal=0x50504e
+// L03–04 Oxford Circus, L05/09 Selfridges, HE 1265195.
+// Each bay uses local X along the frontage and +Z towards the street.
+function frontage(x,z,angle,w,kind,seq){
+ const start=street.children.length, store=kind===1, corner=kind===2
+ const stone=corner?0xd5d2c9:chalk,shadow=0x686966, glass=0x505350
+ const H=store?12.8:corner?12.35:11.55
+ const B=(c,u,y,d,l,h,t)=>box(street,c,u,y,d,l,h,t)
+ const band=(c,y,d,h,t)=>B(c,0,y,d,w,h,t)
+ const shaft=(u,y,d,profile)=>turn(street,stone,u,y,d,profile,1,12)
+ // Back wall and recessed shopfront. Entrance bays sit behind the glazing line.
+ band(ash,H/2,-2.36,H,4.0)
+ const door=seq%3===1, depth=door?-.26:.01
+ band(glass,1.6,depth,3.02,.08)
+ for(const s of [-1,1]){
+  B(stone,s*(w/2-.14),1.98,-.04,.29,3.96,.75)
+  B(slate,s*(w/2-.32),1.53,depth+.06,.072,2.99,.1)
+  B(shadow,s*(w/2-.325),1.5,depth-.08,.05,3,.48)
+  if(door)B(chalk,s*.087,1.06,depth+.12,.035,.47,.06)
+ }
+ band(slate,.16,.04,.32,.28)
+ band(ash,.33,.12,.055,.21)
+ for(const y of [2.39,2.98])band(slate,y,depth+.05,.088,.14)
+ for(let j=-1;j<=1;j++)B(ash,j*w*.21,1.66,depth+.054,.036,2.62,.077)
+ band(shadow,3.22,.034,.44,.27)
+ for(const y of [2.99,3.46,4.19,4.32])band(stone,y,.14,.085,.54)
+ band(slate,3.83,-.02,.66,.35)
+ for(let k=-2;k<=2;k++)B(stone,k*w*.18,3.83,.18,.057,.64,.14)
+ if(!door&&seq%4===0){
+  band(ash,2.76,.61,.1,1.21).rotation.x=.26
+  band(slate,2.5,1.18,.21,.07)
+ }
+ // Deep sashes and inset spandrels.
+ const pitch=(H-4.8)/3
+ band(stone,(H+4.3)/2,-.49,H-4.3,.87)
+ for(let j=0;j<3;j++){
+  const y=4.38+pitch*(j+.49), l=w*(store?.77:.64), h=pitch*(j===2?.635:.73)
+  B(shadow,0,y,-.035,l+.11,h+.1,.11)
+  B(j===1?glass:slate,0,y,.001,l,h,.078)
+  for(const s of [-1,1]){
+   B(stone,s*(l/2+.09),y,.104,.134,h+.2,.24)
+   B(ash,s*l*.252,y,.084,.043,h,.09)
+   B(stone,0,y+s*(h/2+.086),.119,l+.36,.125,.35)
+  }
+  B(stone,0,y,.093,.078,h,.13)
+  B(ash,0,y+h*.17,.099,l,.056,.093)
+  if(j<2){
+   B(ash,0,y+pitch*.5,.019,l,.27,.16)
+   B(stone,0,y+pitch*.5,.11,l*.71,.17,.06)
+  }
+  if(!j&&!store){
+   B(stone,0,y-h*.5-.13,.32,l+.48,.18,.94)
+   for(let k=-5;k<=5;k++)B(shadow,k*(l+.32)/10,y-h*.5+.29,.74,.035,.65,.044)
+   B(shadow,0,y-h*.5+.62,.74,l+.45,.055,.077)
+   for(const s of [-1,1])B(shadow,s*(l+.32)/2,y-h*.5+.62,.42,.04,.055,.65)
+  }
+ }
+ for(const s of [-1,1]){
+  const u=s*(w/2-.16)
+  if(store){
+   shaft(u,3.45,.33,[[.22,0],[.22,.19],[.17,.23],[.19,.31],[.15,.4],[.134,8.24],[.21,8.57],[.23,8.66],[0,8.66]])
+   for(let f=-2;f<=2;f++)B(ash,u+sin(f*.49)*.14,7.83,.33+cos(f*.49)*.14,.017,7.78,.02)
+   B(stone,u,12.17,.32,.48,.14,.53)
+  }else{
+   for(let j=0;j<11;j++)B(stone,u,.21+j*.38,.28,.317,.347,.31)
+   B(stone,u,(H+3.7)/2,.124,.31,H-4.88,.34)
+   for(const y of [4.51,H-.71])B(stone,u,y,.195,.39,.19,.45)
+  }
+ }
+ for(const [off,t,h] of [[-.53,.59,.115],[-.27,.73,.24],[-.07,1,.14],[.08,1.15,.09]])band(stone,H+off,.042,h,t)
+ for(let k=-3;k<=3;k++)B(stone,k*w/7,H-.168,.443,.13,.19,.18)
+ if(store){
+  band(stone,H+.65,.1,.113,.29)
+  for(let k=-3;k<=3;k++)B(stone,k*w/7,H+.37,.09,.113,.55,.16)
+  band(ash,H+.26,-2.42,.52,3.9)
+ }else{
+  // Sloping slate roof, dormers and paired chimney pots.
+  B(slate,0,H+1.17,-.38,corner?w+.16:w,2.54,.18).rotation.x=-.39
+  B(ash,0,H+1.17,-2.47,corner?w+.66:w,2.29,3.36)
+  band(stone,H+2.34,-.84,.092,.32)
+  B(stone,0,H+.84,-.19,1.05,1.38,.86)
+  B(glass,0,H+.86,.251,.79,1.04,.06)
+  B(chalk,0,H+.86,.296,.057,1.06,.06)
+  B(chalk,0,H+.94,.297,.8,.053,.06)
+  B(stone,0,H+1.56,-.11,1.28,.125,1)
+  if(seq%3===0){
+   B(stone,0,H+2.54,-1.57,.91,1.64,.66)
+   for(const y of [2.93,3.36])B(chalk,0,H+y,-1.57,1.07,.116,.8)
+   for(const s of [-1,1])shaft(s*.225,H+3.4,-1.57,[[.116,0],[.095,.33],[.125,.36],[.125,.425],[.075,.425]])
+  }
+ }
+ if(corner&&seq===5){
+  B(glass,0,1.22,.38,2.19,2.44,.055)
+  solid(street,reuse('fan',()=>new T.CircleGeometry(1.09,32,0,PI)),glass,0,2.44,.41)
+  for(let k=0;k<13;k++){
+   const a=PI*(k+.5)/13
+   B(stone,1.245*cos(a),2.44+1.245*sin(a),.47,k===6?.49:.325,.285,.31).rotation.z=a
+  }
+  for(let k=1;k<8;k++){
+   const a=PI*k/8
+   B(ash,.54*cos(a),2.44+.54*sin(a),.46,1.07,.029,.058).rotation.z=a
+  }
+  for(const s of [-1,1]){
+   B(stone,s*1.245,1.22,.47,.32,2.44,.32)
+   B(ash,s*.55,1.21,.43,.046,2.42,.07)
+   B(stone,s*.085,1.09,.48,.038,.44,.061)
+  }
+  B(ash,0,1.21,.44,.05,2.42,.07)
+  B(stone,0,2.44,.45,2.2,.071,.14)
+ }
+ if((corner&&seq===5)||(store&&seq===4)){
+  const y=corner?10.75:5.6
+  B(stone,0,y,.25,2.53,2.5,.37)
+  for(const [r,d,c] of [[1.1,.48,ash],[1,.54,shadow],[.92,.57,chalk]]){
+   const disc=solid(street,reuse('dial',()=>new T.CylinderGeometry(1,1,.09,48)),c,0,y,d)
+   disc.rotation.x=PI/2;disc.scale.set(r,1,r)
+  }
+  for(let k=0;k<12;k++){
+   const a=k*PI/6
+   B(shadow,.787*sin(a),y+.787*cos(a),.627,.05,.184,.034).rotation.z=-a
+  }
+  for(const [a,l] of [[-1,.49],[1.07,.72]])B(ink,l*.5*sin(a),y+l*.5*cos(a),.669,.061,l,.05).rotation.z=-a
+  ball(street,ink,0,y,.701,.077,.077,.04,12)
+  if(corner){
+   shaft(0,H+.12,-1.17,[[1.45,0],[1.46,2.41],[1.55,2.49],[1.55,2.66],[1.35,2.73]])
+   turn(street,slate,0,H+2.85,-1.17,[[1.45,0],[1.32,.49],[.97,1.01],[.39,1.41],[.16,1.46],[0,2.28]],1,24)
+   for(const s of [-1,1])B(stone,s*.65,H+2.21,.24,.16,1.06,.27)
+  }
+ }
+ for(let i=start;i<street.children.length;i++){
+  const obj=street.children[i]
+  obj.position.applyAxisAngle(up,angle);obj.position.x+=x;obj.position.z+=z
+  obj.rotateOnWorldAxis(up,angle)
+ }
+}
+const up=new T.Vector3(0,1,0)
 function london(){
- box(street,slate,0,-.21,0,26,.18,44)
+ box(street,slate,0,-.21,0,60,.18,66)
  for(const s of [-1,1]){
   box(street,ash,s*6,-.1,0,5,.2,44)
-  for(let i=-4;i<=3;i++){
-   const z=i*5+2.5,x=s*9,H=10+(i%3)*.55
-   box(street,chalk,x, H/2,z,2,H,4.99)
-   for(const h of [3.2,3.49,H-.3,H])box(street,ash,s*7.94,h,z,.48,.154,5)
-   for(let j=-1;j<=1;j++){
-    box(street,slate,s*7.99,1.48,z+j*1.52,.08,2.62,1.323)
-    for(const y of [.37,2.32,2.76])box(street,ash,s*7.92,y,z+j*1.52,.14,.074,1.36)
-    for(const h of [4.9,7.54]){
-     const Z=z+j*1.52
-     for(const off of [-.57,.57,0])box(street,chalk,s*7.9,h,Z+off,.14,1.9,off?.094:.045)
-     for(const off of [.23,.95])box(street,chalk,s*7.88,h+off,Z,.19,off>.5?.14:.047,1.22)
-     if(h<5){
-      for(let k=-4;k<=4;k++)box(street,slate,s*7.63,4.27,Z+k*.14,.04,.52,.034)
-      box(street,slate,s*7.63,4.54,Z,.072,.06,1.24)
-      box(street,chalk,s*7.79,3.99,Z,.48,.12,1.35)
-     }
-     box(street,ash,s*7.98,h,z+j*1.52,.1,1.85,1.04)
-     box(street,chalk,s*7.91,h-.956,z+j*1.52,.26,.106,1.24)
-    }
-   }
-  }
-  for(let z=-16;z<20;z+=8){
+  for(let i=-6;i<=6;i++)frontage(s*8,3*i,-s*PI/2,3.005,s<0&&i>=-3&&i<=2?1:0,i+6)
+  for(let i=0;i<44;i++)box(street,chalk,s*3.55,-.063,i-21.5,.167,.16,.981)
+  for(let z=-16;z<=16;z+=8){
    const x=s*3.83
-   turn(street,slate,x,0,z,[[.135,0],[.111,.63],[.062,.79],[.047,3.33],[.205,3.41],[.24,3.83],[0,4.035]],1,8)
+   turn(street,shadowMetal,x,0,z,[[.19,0],[.19,.09],[.145,.15],[.13,.69],[.16,.73],[.08,.94],[.058,3.19],[.117,3.26],[.079,3.33],[.207,3.42]],1,12)
+   turn(street,chalk,x,3.42,z,[[.205,0],[.287,.54]],1,6)
+   turn(street,shadowMetal,x,3.95,z,[[.33,0],[.34,.059],[.1,.217],[0,.38]],1,6)
+   for(let i=0;i<6;i++)box(street,shadowMetal,x+.244*sin(i*PI/3),3.69,z+.244*cos(i*PI/3),.024,.56,.024)
   }
  }
- for(let i=-3;i<=3;i++){
-  box(street,ash,i*4,4.1,-22,4,8.2,2)
-  box(street,chalk,i*4,8.3,-22,4,.22,2.3)
-  for(let j=1;j<4;j++)for(const dx of [-1,1])box(street,slate,i*4+dx,j*2.3-.5,-20.95,1.12,1.5,.13)
+ for(const side of [-1,1]){
+  box(street,ash,0,-.11,side*24,42,.22,4)
+  for(let j=-3;j<=3;j++){
+   const a=j*.143
+   frontage(21*sin(a),side*(23-21*(1-cos(a))),side===-1?-a:PI+a,3.025,2,j+5)
+  }
  }
- box(street,ash,0,.065,0,5,.37,5)
  for(let i=0;i<3;i++)box(street,i===1?slate:ash,0,.26+i*.089,0,4.8-i*.3,.09,4.8-i*.3)
  // Batch repeated street geometry by shape and clay value.
  const batches=new Map()
@@ -204,8 +334,9 @@ function london(){
   if(items.length<2)continue
   const batch=new T.InstancedMesh(items[0].geometry,items[0].material,items.length)
   items.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);street.remove(o)})
-  street.add(batch)
+  batch.castShadow=true;batch.receiveShadow=true;street.add(batch)
  }
+ street.children.forEach(o=>o.receiveShadow=true)
  for(let j=0;j<6;j++){
   const m=models[1].clone(),mix=new T.AnimationMixer(m)
   mix.clipAction(clip).play()
@@ -213,6 +344,7 @@ function london(){
   m.rotation.y=dir>0?0:PI
   m.scale.multiplyScalar(.88+.055*(j%4))
   m.position.x=(j<3?1:-1)*(dir>0?4.58:5.93)
+  ball(m,0x74756e,0,.005,.04,.54,.013,.59,12)
   street.add(m);walkers.push({m,mix,dir})
  }
 }
@@ -226,12 +358,18 @@ new GLTFLoader().load(treeURL,({scene:tree})=>{
  const copy=tree.clone()
  copy.position.y=0
  specimen.add(copy)
+ tree.traverse(o=>{if(o.isMesh)o.castShadow=true})
+ sun.shadow.needsUpdate=mode===3
  dirty=true
 },undefined,()=>{$('#note').textContent='云杉加载失败，请检查 Spruce.glb'})
 const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,100),persp=new T.PerspectiveCamera(48,1,.05,90)
 let mode=1,yaw=0,time=0,stop=matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const buttons=[...document.querySelectorAll('header button')]
+const shots=$('#shot')
+shots.onchange=()=>{yaw=0;dirty=true}
 function select(i){
+ sun.shadow.needsUpdate=i===3
+ shots.hidden=i!==3
  mode=i;yaw=0;dirty=true
  for(const o of [...sheet.flat(),actor,street,specimen])scene.remove(o)
  scene.add(...(i<2?sheet[i]:[i===2?actor:i===3?street:specimen]))
@@ -291,10 +429,20 @@ function frame(ms){
    m.position.z=dir*((t*1.28*m.scale.x/clip.duration+[7,19,24,15,4,33][i])%40-20)
    mix.setTime(t)
   })
-  const r=persp.aspect<.83?14.2:11.8
-  persp.position.set(1.6*cos(yaw),2.48,r*cos(yaw)-1.6*sin(yaw))
-  persp.position.x+=r*sin(yaw)
-  persp.lookAt(0,4.01,0)
+  const narrow=persp.aspect<.83
+  const cameras=[
+   [1.6,2.48,narrow?14.2:11.8,0,4.01,0],
+   [7.38,6.7,-4.3,-8,6.7,-4.3],
+   [-4.45,1.93,7.4,-7.55,4.2,-3],
+   [1,32,15,0,2,-2],
+   [0,8,-4,0,8,-22]]
+  persp.fov=[48,54,57,64,53][shots.selectedIndex]
+  persp.updateProjectionMatrix()
+  const [x,y,z,tx,ty,tz]=cameras[shots.selectedIndex]
+  const a=shots.selectedIndex===3?yaw:Math.atan2(x,z)+.43*Math.sin(yaw)
+  if(shots.selectedIndex===0)persp.position.set(Math.hypot(x,z)*sin(a),y,Math.hypot(x,z)*cos(a))
+  else persp.position.set(x,y,z)
+  persp.lookAt(tx+(shots.selectedIndex?4*sin(yaw):0),ty,tz+(shots.selectedIndex?6*sin(yaw):0))
  }
  view.render(scene,mode===3?persp:ortho)
 }
