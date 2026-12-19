@@ -11,8 +11,28 @@ canvas{position:absolute;inset:0;touch-action:none}#labels{position:absolute;bot
 select,button{font:inherit;background:transparent;border:1px solid #bcbcb3;border-radius:4px;padding:9px 13px;color:inherit;cursor:pointer}
 .active{background:#2c302d;color:white}nav{flex-wrap:wrap}
 @media(max-width:740px){header,footer{flex-wrap:wrap}h1{font-size:30px}select,button{padding:6px;font-size:13px}small,#labels{font-size:10px;letter-spacing:1px}nav{gap:4px}body{padding:2vh 3vw}}
-#deck{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}#deck[hidden]{display:none}#deck label{display:flex;align-items:center;gap:6px;flex:1;min-width:160px}input{flex:1;min-width:60px;width:90px;accent-color:#845039}output{width:31px}#deck button{padding:6px 10px}body{padding:1.6vh 2.4vw}h1{font-size:32px}section{margin:1vh 0} @media(max-width:740px){header>div{display:flex;align-items:center;gap:10px}h1{font-size:22px}#deck button{padding:5px 7px}#deck label{flex-basis:100%}footer{gap:3px}#note{font-size:11px}header button{font-size:12px;padding:6px 4px}}body{background:#eee8d6;color:#21493f}section{background:#e3e5d8;border-color:#a08b55}.active{background:#21493f}small{color:#805835}button,select{border-color:#bdb599}input{accent-color:#32675d}h1{letter-spacing:-1px}</style>
-<header><div><small>LONDON　／　1935　　 OXFORD CIRCUS　RC1</small><h1>Winter Post</h1></div>
+#deck{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}#deck[hidden]{display:none}#deck label{display:flex;align-items:center;gap:6px;flex:1;min-width:160px}input{flex:1;min-width:60px;width:90px;accent-color:#845039}output{width:31px}#deck button{padding:6px 10px}body{padding:1.6vh 2.4vw}h1{font-size:32px}section{margin:1vh 0} @media(max-width:740px){header>div{display:flex;align-items:center;gap:10px}h1{font-size:22px}#deck button{padding:5px 7px}#deck label{flex-basis:100%}footer{gap:3px}#note{font-size:11px}header button{font-size:12px;padding:6px 4px}}body{background:#eee8d6;color:#21493f}section{background:#e3e5d8;border-color:#a08b55}.active{background:#21493f}small{color:#805835}button,select{border-color:#bdb599}input{accent-color:#32675d}h1{letter-spacing:-1px}
+@media(max-width:740px){
+ header nav,footer nav{width:100%;gap:3px}
+ select,button{min-height:36px;min-width:0;padding:5px}
+ #deck button{min-width:32px}
+ header>div{width:100%;justify-content:space-between;gap:4px}
+ header small{font-size:9px;letter-spacing:.6px}
+ header h1{white-space:nowrap}
+}
+@media(max-width:370px){
+ header button{font-size:11px;padding:4px 2px}
+ footer button,footer select{padding:3px;font-size:12px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ body{padding:3px 1vw}
+ header>div{width:auto} header small,#note{display:none}
+ header nav{width:auto}h1{font-size:20px}
+ select,button,#deck button{font-size:12px;padding:4px;min-height:30px}
+ #deck{margin-top:3px}#deck label{flex-basis:120px}
+}
+</style>
+<header><div><small>LONDON　／　1935　　 OXFORD CIRCUS　RC2</small><h1>Winter Post</h1></div>
 <nav><button>01　低模</button><button class="active">02　三视图</button><button>03　行走</button><button>04　街道</button><button>05　云杉</button></nav></header>
 <div id="deck"><label>俯角 <output>58°</output><input aria-label="俯角" id="tilt" type="range" min="32" max="90" value="58"></label><button id="top">正俯视</button><button id="near">前排剖开</button><button id="slice">剖开商铺</button><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="reset">复位</button></div><section><canvas></canvas><div id="labels"></div></section>
 <footer><div id="note"></div><nav><select aria-label="建筑机位" id="shot"><option>街景</option><option>百货柱廊</option><option>沿街侧视</option><option>街区俯瞰</option><option>弧形立面</option><option>牛津街角</option><option>Liberty</option><option>地铁站</option><option>栗子车</option><option>圣诞橱窗</option><option>邮筒</option></select><select aria-label="时段" id="season"><option>白天</option><option>晚霞</option><option>雪夜</option></select><button id="lights">点灯</button><button id="share">分享</button><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
@@ -36,7 +56,7 @@ view.shadowMap.enabled=true
 view.shadowMap.type=T.PCFSoftShadowMap
 sun.castShadow=true
 sun.shadow.mapSize.setScalar(innerWidth<680?1024:2048)
-Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:.1,far:62})
+Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:.1,far:100})
 sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.normalBias=.026
 sun.shadow.bias=-.00014
@@ -169,6 +189,7 @@ const sheet=models.map(m=>[m.clone(),m.clone(),m.clone()])
 const actor=models[1].clone(), mixer=new T.AnimationMixer(actor)
 mixer.clipAction(clip).play()
 const street=new T.Group(),walkers=[]
+let finishes
 const shadowMetal=0x304844
 // Reuse one indexed mesh for every copy of a furniture model.
 function furnish(name,c,x,y,z,h,rot=0){
@@ -185,7 +206,7 @@ function furnish(name,c,x,y,z,h,rot=0){
 function shop(B,seq,w,x,z,corner){
  const dark=0x676762, wood=0x938b7c, paper=0xebe8de
  B(wood,0,.018,-2.78,corner?w+.57:w,.09,5.55)
- B(chalk,0,1.61,-5.47,corner?w+.8:w,3.22,.18)
+ B(0xe6d6b6,0,1.61,-5.47,corner?w+.8:w,3.22,.18)
  B(chalk,0,1.61,-2.73,.135,3.22,5.52).position.x=-w/2+.065
  if(seq===12||corner)B(chalk,w/2-.065,1.61,-2.73,.13,3.22,5.52)
  for(let j=0;j<12;j++)B(seq%2?0xb5afa2:0xc9c3b6,.04,.066,-.24-j*.443,w-.21,.019,.427)
@@ -617,6 +638,83 @@ function landmark(s,i,station){
  for(let j=begin;j<street.children.length;j++)street.children[j].userData.shell=s>0?1:2
  placeRange(start,x,z,-s*PI/2)
 }
+
+// Fixed, mipmapped surface detail. Each texture is generated once.
+function finishStreet(){
+ const tint=(key,color,rough=.86,metal=0)=>{
+  const m=mats.get(key)
+  if(m){m.color.setHex(color);m.roughness=rough;m.metalness=metal}
+  return m
+ }
+ tint(brass,0xc79c54,.39,.26)
+ tint(copper,0x416966,.52,.16)
+ tint(shadowMetal,0x233839,.48,.22)
+ tint(jade,0x1f554d,.57,.09)
+ tint(0x74766e,0x456250)
+ tint(0x766f61,0x82573d)
+ tint(0x565751,0x343638)
+ tint(0x9e9d96,0x736e66)
+ const road=tint(0x8a8881,0x585961,.61)
+ const paving=tint(0xbcbcb4,0xbeb7a8)
+ tint(0x646561,0x405256,.42)
+ let seed=981
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ function tile(material,repeatX,repeatY,brick){
+  const el=document.createElement('canvas');el.width=el.height=256
+  const ctx=el.getContext('2d')
+  ctx.fillStyle=brick?'#797979':'#e1e1e1';ctx.fillRect(0,0,256,256)
+  if(brick)for(let j=0;j<16;j++)for(let k=-1;k<8;k++){
+   const v=198+Math.floor(rand()*52)
+   ctx.fillStyle='rgb('+[v,v,v].join(',')+')'
+   ctx.fillRect(k*32+(j%2)*16+.5,j*16+.5,31,15)
+  }
+  const data=ctx.getImageData(0,0,256,256)
+  for(let i=0;i<data.data.length;i+=4){
+   const v=data.data[i]+(rand()-.5)*29
+   data.data[i]=data.data[i+1]=data.data[i+2]=v
+  }
+  ctx.putImageData(data,0,0)
+  const map=new T.CanvasTexture(el)
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(repeatX,repeatY)
+  material.map=map
+ }
+ tile(road,12,24,true);tile(paving,1,1,false)
+ // Pool warm light on the existing paving. Avoid 12 real-time point lights.
+ const spill={value:0}
+ for(const mat of [road,paving,mats.get(0x9e9d96)]){
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.warmth=spill
+   shader.vertexShader='varying vec3 pavement;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    vec4 wp=vec4(transformed,1.);
+    #ifdef USE_INSTANCING
+     wp=instanceMatrix*wp;
+    #endif
+    pavement=(modelMatrix*wp).xyz;
+    #include <project_vertex>`)
+   shader.fragmentShader='varying vec3 pavement; uniform float warmth;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+    vec2 p=abs(pavement.xz);
+    float dz=min(abs(p.y-3.),min(abs(p.y-8.),abs(p.y-16.)));
+    vec2 d=vec2(p.x-3.83,dz);
+    float pool=exp(-dot(d,d)*.38);
+    float shop=exp(-abs(p.x-7.55)*1.1)*smoothstep(3.,5.,p.y);
+    float treeGlow=exp(-dot(p,p)*.082);
+    totalEmissiveRadiance+=warmth*vec3(1.,.52,.17)*(.21*pool+.13*shop+.09*treeGlow);
+   `)
+  }
+ }
+ // Allocate glazing by bay, so mullions in one bay stay consistent.
+ const panes=[glassBlue,0x557271,0x646561].map(k=>mats.get(k)).filter(Boolean)
+ const warm=mats.get(glassBlue).clone()
+ warm.roughness=.36;mats.set('shop-pane',warm)
+ for(const o of street.children){
+  if(!panes.includes(o.material))continue
+  const p=o.position
+  const bay=Math.floor((Math.abs(p.x)+Math.abs(p.z))*.86)+Math.round(p.y/2.8)*5+(p.x<0?3:0)
+  if(p.y<3||bay%7<4)o.material=warm
+ }
+ return {spill,panes,warm}
+}
+
 function london(){
  box(street,0x8a8881,0,-.21,0,27.5,.18,57)
  box(street,0x565751,0,-.64,0,28,.7,57.5)
@@ -649,7 +747,7 @@ function london(){
   for(let z of [-16,-8,-3,3,8,16]){
    const x=s*3.83
    turn(street,shadowMetal,x,0,z,[[.19,0],[.19,.09],[.145,.15],[.13,.69],[.16,.73],[.08,.94],[.058,3.19],[.117,3.26],[.079,3.33],[.207,3.42]],1,12)
-   turn(street,chalk,x,3.42,z,[[.205,0],[.287,.54]],1,6)
+   turn(street,0xf8deb2,x,3.42,z,[[.205,0],[.287,.54]],1,6)
    turn(street,shadowMetal,x,3.95,z,[[.33,0],[.34,.059],[.1,.217],[0,.38]],1,6)
    for(let s of [-1,1]){
     box(street,shadowMetal,x,3.06,z+s*.26,.074,.074,.57)
@@ -695,6 +793,7 @@ function london(){
  }
  for(let i=0;i<3;i++)box(street,i===1?slate:ash,0,.26+i*.089,0,4.8-i*.3,.09,4.8-i*.3)
  // Batch repeated street geometry by shape and clay value.
+ finishes=finishStreet()
  const batches=new Map()
  for(const o of street.children){
   const key=o.geometry.uuid+o.material.uuid+(o.userData.shell||0)
@@ -702,7 +801,7 @@ function london(){
   batches.get(key).push(o)
  }
  for(const items of batches.values()){
-  if(items.length<2)continue
+  if(items.length<2){items[0].castShadow=true;continue}
   const batch=new T.InstancedMesh(items[0].geometry,items[0].material,items.length)
   items.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);street.remove(o)})
   batch.userData.shell=items[0].userData.shell;batch.castShadow=true;batch.receiveShadow=true;street.add(batch)
@@ -737,6 +836,63 @@ function london(){
  }
 }
 london()
+
+// Only batch street copies. Keep the authoring rigs intact for GLB export.
+const crowdMat=new T.MeshStandardMaterial({roughness:.88})
+mats.set('street-wool',crowdMat)
+const outfits=[0x344861,0x944539,0x48685c,0x965931,0x604b59,0x384453]
+const groupsByShape=new Map(),visiblePeople=new Set()
+const checkView=new T.Frustum(),projection=new T.Matrix4(),personBounds=new T.Sphere()
+personBounds.radius=1.6
+walkers.forEach(({m},j)=>{
+ street.remove(m)
+ const face=m.getObjectByName('Head')
+ m.traverseVisible(o=>{
+  if(!o.isMesh)return
+  let shape=o.geometry
+  if(shape.type==='SphereGeometry'&&shape.parameters.widthSegments>12)
+   shape=reuse('crowd-round',()=>new T.SphereGeometry(1,12,8))
+  const source=o.material.color.getHex()
+  let dye=source
+  if(o.parent===face&&source!==ink&&source!==0xffffff){
+   dye=(o.position.y<.16)?[0xd7a681,0x985e46,0xedbf98][j%3]:outfits[j]
+  }else if(source===chalk)dye=outfits[j]
+  else if(source===ash)dye=0x493e39
+  else if(source===slate)dye=0x292832
+  if(!groupsByShape.has(shape))groupsByShape.set(shape,[])
+  groupsByShape.get(shape).push({o,m,color:new T.Color(dye)})
+ })
+})
+const crowd=Array.from(groupsByShape,([shape,parts])=>{
+ const mesh=new T.InstancedMesh(shape,crowdMat,parts.length)
+ mesh.frustumCulled=false
+ mesh.receiveShadow=true
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ mesh.setColorAt(0,parts[0].color)
+ mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+ street.add(mesh)
+ return {mesh,parts}
+})
+function poseCrowd(camera){
+ camera.updateMatrixWorld()
+ checkView.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ visiblePeople.clear()
+ for(const {m} of walkers){
+  personBounds.center.copy(m.position);personBounds.center.y+=.9
+  if(!checkView.intersectsSphere(personBounds))continue
+  m.updateMatrixWorld(true)
+  visiblePeople.add(m)
+ }
+ for(const {mesh,parts} of crowd){
+  let n=0
+  for(const {o,m,color} of parts)if(visiblePeople.has(m)){
+   mesh.setMatrixAt(n,o.matrixWorld);mesh.setColorAt(n++,color)
+  }
+  mesh.count=n;mesh.visible=n>0
+  if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
+ }
+}
+
 // RC integration. Keep upstream generators in their own coordinates.
 function installStreet(T,street){
  const windows=window.LondonWindows.create(T)
@@ -775,24 +931,47 @@ function installStreet(T,street){
    [-2.6,-14.6,-2.5,-12.9],[2.9,10.5,4.04,10],[2.6,-18.6,4.04,-6]]
  remap(island,(x,y,z)=>{
   const [a,b,c,d]=anchors.find(([a,b])=>Math.hypot(x-a,z-b)<1.9)
-  return [x+c-a,y-.04+(c===-2.5?.04:.0165),z+d-b]
+  return [x+c-a,y-.04+.0165,z+d-b]
  })
- box(street,ash,-2.49,-.04,-12.9,1.94,.16,3.1)
- for(const g of [windows,curb,island])for(const m of g.children)m.receiveShadow=true
+ const apron=box(street,0xbcbcb4,-2.51,-.0635,-12.9,1.93,.16,3.1)
+ apron.receiveShadow=true
+ for(const g of [windows,curb,island])for(const m of g.children)m.receiveShadow=m.castShadow=true
  window.addEventListener('pagehide',e=>{if(!e.persisted)for(const group of [windows,curb,island])group.dispose()})
  return [windows,curb,island]
 }
 const installed=installStreet(T,street)
+// Multiply local fill by instance paint, preserving the generator's own embers.
+const displayFill={value:0}
+for(const group of [installed[0],installed[2]]){
+ const unique=new Set(group.children.map(o=>o.material))
+ for(const mat of unique){
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.displayFill=displayFill
+   shader.fragmentShader='uniform float displayFill;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+    #include <emissivemap_fragment>
+    totalEmissiveRadiance+=displayFill*diffuseColor.rgb*vec3(1.,.71,.41);
+   `)
+  }
+ }
+}
 const specimen=new T.Group()
 const treeURL='./Spruce.glb'
 new GLTFLoader().load(treeURL,({scene:tree})=>{
  tree.traverse(o=>{if(o.isMesh)mats.set(o.name,o.material)})
+ // Keep the original specimen untouched in its own inspection view.
  tree.position.y=.485
  street.add(tree);spot=tree
  const copy=tree.clone()
  copy.position.y=0
  specimen.add(copy)
- tree.traverse(o=>{if(o.isMesh)o.castShadow=true})
+ tree.traverse(o=>{
+  if(!o.isMesh)return
+  o.material=o.material.clone()
+  o.material.color.setHex(o.material.map?0x568272:0x70472c)
+  if(o.material.map)o.material.emissive.setHex(0x06110e)
+  mats.set('street-spruce-'+o.id,o.material)
+  o.castShadow=true
+ })
  sun.shadow.needsUpdate=mode===3
  dirty=true
 },undefined,()=>{$('#note').textContent='云杉加载失败，请检查 Spruce.glb'})
@@ -801,15 +980,50 @@ let mode=1,yaw=0,time=0,stop=matchMedia('(prefers-reduced-motion: reduce)').matc
 const buttons=[...document.querySelectorAll('header button')]
 const season=$('#season'),lights=$('#lights'),share=$('#share')
 const skyLight=scene.children.find(o=>o.isHemisphereLight)
-const lamps=new T.InstancedMesh(new T.SphereGeometry(.057,7,5),new T.MeshBasicMaterial({color:0xffde90}),288)
+const lamps=new T.InstancedMesh(new T.SphereGeometry(.043,7,5),new T.MeshBasicMaterial({color:0xffde90}),288)
 const transform=new T.Matrix4()
 for(let i=0;i<lamps.count;i++){
  const v=i/lamps.count,a=v*PI*18,r=2.32*(1-v)**.78+.095
  lamps.setMatrixAt(i,transform.makeTranslation(r*cos(a),1.56+v*6.69,r*sin(a)))
 }
 street.add(lamps)
-const halo=new T.PointLight(0xffbc58,0,9)
-halo.position.set(0,3.3,1.9);street.add(halo)
+// Soft lens falloff, using the existing bulb and lantern coordinates.
+const glints=new T.InstancedBufferGeometry()
+glints.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3))
+glints.setIndex([0,1,2,0,2,3])
+const centers=[]
+for(let i=0;i<lamps.count;i++){
+ lamps.getMatrixAt(i,transform)
+ centers.push(...transform.elements.slice(12,15),.235)
+}
+for(const s of [-1,1])for(const z of [-16,-8,-3,3,8,16])centers.push(s*3.83,3.69,z,.9)
+glints.setAttribute('centerRadius',new T.InstancedBufferAttribute(new Float32Array(centers),4))
+glints.instanceCount=centers.length/4
+const lens=new T.Mesh(glints,new T.ShaderMaterial({
+ uniforms:{gain:{value:0},treeOn:{value:1}},
+ vertexShader:`attribute vec4 centerRadius;
+ uniform float treeOn;
+ varying vec2 local;
+ void main(){
+  local=position.xy;
+  float radius=centerRadius.w;
+  vec4 p=modelViewMatrix*vec4(centerRadius.xyz,1.);
+  p.z+=radius*.39;
+  p.xy+=local*radius*(radius<.5?treeOn:1.);
+  gl_Position=projectionMatrix*p;
+ }`,
+ fragmentShader:`varying vec2 local;
+ uniform float gain;
+ void main(){
+  float d=dot(local,local);
+  gl_FragColor=vec4(1.,.65,.21,gain*max(0.,exp(-4.*d)-.019));
+ }`,
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending
+}))
+lens.frustumCulled=false
+street.add(lens)
+const halo=new T.PointLight(0xffc377,0,7,1.25)
+halo.position.set(.18,3.85,2.72);street.add(halo)
 const flakes=new T.BufferGeometry(),particles=new Float32Array(1350*3)
 for(let i=0;i<particles.length;i+=3){
  particles[i]=Math.random()*16-8;particles[i+1]=Math.random()*16;particles[i+2]=Math.random()*44-22
@@ -818,9 +1032,20 @@ flakes.setAttribute('position',new T.BufferAttribute(particles,3))
 const snow=new T.Points(flakes,new T.PointsMaterial({color:0xffffff,size:.056,opacity:.8,transparent:true,depthWrite:false}))
 street.add(snow)
 const rigs=[
- [0xe3e5d8,0xffffff,2.15,0xffffff,1.85,-8,17,9],
- [0xf5d3b1,0xffb675,2.9,0xffdec0,1.46,-15,7,10],
- [0x19263b,0xabcaff,1.19,0x819bcc,1.04,9,16,-8]]
+ [0xd8e5eb,0xffedce,2.45,0xe3f0ff,2.08,-8,17,9],
+ [0xeabfa5,0xffaf72,3.16,0xffe1d1,1.58,-14,9,8],
+ [0x172942,0xabcaff,1.52,0x829dd1,1.28,9,16,-8]]
+// A horizon gradient for street shots only. Keep plan views on solid paper.
+const horizon=document.createElement('canvas')
+horizon.width=2;horizon.height=256
+const skyMap=new T.CanvasTexture(horizon)
+skyMap.colorSpace=T.SRGBColorSpace
+const haze=new T.Fog(0,13,56)
+function setBackdrop(){
+ const outdoor=mode===3&&!overhead()
+ scene.background=outdoor?skyMap:new T.Color(rigs[mode===3?season.selectedIndex:0][0])
+ scene.fog=outdoor?haze:null
+}
 const query=new URLSearchParams(location.hash.slice(1))
 season.selectedIndex=['day','dusk','night'].indexOf(query.get('sky'))
 if(season.selectedIndex<0)season.selectedIndex=0
@@ -828,15 +1053,31 @@ let lit=query.get('lit')!=='0'
 function applySky(){
  const i=mode===3?season.selectedIndex:0
  const [bg,c,strength,ambient,power,x,y,z]=rigs[i]
- scene.background=new T.Color(bg)
- sun.color.setHex(c);sun.intensity=strength;sun.position.set(x,y,z)
+ const ctx=horizon.getContext('2d'),sky=ctx.createLinearGradient(0,0,0,256)
+ sky.addColorStop(0,['#8bb3d1','#bd8892','#0d1733'][i])
+ sky.addColorStop(.58,['#f2edda','#ffdca3','#40516b'][i])
+ ctx.fillStyle=sky;ctx.fillRect(0,0,2,256);skyMap.needsUpdate=true
+ haze.color.setHex(bg);setBackdrop()
+ sun.color.setHex(c);sun.intensity=strength;sun.position.set(x,y,z).setLength(52)
  skyLight.color.setHex(ambient);skyLight.intensity=power
- lamps.visible=lit;halo.intensity=lit?[0,3,6][i]:0
+ lamps.visible=lit;halo.intensity=lit?[.4,1.55,4.4][i]:0
+ lens.material.uniforms.gain.value=[.05,.18,.32][i]
+ lens.material.uniforms.treeOn.value=Number(lit)
  snow.visible=i===2
- for(const key of [glassBlue,0x557271,0x686966]){
+ skyLight.groundColor.setHex([0xbab1a6,0xb38383,0x465277][i])
+ for(const key of [0xe6d6b6,0xb5afa2,0xc9c3b6,0xebe8de,0x938b7c]){
   const m=mats.get(key)
-  if(m?.emissive)m.emissive.setHex(0xffac52).multiplyScalar([0,.24,.67][i])
+  if(m)m.emissive.copy(m.color).multiply(new T.Color(0xffb460)).multiplyScalar([.035,.23,.54][i])
  }
+ finishes.spill.value=[0,.43,1][i]
+ finishes.warm.emissive.setHex(0xffad5b).multiplyScalar([.009,.21,.57][i])
+ for(const pane of finishes.panes)pane.emissive.setHex(0xffce96).multiplyScalar([0,.038,.075][i])
+ for(const key of [0xf8deb2,0xd2ad5f,0xe0bb75]){
+  const material=mats.get(key)
+  material.emissive.setHex(0xffbd56).multiplyScalar([.04,.55,1.26][i])
+ }
+ crowdMat.emissive.setHex(0x110906).multiplyScalar([0,.32,.53][i])
+ displayFill.value=[.11,.4,.64][i]
  lights.textContent=lit?'熄灯':'点灯'
  sun.shadow.needsUpdate=true;dirty=true
 }
@@ -883,7 +1124,7 @@ function magnify(k){zoom=T.MathUtils.clamp(zoom*k,.78,6);dirty=true}
 $('#plus').onclick=()=>magnify(1.35)
 $('#minus').onclick=()=>magnify(1/1.35)
 $('#reset').onclick=()=>{zoom=1;px=pz=0;nearCut=cut=false;aim(58);layers()}
-shots.onchange=()=>{yaw=0;layers();$('#note').textContent=overhead()?'拖动平移 · 双指缩放':'街道 · 拖动转向'}
+shots.onchange=()=>{yaw=0;setBackdrop();layers();$('#note').textContent=overhead()?'拖动平移 · 双指缩放':'街道 · 拖动转向';layout()}
 function aerial(dt){
  pitch+=T.MathUtils.clamp(target-pitch,-dt*38,dt*38)
  const angle=pitch*PI/180,a=persp.aspect
@@ -915,8 +1156,11 @@ function select(i){
  layout()
 }
 function layout(){
- const {clientWidth:w,clientHeight:h}=$('section'),a=w/h
- view.setSize(w,h);dirty=true
+ const {clientWidth:w,clientHeight:h}=$('section')
+ if(!w||!h)return
+ const a=w/h
+ if(view.domElement.clientWidth!==w||view.domElement.clientHeight!==h)view.setSize(w,h)
+ dirty=true
  const count=mode<2&&a>1.06?3:1
  const H=mode===4?Math.max(9.2,5.75/a):Math.max(2.26,(count===3?2.94:1.06)/a)
  ortho.left=-H*a/2;ortho.right=H*a/2;ortho.top=H/2;ortho.bottom=-H/2
@@ -941,15 +1185,16 @@ view.domElement.addEventListener('pointerup',e=>{
 const canvas=view.domElement,fingers=new Map()
 const dist=()=>{const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
 canvas.onpointerdown=e=>{fingers.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId)}
-canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>fingers.delete(e.pointerId)
+canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{fingers.delete(e.pointerId);if(e.type!=='pointerup')tap=null}
 canvas.onwheel=e=>{if(overhead()){e.preventDefault();magnify(Math.exp(-e.deltaY*.001))}}
 canvas.onpointermove=e=>{
  const prev=fingers.get(e.pointerId);if(!prev)return
+ if(tap&&Math.hypot(e.clientX-tap[1],e.clientY-tap[2])>6)tap=null
  const old=fingers.size===2?dist():0
  fingers.set(e.pointerId,[e.clientX,e.clientY])
  const dx=e.clientX-prev[0],dy=e.clientY-prev[1]
  if(overhead()){
-  if(old){magnify(dist()/old);return}
+  if(old){const gap=dist();if(gap>0)magnify(gap/old);return}
   const k=span/canvas.clientHeight,v=dy/sin(pitch*PI/180)
   px=T.MathUtils.clamp(px-k*(dx*cos(heading)+v*sin(heading)),-14,14)
   pz=T.MathUtils.clamp(pz-k*(v*cos(heading)-dx*sin(heading)),-28,28)
@@ -958,6 +1203,9 @@ canvas.onpointermove=e=>{
  if(mode<2)$('#labels').innerHTML='<span>↔　360°</span>'
 }
 window.addEventListener('resize',layout)
+new ResizeObserver(layout).observe($('section'))
+window.addEventListener('pageshow',()=>{dirty=true})
+document.addEventListener('visibilitychange',()=>{tap=null;fingers.clear();dirty=true})
 async function exportGLB(){
  const low=mode===0
  return new GLTFExporter().parseAsync(models[low?0:1],{binary:true,animations:low?[]:[clip]})
@@ -973,7 +1221,7 @@ select(3)
 let last=0
 function frame(ms){
  requestAnimationFrame(frame)
- const dt=Math.min(.07,(ms-last)/1000);last=ms
+ const dt=Math.min(.12,(ms-last)/1000);last=ms
  if(!dirty&&(stop||mode<2||mode===4))return
  dirty=false
  if(!stop)time+=dt
@@ -1010,7 +1258,9 @@ function frame(ms){
   persp.lookAt(tx+(shots.selectedIndex?4*sin(yaw):0),ty,tz+(shots.selectedIndex?6*sin(yaw):0))
  }
  if(overhead())aerial(dt)
- view.render(scene,overhead()?bird:mode===3?persp:ortho)
+ const active=overhead()?bird:mode===3?persp:ortho
+ if(mode===3)poseCrowd(active)
+ view.render(scene,active)
 }
 requestAnimationFrame(frame)
 </script></html>
