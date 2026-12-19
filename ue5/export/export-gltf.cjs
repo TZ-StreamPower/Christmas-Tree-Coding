@@ -297,7 +297,8 @@ function loadDetail(code){
 }
 
 // ---------- Run ----------
-const manifest={source:{commit:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),three:T.REVISION},files:{}}
+// Last commit that touched the scene sources, so the manifest is stable across unrelated commits.
+const manifest={source:{commit:execFileSync('git',['log','-1','--format=%H','--','whitebox','london/addons'],{cwd:root,encoding:'utf8'}).trim(),three:T.REVISION},files:{}}
 function save(file,w,extra={}){
  const bytes=w instanceof Buffer?w:w.glb()
  fs.writeFileSync(path.join(out,file),bytes)
