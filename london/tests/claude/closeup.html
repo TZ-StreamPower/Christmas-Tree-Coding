@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- A4 isolated close-up harness. Serve the repo root, open
+     /london/tests/claude/closeup.html?prop=bench&view=0 . Needs node_modules/three (r160). -->
+<meta charset="utf-8"><style>html,body{margin:0;background:#e9e4d6}canvas{display:block}</style>
+<script src="../../../node_modules/three/build/three.min.js"></script>
+<script src="../../addons/kerbside.js"></script>
+<body>
+<script>
+const T=THREE,q=new URLSearchParams(location.search)
+const R=new T.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.shadowMap.enabled=true;document.documentElement.append(R.domElement)
+const S=new T.Scene();S.background=new T.Color(0xe9e4d6)
+S.add(new T.HemisphereLight(0xf4efe2,0x8a8a84,1.6))
+const sun=new T.DirectionalLight(0xfff2dc,2.2);sun.position.set(-6,10,8);sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30});sun.shadow.mapSize.set(2048,2048);S.add(sun)
+const ground=new T.Mesh(new T.BoxGeometry(12,.08,48),new T.MeshStandardMaterial({color:0xb6b6b0,roughness:1}))
+ground.position.y=0;ground.receiveShadow=true;S.add(ground)
+const g=LondonKerbside.create(T);g.children.forEach(m=>m.castShadow=true);S.add(g)
+if(q.get('wire'))g.children.forEach(m=>{m.material.wireframe=true})
+const L=LondonKerbside.layout
+const props={pillar:L.pillarBoxes[0],barrow:L.barrows[0],bench:L.benches[0]}
+const p=props[q.get('prop')||'bench'],view=+(q.get('view')||0)
+const dist={pillar:3.4,barrow:4.0,bench:3.2}[q.get('prop')||'bench']
+// view 0 front, 1 three-quarter, 2 side, 3 back, 4 low ground-contact
+const ang=[0,.8,1.57,3.14,.45][view],h=[1.1,1.4,1.0,1.2,.18][view]
+const f=new T.Vector3(Math.sin(p.rot+ang),0,Math.cos(p.rot+ang))
+const C=new T.PerspectiveCamera(40,innerWidth/innerHeight,.02,80)
+C.position.set(p.x+f.x*dist,h,p.z+f.z*dist);C.lookAt(p.x,view===4?.25:.8,p.z)
+R.render(S,C);document.title='ready'
+</script>
