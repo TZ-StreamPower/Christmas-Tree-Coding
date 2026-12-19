@@ -1,0 +1,28 @@
+name: Oxford CPU reference
+on:
+  push:
+    branches: [codex/render-parity]
+    paths:
+      - 'compare/raster.cpp'
+      - 'compare/reference.cjs'
+      - 'compare/extract.cjs'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build C++17 and verify against the JS frame
+        working-directory: compare
+        run: |
+          set -eu
+          npm install --ignore-scripts --no-save --no-audit --no-fund three@0.160.0
+          node extract.cjs
+          g++ -std=c++17 -O3 -Wall -Wextra raster.cpp -o raster
+          ./raster corner.bin corner-cpu.ppm
+          node reference.cjs corner corner-cpu.ppm
+          sha256sum corner*.ppm
