@@ -1030,6 +1030,15 @@ for(let i=0;i<particles.length;i+=3){
 }
 flakes.setAttribute('position',new T.BufferAttribute(particles,3))
 const snow=new T.Points(flakes,new T.PointsMaterial({color:0xffffff,size:.056,opacity:.8,transparent:true,depthWrite:false}))
+// Bound near-camera flakes in device pixels and soften the point footprint.
+snow.material.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <logdepthbuf_vertex>',`
+  gl_PointSize=min(gl_PointSize,5.0);
+  #include <logdepthbuf_vertex>`)
+ shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`
+  diffuseColor.a*=1.0-smoothstep(.18,.5,length(gl_PointCoord-.5));
+  #include <alphatest_fragment>`)
+}
 street.add(snow)
 const rigs=[
  [0xd8e5eb,0xffedce,2.45,0xe3f0ff,2.08,-8,17,9],
