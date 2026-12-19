@@ -1,0 +1,56 @@
+{
+ "source": {
+  "commit": "e563713fd76a305fbe54c93d29e00866ab8ef361",
+  "three": "160"
+ },
+ "files": {
+  "WinterPost_Street.glb": {
+   "bytes": 2199944,
+   "sha256": "d8e6fcf7b02040157e2a5cdeb319cc7f46d0d95f88798baf29e77278b7ca8f94",
+   "nodes": 8125,
+   "triangles": 186448,
+   "uniqueTriangles": 8099,
+   "baked": 0,
+   "materials": 122,
+   "meshes": 184
+  },
+  "WinterPost_Walkers.glb": {
+   "bytes": 471020,
+   "sha256": "b9e20bcdb66a15b5c1ceaf1d63fdc1625d1d084aa06763fd60fbe33519c0c2aa",
+   "nodes": 408,
+   "triangles": 78584,
+   "uniqueTriangles": 7372,
+   "baked": 0,
+   "materials": 14,
+   "meshes": 55,
+   "note": "Static rest pose. Walk cycle stays in the web build until the UE skeletal rig exists."
+  },
+  "WinterPost_Tree.glb": {
+   "bytes": 2834152,
+   "sha256": "28eb2b8737caff42755fae645d6e9e0520cac8d10c4163ebae9f8165c82b5c05",
+   "note": "Spruce.glb re-tinted as on the street, lifted 0.485 m onto the planter."
+  },
+  "OxfordCorner_Base.glb": {
+   "bytes": 235736,
+   "sha256": "0a2819bed391a4cd11e2bd7089ea1067e4d45c957af40dd1e9ef98985d2ec4cb",
+   "nodes": 223,
+   "triangles": 7450,
+   "uniqueTriangles": 2398,
+   "baked": 0,
+   "materials": 10,
+   "meshes": 28
+  },
+  "OxfordCorner_Detail.glb": {
+   "bytes": 486064,
+   "sha256": "8efe35eb0f3ea40fa9d430e9576b51d9930c4ae59e027eaa57288829ca23e756",
+   "nodes": 639,
+   "triangles": 14690,
+   "uniqueTriangles": 6068,
+   "baked": 0,
+   "materials": 10,
+   "meshes": 101,
+   "detailFrom": "origin/claude/oxford-detail@76d9ab6"
+  }
+ },
+ "detailFrom": "origin/claude/oxford-detail@76d9ab6"
+}

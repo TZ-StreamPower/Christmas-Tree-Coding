@@ -1,0 +1,10 @@
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.xcworkspace
+# Imported assets are rebuilt from ue5/assets by Scripts/setup_winter_post.py.
+# Track .uasset/.umap with Git LFS once art is authored in-engine.
+Content/WinterPost/Imported/
