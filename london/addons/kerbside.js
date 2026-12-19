@@ -41,10 +41,12 @@
     pillarRedDeep: 0x7e0d15,
     plinthBlack: 0x15161a,
     plateCream: 0xe9e1cc,
-    barrowGreen: 0x1f4a36,
-    canopyRed: 0x9c1b22,
-    canopyCream: 0xeadcbc,
+    barrowGreen: 0x27594f,
+    canopyJade: 0x2f6157,
+    canopyCream: 0xe6dabd,
+    oldGold: 0xb69354,
     ironBlack: 0x1b1d22,
+    ironGreen: 0x1f3631,
     timber: 0x7a5236,
     timberWet: 0x5e3e29,
     spoke: 0x5b3a24,
@@ -174,14 +176,15 @@
       add('cyl', 'paint', COLORS.pillarRedDeep, 0, 1.36, 0, 0.29, 0.05, 0.29);
       add('cyl', 'paint', COLORS.pillarRed, 0, 1.42, 0, 0.305, 0.07, 0.305);
       add('dome', 'paint', COLORS.pillarRed, 0, 1.455, 0, 0.29, 0.16, 0.29);
-      add('dome', 'snow', null, 0, 1.47, 0, 0.24, 0.12, 0.24);
+      // Snow cap: base tucked under the dome rim, crown 2 cm proud of the paint
+      add('dome', 'snow', null, 0, 1.5, 0, 0.25, 0.135, 0.25);
       // Posting aperture with a projecting hood, collection plate, door
-      add('box', 'paint', COLORS.plinthBlack, 0, 1.2, 0.252, 0.27, 0.028, 0.03);
-      add('box', 'paint', COLORS.pillarRed, 0, 1.235, 0.262, 0.31, 0.035, 0.05, -0.35);
-      add('box', 'paint', COLORS.plateCream, 0, 1.02, 0.258, 0.15, 0.1, 0.012);
-      add('box', 'paint', COLORS.pillarRedDeep, 0, 0.62, 0.255, 0.27, 0.62, 0.018);
-      add('box', 'paint', COLORS.plinthBlack, 0.1, 0.66, 0.268, 0.03, 0.05, 0.012);
-      for (var y of [0.38, 0.86]) add('box', 'paint', COLORS.plinthBlack, -0.145, y, 0.252, 0.02, 0.09, 0.03);
+      add('box', 'paint', COLORS.plinthBlack, 0, 1.2, 0.245, 0.27, 0.028, 0.06);
+      add('box', 'paint', COLORS.pillarRed, 0, 1.235, 0.245, 0.31, 0.035, 0.1, -0.35);
+      add('box', 'paint', COLORS.plateCream, 0, 1.02, 0.255, 0.15, 0.1, 0.03);
+      add('box', 'paint', COLORS.pillarRedDeep, 0, 0.62, 0.235, 0.27, 0.62, 0.06);
+      add('box', 'paint', COLORS.plinthBlack, 0.1, 0.66, 0.27, 0.03, 0.05, 0.012);
+      for (var y of [0.38, 0.86]) add('box', 'paint', COLORS.plinthBlack, -0.145, y, 0.235, 0.02, 0.09, 0.07);
     }
 
     // ---- Roast-chestnut barrow: 1.3 m chassis, iron brazier, striped canopy ----
@@ -201,17 +204,17 @@
       // Body, rails and handles
       add('box', 'paint', COLORS.barrowGreen, 0, 0.66, 0, 1.12, 0.42, 0.6);
       add('box', 'wood', COLORS.timber, 0, 0.885, 0, 1.2, 0.04, 0.68);
-      for (var r of [-1, 1]) add('box', 'paint', COLORS.canopyCream, 0, 0.6, r * 0.305, 1.0, 0.03, 0.012);
+      for (var r of [-1, 1]) add('box', 'paint', COLORS.oldGold, 0, 0.6, r * 0.305, 1.0, 0.03, 0.012);
       for (var h of [-1, 1]) {
         rod('paint', COLORS.timber, [0.52, 0.74, h * 0.26], [0.98, 0.8, h * 0.28], 0.022);
-        add('box', 'wood', COLORS.timberWet, 0.98, 0.8, h * 0.28, 0.09, 0.05, 0.05);
+        add('box', 'paint', COLORS.oldGold, 0.98, 0.8, h * 0.28, 0.09, 0.05, 0.05);
         rod('paint', COLORS.ironBlack, [0.44, 0.48, h * 0.24], [0.5, 0, h * 0.26], 0.02);
       }
       // Brazier drum with vents showing the coals, copper pan and chestnuts
       add('cyl', 'paint', COLORS.ironBlack, -0.12, 1.06, 0, 0.23, 0.32, 0.23);
       for (var v = 0; v < 5; v++) {
         var b = (v - 2) * 0.32 + Math.PI / 2;
-        add('box', 'ember', null, -0.12 + Math.sin(b) * 0.226, 1.0, Math.cos(b) * 0.226, 0.06, 0.035, 0.01, 0, b);
+        add('box', 'ember', null, -0.12 + Math.sin(b) * 0.229, 1.0, Math.cos(b) * 0.229, 0.06, 0.035, 0.014, 0, b);
       }
       add('cyl', 'copper', null, -0.12, 1.245, 0, 0.27, 0.045, 0.27);
       var seed = 7;
@@ -219,23 +222,30 @@
       for (var n = 0; n < 26; n++) {
         var ang = n * 2.39996, rr = 0.035 + 0.19 * Math.sqrt((n + 0.5) / 26);
         add('nut', 'wood', n % 5 === 0 ? COLORS.chestnutSplit : COLORS.chestnut,
-          -0.12 + Math.cos(ang) * rr, 1.285 + rnd() * 0.012, Math.sin(ang) * rr,
+          -0.12 + Math.cos(ang) * rr, 1.282 + rnd() * 0.006, Math.sin(ang) * rr,
           0.026, 0.021, 0.028, rnd() * 3, rnd() * 3, 0);
       }
       // Flue
       rod('paint', COLORS.ironBlack, [-0.38, 1.0, -0.2], [-0.38, 1.98, -0.2], 0.035);
       add('cyl', 'paint', COLORS.ironBlack, -0.38, 2.0, -0.2, 0.06, 0.04, 0.06);
+      add('cyl', 'paint', COLORS.oldGold, -0.38, 1.875, -0.2, 0.055, 0.03, 0.055);
       // Canopy posts and a striped awning with settled snow on top
       for (var px of [-0.54, 0.4]) for (var pz of [-0.3, 0.3]) {
         rod('paint', COLORS.timber, [px, 0.9, pz], [px, 1.82, pz], 0.017);
       }
+      // One roof board on the posts, jade and stone stripes laid flat on it,
+      // a valance on both long sides and an old-gold edge bead.
+      add('box', 'paint', COLORS.canopyCream, -0.07, 1.835, 0, 1.28, 0.03, 0.82);
       for (var st = 0; st < 7; st++) {
-        add('box', 'paint', st % 2 ? COLORS.canopyCream : COLORS.canopyRed,
-          -0.6 + st * 0.18 + 0.09, 1.86, 0, 0.182, 0.03, 0.78, 0.06);
-        add('box', 'paint', st % 2 ? COLORS.canopyCream : COLORS.canopyRed,
-          -0.6 + st * 0.18 + 0.09, 1.79, 0.39, 0.182, 0.13, 0.012);
+        var sx = -0.7 + st * 0.18 + 0.09;
+        if (st % 2 === 0) add('box', 'paint', COLORS.canopyJade, sx, 1.853, 0, 0.18, 0.008, 0.82);
+        if (st % 2 === 0) {
+          for (var vz of [-1, 1]) add('box', 'paint', COLORS.canopyJade, sx, 1.77, vz * 0.409, 0.18, 0.11, 0.012);
+        }
       }
-      add('box', 'snow', null, -0.06, 1.89, 0, 1.18, 0.035, 0.7, 0.06);
+      for (var cz of [-1, 1]) add('box', 'paint', COLORS.canopyCream, -0.07, 1.77, cz * 0.403, 1.26, 0.11, 0.012);
+      for (var bz of [-1, 1]) add('box', 'paint', COLORS.oldGold, -0.07, 1.82, bz * 0.412, 1.28, 0.018, 0.014);
+      add('box', 'snow', null, -0.03, 1.868, 0.02, 1.1, 0.025, 0.66);
     }
 
     // ---- Bench: 1.6 m, two cast-iron ends, five timber slats ----
@@ -243,13 +253,13 @@
       at(p);
       for (var s of [-1, 1]) {
         var x = s * 0.7;
-        rod('paint', COLORS.ironBlack, [x, 0, 0.2], [x, 0.44, 0.17], 0.024);
-        rod('paint', COLORS.ironBlack, [x, 0, -0.22], [x, 0.44, -0.18], 0.024);
-        rod('paint', COLORS.ironBlack, [x, 0.42, -0.2], [x, 0.86, -0.3], 0.022);
-        add('box', 'paint', COLORS.ironBlack, x, 0.43, -0.01, 0.045, 0.05, 0.44);
-        add('box', 'paint', COLORS.ironBlack, x, 0.63, 0.04, 0.05, 0.04, 0.36);
-        rod('paint', COLORS.ironBlack, [x, 0.44, 0.19], [x, 0.63, 0.2], 0.018);
-        add('box', 'paint', COLORS.ironBlack, x, 0.02, 0, 0.07, 0.04, 0.5);
+        rod('paint', COLORS.ironGreen, [x, 0, 0.2], [x, 0.44, 0.17], 0.024);
+        rod('paint', COLORS.ironGreen, [x, 0, -0.22], [x, 0.44, -0.18], 0.024);
+        rod('paint', COLORS.ironGreen, [x, 0.42, -0.2], [x, 0.86, -0.3], 0.022);
+        add('box', 'paint', COLORS.ironGreen, x, 0.43, -0.01, 0.045, 0.05, 0.44);
+        add('box', 'paint', COLORS.ironGreen, x, 0.63, 0.04, 0.05, 0.04, 0.36);
+        rod('paint', COLORS.ironGreen, [x, 0.44, 0.19], [x, 0.63, 0.2], 0.018);
+        add('box', 'paint', COLORS.ironGreen, x, 0.02, 0, 0.07, 0.04, 0.5);
       }
       for (var k = 0; k < 3; k++) {
         add('box', 'wood', k === 1 ? COLORS.timberWet : COLORS.timber, 0, 0.465, -0.13 + k * 0.13, 1.6, 0.035, 0.11);
@@ -258,8 +268,8 @@
         add('box', 'wood', COLORS.timber, 0, 0.6 + j * 0.15, -0.235 - j * 0.03, 1.6, 0.11, 0.035, -0.2);
       }
       // Snow only where people have not sat: one drift per end of the seat
-      for (var d of [-1, 1]) add('box', 'snow', null, d * 0.48, 0.495, -0.02, 0.5, 0.03, 0.34);
-      add('box', 'snow', null, 0, 0.822, -0.268, 1.56, 0.025, 0.05, -0.2);
+      for (var d of [-1, 1]) add('box', 'snow', null, d * 0.5, 0.488, -0.03, 0.44, 0.016, 0.3);
+      add('box', 'snow', null, 0, 0.814, -0.276, 1.56, 0.022, 0.05, -0.2);
     }
 
     LAYOUT.pillarBoxes.forEach(pillarBox);
