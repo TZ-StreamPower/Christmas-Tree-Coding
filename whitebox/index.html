@@ -12,10 +12,13 @@ select,button{font:inherit;background:transparent;border:1px solid #bcbcb3;borde
 .active{background:#2c302d;color:white}nav{flex-wrap:wrap}
 @media(max-width:740px){header,footer{flex-wrap:wrap}h1{font-size:30px}select,button{padding:6px;font-size:13px}small,#labels{font-size:10px;letter-spacing:1px}nav{gap:4px}body{padding:2vh 3vw}}
 #deck{display:flex;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}#deck[hidden]{display:none}#deck label{display:flex;align-items:center;gap:6px;flex:1;min-width:160px}input{flex:1;min-width:60px;width:90px;accent-color:#845039}output{width:31px}#deck button{padding:6px 10px}body{padding:1.6vh 2.4vw}h1{font-size:32px}section{margin:1vh 0} @media(max-width:740px){header>div{display:flex;align-items:center;gap:10px}h1{font-size:22px}#deck button{padding:5px 7px}#deck label{flex-basis:100%}footer{gap:3px}#note{font-size:11px}header button{font-size:12px;padding:6px 4px}}body{background:#eee8d6;color:#21493f}section{background:#e3e5d8;border-color:#a08b55}.active{background:#21493f}small{color:#805835}button,select{border-color:#bdb599}input{accent-color:#32675d}h1{letter-spacing:-1px}</style>
-<header><div><small>LONDON　／　1935　　 OXFORD CIRCUS　05</small><h1>Winter Post</h1></div>
+<header><div><small>LONDON　／　1935　　 OXFORD CIRCUS　RC1</small><h1>Winter Post</h1></div>
 <nav><button>01　低模</button><button class="active">02　三视图</button><button>03　行走</button><button>04　街道</button><button>05　云杉</button></nav></header>
 <div id="deck"><label>俯角 <output>58°</output><input aria-label="俯角" id="tilt" type="range" min="32" max="90" value="58"></label><button id="top">正俯视</button><button id="near">前排剖开</button><button id="slice">剖开商铺</button><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="reset">复位</button></div><section><canvas></canvas><div id="labels"></div></section>
-<footer><div id="note"></div><nav><select aria-label="建筑机位" id="shot"><option>街景</option><option>百货柱廊</option><option>沿街侧视</option><option>街区俯瞰</option><option>弧形立面</option><option>牛津街角</option><option>Liberty</option><option>地铁站</option></select><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
+<footer><div id="note"></div><nav><select aria-label="建筑机位" id="shot"><option>街景</option><option>百货柱廊</option><option>沿街侧视</option><option>街区俯瞰</option><option>弧形立面</option><option>牛津街角</option><option>Liberty</option><option>地铁站</option><option>栗子车</option><option>圣诞橱窗</option><option>邮筒</option></select><select aria-label="时段" id="season"><option>白天</option><option>晚霞</option><option>雪夜</option></select><button id="lights">点灯</button><button id="share">分享</button><button id="pause">暂停</button><button id="mesh">线框</button><button id="save">导出 GLB ↓</button></nav></footer>
+<script src="../london/addons/windows.js"></script>
+<script src="../london/addons/street.js"></script>
+<script src="../london/addons/kerbside.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.160.0/"}}</script>
 <script type="module">
 import * as T from 'three'
@@ -664,6 +667,7 @@ function london(){
   }
  }
  for(let s of [-1,1])for(let z of [-8,8]){
+  if(s===1)continue
   const x=s*3.98
   for(let j=0;j<4;j++)box(street,0x766f61,x+.114*j*s,.49,z+2,.102,.087,1.76)
   for(let j=0;j<2;j++)box(street,slate,x-.064*s,.73+j*.175,z+2,.072,.138,1.76)
@@ -733,12 +737,58 @@ function london(){
  }
 }
 london()
+// RC integration. Keep upstream generators in their own coordinates.
+function installStreet(T,street){
+ const windows=window.LondonWindows.create(T)
+ const curb=window.LondonStreet.create(T)
+ const island=window.LondonKerbside.create(T)
+ const tmp=new T.Matrix4()
+ function remap(group,move){
+  for(const mesh of group.children){
+   for(let i=0;i<mesh.count;i++){
+    mesh.getMatrixAt(i,tmp)
+    const p=tmp.elements
+    tmp.setPosition(...move(p[12],p[13],p[14],mesh.name))
+    mesh.setMatrixAt(i,tmp)
+   }
+   mesh.instanceMatrix.needsUpdate=true
+   mesh.computeBoundingBox();mesh.computeBoundingSphere()
+  }
+  street.add(group)
+ }
+ const displays=[[-15,9,15],[-15,-9,15]]
+ remap(windows,(x,y,z)=>{
+  const s=Math.sign(x),slot=Math.round(z/8)
+  return [x+s*(7.41-11.36),y,z-8*slot+displays[+(s>0)][slot+1]]
+ })
+ for(const s of [-1,1])for(const z of displays[+(s>0)]){
+  box(street,jade,s*7.41,.25,z,.61,.5,2.46)
+  box(street,brass,s*7.41,.464,z,.622,.038,2.49)
+ }
+ remap(curb,(x,y,z,name)=>{
+  const slot=Math.sign(z)*(2+4*Math.round((Math.abs(z)-2)/4))
+  const target=Math.sign(slot)*({2:5,6:9,10:14})[Math.abs(slot)]
+  const drain=name.includes('grate')
+  return [Math.sign(x)*(drain?3.30:3.55)+(x-Math.sign(x)*(drain?4.855:4.72)),y+(drain?-.17:-.095),z+target-slot]
+ })
+ const anchors=[[-3.4,8.6,-3.95,7],[3.4,-13.5,3.95,-13.5],
+   [-2.6,-14.6,-2.5,-12.9],[2.9,10.5,4.04,10],[2.6,-18.6,4.04,-6]]
+ remap(island,(x,y,z)=>{
+  const [a,b,c,d]=anchors.find(([a,b])=>Math.hypot(x-a,z-b)<1.9)
+  return [x+c-a,y-.04+(c===-2.5?.04:.0165),z+d-b]
+ })
+ box(street,ash,-2.49,-.04,-12.9,1.94,.16,3.1)
+ for(const g of [windows,curb,island])for(const m of g.children)m.receiveShadow=true
+ window.addEventListener('pagehide',e=>{if(!e.persisted)for(const group of [windows,curb,island])group.dispose()})
+ return [windows,curb,island]
+}
+const installed=installStreet(T,street)
 const specimen=new T.Group()
 const treeURL='./Spruce.glb'
 new GLTFLoader().load(treeURL,({scene:tree})=>{
  tree.traverse(o=>{if(o.isMesh)mats.set(o.name,o.material)})
  tree.position.y=.485
- street.add(tree)
+ street.add(tree);spot=tree
  const copy=tree.clone()
  copy.position.y=0
  specimen.add(copy)
@@ -749,11 +799,67 @@ new GLTFLoader().load(treeURL,({scene:tree})=>{
 const ortho=new T.OrthographicCamera(-1,1,1,-1,.01,100),persp=new T.PerspectiveCamera(48,1,.05,90)
 let mode=1,yaw=0,time=0,stop=matchMedia('(prefers-reduced-motion: reduce)').matches,dirty=true
 const buttons=[...document.querySelectorAll('header button')]
+const season=$('#season'),lights=$('#lights'),share=$('#share')
+const skyLight=scene.children.find(o=>o.isHemisphereLight)
+const lamps=new T.InstancedMesh(new T.SphereGeometry(.057,7,5),new T.MeshBasicMaterial({color:0xffde90}),288)
+const transform=new T.Matrix4()
+for(let i=0;i<lamps.count;i++){
+ const v=i/lamps.count,a=v*PI*18,r=2.32*(1-v)**.78+.095
+ lamps.setMatrixAt(i,transform.makeTranslation(r*cos(a),1.56+v*6.69,r*sin(a)))
+}
+street.add(lamps)
+const halo=new T.PointLight(0xffbc58,0,9)
+halo.position.set(0,3.3,1.9);street.add(halo)
+const flakes=new T.BufferGeometry(),particles=new Float32Array(1350*3)
+for(let i=0;i<particles.length;i+=3){
+ particles[i]=Math.random()*16-8;particles[i+1]=Math.random()*16;particles[i+2]=Math.random()*44-22
+}
+flakes.setAttribute('position',new T.BufferAttribute(particles,3))
+const snow=new T.Points(flakes,new T.PointsMaterial({color:0xffffff,size:.056,opacity:.8,transparent:true,depthWrite:false}))
+street.add(snow)
+const rigs=[
+ [0xe3e5d8,0xffffff,2.15,0xffffff,1.85,-8,17,9],
+ [0xf5d3b1,0xffb675,2.9,0xffdec0,1.46,-15,7,10],
+ [0x19263b,0xabcaff,1.19,0x819bcc,1.04,9,16,-8]]
+const query=new URLSearchParams(location.hash.slice(1))
+season.selectedIndex=['day','dusk','night'].indexOf(query.get('sky'))
+if(season.selectedIndex<0)season.selectedIndex=0
+let lit=query.get('lit')!=='0'
+function applySky(){
+ const i=mode===3?season.selectedIndex:0
+ const [bg,c,strength,ambient,power,x,y,z]=rigs[i]
+ scene.background=new T.Color(bg)
+ sun.color.setHex(c);sun.intensity=strength;sun.position.set(x,y,z)
+ skyLight.color.setHex(ambient);skyLight.intensity=power
+ lamps.visible=lit;halo.intensity=lit?[0,3,6][i]:0
+ snow.visible=i===2
+ for(const key of [glassBlue,0x557271,0x686966]){
+  const m=mats.get(key)
+  if(m?.emissive)m.emissive.setHex(0xffac52).multiplyScalar([0,.24,.67][i])
+ }
+ lights.textContent=lit?'熄灯':'点灯'
+ sun.shadow.needsUpdate=true;dirty=true
+}
+season.onchange=applySky
+lights.onclick=()=>{lit=!lit;applySky()}
+share.onclick=async()=>{
+ const hash='#sky='+['day','dusk','night'][season.selectedIndex]+'&lit='+Number(lit)+'&view='+shots.selectedIndex
+ try{
+  if(location.protocol==='file:'){
+   $('#note').textContent='离线版请直接分享 HTML 文件';return
+  }
+  const url=location.href.split('#')[0]+hash
+  history.replaceState(null,"",hash)
+  if(navigator.share)await navigator.share({title:'Winter Post',url})
+  else{await navigator.clipboard.writeText(url);$('#note').textContent='链接已复制'}
+ }catch(e){if(e.name!=='AbortError')$('#note').textContent=location.protocol==='file:'?'离线版请直接分享 HTML 文件':'请复制浏览器地址栏链接'}
+}
+
 const shots=$('#shot')
 const bird=new T.OrthographicCamera(-1,1,1,-1,.1,220)
 const tilt=$('#tilt'),deck=$('#deck'),slice=$('#slice')
 let nearCut=false,cut=false, zoom=1, px=0,pz=0, target=58, pitch=58,span=60,heading=0
-shots.selectedIndex=3
+shots.selectedIndex=/^(?:[0-9]|10)$/.test(query.get('view'))?Number(query.get('view')):3
 const overhead=()=>mode===3&&shots.selectedIndex===3
 function layers(){
  const open=overhead()&&cut
@@ -797,6 +903,7 @@ function select(i){
  sun.shadow.needsUpdate=i===3
  shots.hidden=i!==3
  mode=i;yaw=0;dirty=true
+ season.hidden=lights.hidden=share.hidden=i!==3;applySky()
  for(const o of [...sheet.flat(),actor,street,specimen])scene.remove(o)
  scene.add(...(i<2?sheet[i]:[i===2?actor:i===3?street:specimen]))
  buttons.forEach((b,j)=>b.classList.toggle('active',j===i))
@@ -821,6 +928,16 @@ function layout(){
 buttons.forEach((b,i)=>b.onclick=()=>select(i))
 $('#pause').onclick=()=>{stop=!stop;$('#pause').textContent=stop?'播放':'暂停'}
 $('#mesh').onclick=e=>{for(const m of mats.values())m.wireframe=!m.wireframe;e.target.classList.toggle('active');dirty=true}
+let tap
+let spot=new T.Group()
+const ray=new T.Raycaster()
+view.domElement.addEventListener('pointerdown',e=>{tap=e.isPrimary?[e.pointerId,e.clientX,e.clientY]:null})
+view.domElement.addEventListener('pointerup',e=>{
+ if(mode!==3||!tap||tap[0]!==e.pointerId||Math.hypot(tap[1]-e.clientX,tap[2]-e.clientY)>6)return
+ const r=view.domElement.getBoundingClientRect()
+ ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),overhead()?bird:persp)
+ if(ray.intersectObject(spot,true).length)lights.click()
+})
 const canvas=view.domElement,fingers=new Map()
 const dist=()=>{const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
 canvas.onpointerdown=e=>{fingers.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId)}
@@ -864,6 +981,10 @@ function frame(ms){
  if(mode===2){actor.rotation.y=yaw+.83;mixer.setTime(time)}
  if(mode===4)specimen.rotation.y=yaw
  if(mode===3){
+  if(snow.visible&&!stop){
+   for(let i=1;i<particles.length;i+=3)particles[i]=(particles[i]+16-dt*(.96+i%7*.11))%16
+   flakes.attributes.position.needsUpdate=true
+  }
   walkers.forEach(({m,mix,dir},i)=>{
    const t=time*(.94+.027*i)+.183*i
    m.position.z=dir*((t*1.28*m.scale.x/clip.duration+[7,19,24,15,4,33][i])%40-20)
@@ -878,8 +999,9 @@ function frame(ms){
    [0,8,-4,0,8,-22],
    narrow?[1.3,7.2,6.8,9.3,8,-6]:[-1.4,7.75,5.53,6.3,8,-7.6],
    [6,6.5,-14,-8,6.5,-15],
-   [-4,3.6,9,8,3.6,10.5]]
-  persp.fov=[48,54,57,64,53,62,62,48][shots.selectedIndex]
+   [-4,3.6,9,8,3.6,10.5],
+ [1.7,1.63,-11.1,-2.5,1.1,-12.9],[-4.15,1.31,9.6,-7.41,1.03,9],[.45,1.39,5.4,-3.95,1,7]]
+  persp.fov=[48,54,57,64,53,62,62,48,44,43,43][shots.selectedIndex]
   persp.updateProjectionMatrix()
   const [x,y,z,tx,ty,tz]=cameras[shots.selectedIndex]
   const a=shots.selectedIndex===3?yaw:Math.atan2(x,z)+.43*Math.sin(yaw)
