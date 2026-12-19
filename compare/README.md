@@ -54,3 +54,23 @@ Codex 负责提取器、对照脚本、相机、两端渲染、结果汇总。Cl
 手机 URL 分享为主要交付。先在相同构图下评审轮廓、节点细节、材质层次和可读性，确认真机 30 fps 目标与 33.3 ms 帧预算。若只剩离线高质量出片需求，保留网页，另接 Blender 或原生出片。没有性能证据前不替换生产客户端。
 
 参考 [WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API)、[Metal C++](https://developer.apple.com/metal/cpp/)、[Android Vulkan](https://developer.android.com/games/develop/vulkan/overview)。
+
+## 第二轮 · Codex 与 Claude 合体验收
+
+沿用上面的依赖，在 compare 下运行。Codex 维护提取、光照、后端与验收。Claude 仅维护 claude/ 下的立面构件，接口见 CLAUDE.md。共同起点 a64f8a6。先检查 Claude 分支差异及依赖，再在实验分支合入通过审阅的文件。保持 main、树、相机及线上分享不变。
+
+```sh
+node studio.cjs
+node reference.cjs corner
+c++ -O2 -std=c++17 raster.cpp -o raster
+./raster corner.bin cpu.ppm
+node reference.cjs corner cpu.ppm
+```
+
+打开 Oxford-Studio.html。拖动分隔线比较基础光与五种设置。finish.cjs 沿用固定正交投影，按颜色推断材质，近似石材分缝、铜屋面、窗帘和室内光。雪夜只研究灯色。没有接入粒子或室内几何。这组 CPU 图像用于选美术方向，不能作为 GPU 性能或画质证据。
+
+审阅并接入 Claude 模块后执行 node studio.cjs --detail。此时左右切换为同一光照下的原版与精雕版。缺少模块或模型哈希未变化会失败，失败时勿使用先前的 HTML。对照检查屋顶剪影、窗套厚度、侧窗重复、首层进深、遮挡与新增面数。另跑 node reference.cjs detail，后端改用 detail.bin 和 web.html?asset=detail。保留两套独立输出。
+
+WebGL 页面完成采样后下载 web.ppm 到本目录，Metal 程序生成 metal.ppm。执行 node reference.cjs corner cpu.ppm web.ppm metal.ppm。每帧独立对比 JS 参考，RGB 平均绝对误差不超过 1.5，任一通道误差大于 8 的像素不超过 1%。同设备同设置记录时间，下载和读回不计入绘制采样。比较通过只代表基础着色一致。
+
+本轮本地记录为基线覆盖 297276 像素，参考自身误差 0，空白帧被拒绝。五张图和滑杆通过 Node 脚本测试。C++、浏览器 GPU 读回、Metal 和实机帧率仍需独立实测。

@@ -7,3 +7,5 @@ corner.json
 Oxford-Compare.html
 node_modules/
 !claude/*.png
+Oxford-Studio.html
+raster

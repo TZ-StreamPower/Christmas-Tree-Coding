@@ -60,6 +60,23 @@ async function render(){
  if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error('WebGL error')
  samples.sort((a,b)=>a-b)
  out.textContent=JSON.stringify({url,triangles:data.byteLength/108,median_ms:(samples[149]+samples[150])/2,p95_ms:samples[284]})
+ const save=document.createElement('button')
+ save.textContent='Download WebGL2 PPM'
+ save.onclick=()=>{
+  const w=720,h=1080,rgba=new Uint8Array(w*h*4),rgb=new Uint8Array(w*h*3)
+  gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+  if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR){out.textContent='Readback failed';return}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const p=4*((h-1-y)*w+x),q=3*(y*w+x)
+   rgb[q]=rgba[p];rgb[q+1]=rgba[p+1];rgb[q+2]=rgba[p+2]
+  }
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob(['P6\n720 1080\n255\n',rgb],{type:'application/octet-stream'}))
+  a.download=url==='corner.bin'?'web.ppm':'web-detail.ppm'
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+ out.before(save)
 }
 render().catch(e=>out.textContent=String(e))
 </script>
