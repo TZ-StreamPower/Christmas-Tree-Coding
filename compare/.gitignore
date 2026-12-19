@@ -1,0 +1,9 @@
+*.bin
+*.png
+*.ppm
+corner
+detail.json
+corner.json
+Oxford-Compare.html
+node_modules/
+!claude/*.png

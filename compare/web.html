@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oxford • WebGL2 reference</title>
+<style>body{margin:0;text-align:center;background:#f2ede0;color:#21493f}canvas{max-height:90vh;max-width:100%;height:auto}pre{white-space:pre-wrap}</style>
+<canvas width="720" height="1080"></canvas><pre>loading</pre>
+<script>
+const out=document.querySelector('pre')
+async function render(){
+ const url=new URLSearchParams(location.search).get('asset')==='detail'?'detail.bin':'corner.bin'
+ const r=await fetch(url)
+ if(!r.ok)throw Error(url+' HTTP '+r.status)
+ const data=await r.arrayBuffer()
+ if(!data.byteLength||data.byteLength%108)throw Error('Unexpected triangle format')
+ const gl=document.querySelector('canvas').getContext('webgl2',{antialias:false,preserveDrawingBuffer:true})
+ if(!gl)throw Error('WebGL2 unavailable')
+ const program=gl.createProgram()
+ function attach(kind,source){
+  const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s)
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+  gl.attachShader(program,s)
+ }
+ attach(gl.VERTEX_SHADER,`#version 300 es
+ layout(location=0) in vec3 p;
+ layout(location=1) in vec3 n;
+ layout(location=2) in vec3 c;
+ out vec3 norm,paint;
+ void main(){
+  vec3 e=normalize(vec3(-1.,.37,1.)),u=normalize(vec3(1.,0.,1.));
+  vec3 d=p-vec3(10.75,8.,-5.75);
+  gl_Position=vec4(.15*dot(u,d),.1*dot(cross(e,u),d),-dot(e,d)/20.,1.);
+  norm=n;paint=c;
+ }`)
+ attach(gl.FRAGMENT_SHADER,`#version 300 es
+ precision highp float;
+ in vec3 norm,paint;
+ out vec4 color;
+ void main(){
+  vec3 n=norm*inversesqrt(max(dot(norm,norm),1e-12));
+  if(dot(n,vec3(-1.,.37,1.))<0.)n=-n;
+  float k=.48+.52*max(0.,dot(n,normalize(vec3(-.88,.78,.27))));
+  color=vec4(pow(paint*k,vec3(1./2.2)),1.);
+ }`)
+ gl.linkProgram(program)
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+ gl.useProgram(program)
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)
+ for(let i=0;i<3;i++){gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12);gl.enableVertexAttribArray(i)}
+ gl.enable(gl.DEPTH_TEST);gl.disable(gl.DITHER)
+ gl.clearColor(242/255,237/255,224/255,1)
+ const samples=[]
+ for(let i=0;i<330;i++){
+  await new Promise(requestAnimationFrame)
+  const a=performance.now()
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.drawArrays(gl.TRIANGLES,0,data.byteLength/36)
+  gl.finish()
+  if(i>=30)samples.push(performance.now()-a)
+ }
+ if(gl.getError()!==gl.NO_ERROR||gl.isContextLost())throw Error('WebGL error')
+ samples.sort((a,b)=>a-b)
+ out.textContent=JSON.stringify({url,triangles:data.byteLength/108,median_ms:(samples[149]+samples[150])/2,p95_ms:samples[284]})
+}
+render().catch(e=>out.textContent=String(e))
+</script>
