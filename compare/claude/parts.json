@@ -1,0 +1,76 @@
+{
+ "baseline": {
+  "id": "corner",
+  "objects": 223,
+  "triangles": 7450,
+  "bytes": 804600,
+  "sha256": "d09fdac4443220e25e2533e18ae192d265fb936a7471b7c4dac094ad465051a6",
+  "gzip": 86075
+ },
+ "detail": {
+  "id": "detail",
+  "objects": 639,
+  "triangles": 14690,
+  "bytes": 1586520,
+  "sha256": "1e87e8600674d42dbe82848efb06f49de068c8dbb2c633b894aef215758d020a",
+  "gzip": 164259
+ },
+ "added": 10436,
+ "retired": 3196,
+ "parts": {
+  "side-wall": {
+   "meshes": 15,
+   "added": 192,
+   "retiredMeshes": 7,
+   "retired": 84
+  },
+  "columns": {
+   "meshes": 79,
+   "added": 2244,
+   "retiredMeshes": 8,
+   "retired": 640
+  },
+  "balcony": {
+   "meshes": 69,
+   "added": 1944,
+   "retiredMeshes": 30,
+   "retired": 360
+  },
+  "shopfront": {
+   "meshes": 78,
+   "added": 1920,
+   "retiredMeshes": 30,
+   "retired": 2112
+  },
+  "side-windows": {
+   "meshes": 116,
+   "added": 1608,
+   "retiredMeshes": 0,
+   "retired": 0
+  },
+  "cornice": {
+   "meshes": 23,
+   "added": 780,
+   "retiredMeshes": 0,
+   "retired": 0
+  },
+  "roof": {
+   "meshes": 21,
+   "added": 548,
+   "retiredMeshes": 0,
+   "retired": 0
+  },
+  "dormers": {
+   "meshes": 72,
+   "added": 936,
+   "retiredMeshes": 0,
+   "retired": 0
+  },
+  "bay-windows": {
+   "meshes": 18,
+   "added": 264,
+   "retiredMeshes": 0,
+   "retired": 0
+  }
+ }
+}
