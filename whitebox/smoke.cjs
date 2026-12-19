@@ -1,4 +1,4 @@
-// node whitebox/smoke.cjs /path/to/WinterPostRC2.html --inspect
+// node whitebox/smoke.cjs /path/to/WinterPost.html --inspect
 const {chromium}=require('playwright-core')
 const {pathToFileURL}=require('node:url')
 const assert=require('node:assert/strict')
@@ -121,7 +121,7 @@ window.staticGLB=async()=>{
  const buffer=await exporter.parseAsync(model,{binary:true,maxTextureSize:2048})
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([buffer]))
- link.download='WinterPostRC2.glb';link.click()
+ link.download='WinterPost.glb';link.click()
  const loaded=await new GLTFLoader().parseAsync(buffer,'')
  const restored=[0,0,0]
  loaded.scene.traverse(o=>{
@@ -157,7 +157,7 @@ window.staticGLB=async()=>{
     page.waitForEvent('download',{timeout:120000}),
     page.evaluate(()=>window.staticGLB())
    ])
-   await download.saveAs('WinterPostRC2.glb')
+   await download.saveAs('WinterPost.glb')
    console.log(report)
    assert.deepEqual(report.counts,report.restored)
    assert.equal(report.counts[2],157)

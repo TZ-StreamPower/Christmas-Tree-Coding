@@ -19,4 +19,4 @@ return html.split('<script src=')[0]+addons+
  body.replace('./Spruce.glb',()=> 'data:model/gltf-binary;base64,'+tree)+'</script></html>'
 }
 module.exports=build
-if(require.main===module)fs.writeFileSync('WinterPostRC2.html',build())
+if(require.main===module)fs.writeFileSync('WinterPost.html',build())
