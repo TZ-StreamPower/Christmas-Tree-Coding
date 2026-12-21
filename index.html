@@ -1069,7 +1069,8 @@ function drawGift(t){
   ctx.restore();
 }
 sendTree.onclick=async()=>{
-  const base=location.protocol==='https:'?location.origin+location.pathname:'https://tz-streampower.github.io/Christmas-Tree-Coding/';
+  // share the public site, unless this copy is itself served from GitHub Pages (previews and local files link to the live tree)
+  const base=/\.github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://tz-streampower.github.io/Christmas-Tree-Coding/';
   const url=base+(lights.length?'#lights='+lights.map(p=>Math.round(p.x)+'-'+Math.round(p.y)).join('.'):'');
   try{
     if(navigator.share){await navigator.share({title:document.title,text:'Light up a Christmas tree with me ✨',url});return}
