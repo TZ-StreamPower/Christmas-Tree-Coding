@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASCII Christmas · 1984 → 2026</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center}
+  canvas{display:block}
+  #replay{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;min-height:40px;padding:0 14px;
+    font:11px/40px "DejaVu Sans Mono","Menlo","Consolas",monospace;letter-spacing:.2em;text-transform:uppercase;
+    color:rgba(255,214,150,.7);background:rgba(255,214,150,.05);border:1px solid rgba(255,214,150,.28);
+    border-radius:2px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 1.2s ease,background .2s,color .2s}
+  #replay.on{opacity:1;pointer-events:auto}
+  #replay:hover,#replay:focus-visible{background:rgba(255,214,150,.14);color:#ffe2b8;outline:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="replay" type="button" title="Replay (R)">&#8635; Replay 1984</button>
+<script>
+/* ------------------------------------------------------------------ *
+ *  ASCII Christmas — a computer evolving from 1984 to 2026.
+ *  Three renderers (1984 mono bitmap / CRT green phosphor / 2026 full
+ *  colour) share one tree silhouette. A render "sweep" travels down the
+ *  screen to hand the tree from one era to the next, in place.
+ * ------------------------------------------------------------------ */
+const W = 1080, H = 1320;
+const CX = 540, Y0 = 200, Y1 = 1050, HF = Y1 - Y0, R = 430;
+const LIGHTS = 176;
+const FONT = '"DejaVu Sans Mono","Menlo","Consolas","Courier New",monospace';
+
+// timeline (seconds)
+const BOOT0_T = 0.5, REVEAL0 = 5.3, REVEAL1 = 9.6;   // 1984: boot text, then the tree is printed
+const TA0 = 10.5, TA1 = 13.5;  // sweep 1984 -> CRT
+const TB0 = 23,   TB1 = 26.5;  // sweep CRT  -> 2026
+const T_FINAL = 29;            // the year counter lands on 2026; the tree then rotates forever
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+let DPR = 2, HC = H, DY = 0, UI = 1, scanPat, vig, stars = [];
+
+// low-res buffer for the 1984 bitmap look (3x pixels)
+const LO = 3;
+const lo = document.createElement('canvas');
+lo.width = W / LO; lo.height = H / LO;
+const lctx = lo.getContext('2d');
+// small buffer for phosphor bloom
+const gl = document.createElement('canvas');
+const gctx = gl.getContext('2d');
+// scanline pattern (1x3 css px)
+const sl = document.createElement('canvas');
+sl.width = 2; sl.height = 6;
+{ const s = sl.getContext('2d'); s.fillStyle = 'rgba(0,0,0,0.42)'; s.fillRect(0, 3, 2, 3); }
+
+// The scene is a fixed 1080x1320 composition. On tall (portrait) screens the canvas grows
+// taller (up to 1080x1920) and the scene is centred in it; the sky fills the extra room.
+function setup() {
+  const vw = window.innerWidth, vh = window.innerHeight, dpr = window.devicePixelRatio || 1;
+  HC = Math.round(clamp(W * vh / vw, H, 1920));
+  DY = (HC - H) / 2;
+  const scale = Math.min(vw / W, vh / HC);
+  cv.style.width = (W * scale) + 'px'; cv.style.height = (HC * scale) + 'px';
+  DPR = clamp(scale * dpr * 1.5, 1, 2);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(HC * DPR);
+  UI = clamp(9.5 / (11 * scale), 1, 2.4);          // keep small labels legible on phones
+  gl.width = W / 6; gl.height = Math.round(HC / 6);
+  scanPat = ctx.createPattern(sl, 'repeat');
+  vig = ctx.createRadialGradient(W / 2, HC / 2, HC * 0.25, W / 2, HC / 2, HC * 0.82);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.75)');
+  stars = Array.from({length: Math.round(420 * HC / H)}, (_, i) => ({
+    x: hash(i, 1) * W, y: Math.pow(hash(i, 2), 0.85) * HC - DY,   // scene coordinates
+    r: 0.7 + hash(i, 3) * 1.6, p: hash(i, 4) * 6.28, s: 0.6 + hash(i, 5) * 2
+  }));
+}
+
+const fixedT = new URLSearchParams(location.search).get('t');
+
+const fract = x => x - Math.floor(x);
+const hash = (a, b = 0) => fract(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ramp = (t, a, b) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+// ---- 2026 palette (as in the reference script) ----
+const GREENS = [[46,221,78],[142,230,81],[44,203,130],[34,180,85]];
+const PAL = GREENS.map(base => Array.from({length: 12}, (_, s) =>
+  base.map(v => Math.min(255, Math.round(v * (0.18 + 0.078 * s))))));
+const GSTR = PAL.map(sh => sh.map(c => Array.from({length: 26}, (_, a) => `rgba(${c[0]},${c[1]},${c[2]},${(a / 25).toFixed(2)})`)));
+const LIGHT_COLS = [[255,192,54],[223,93,164],[90,150,255],[245,70,59],[255,238,150]];
+const RAMP = ".,:;-+=*/|ICTYSERNAHMM";
+const CODE = " .:-=+*/;<>[]{}()01#%&@";
+const SCRAMBLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+// gift `t` is seconds after the 2026 sweep completes
+const GIFTS = [
+  {x: 8,   y: 1000, w: 105, h: 115, c: [225,62,58],  t: 2.5},
+  {x: 190, y: 1065, w: 150, h: 105, c: [62,92,225],  t: 3.0},
+  {x: 800, y: 1010, w: 90,  h: 110, c: [215,62,72],  t: 3.4},
+  {x: 905, y: 985,  w: 120, h: 150, c: [232,66,60],  t: 3.8},
+  {x: 700, y: 1085, w: 85,  h: 70,  c: [72,102,232], t: 4.2},
+];
+
+/* ------------------------------------------------------------------ *
+ * generic tree-cell renderer (all eras)
+ * ------------------------------------------------------------------ */
+function drawTree(c, S, rot, revealY = 1e9) {
+  const cw = S.cw, ch = S.ch;
+  c.font = S.font; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let row = Math.floor(Y0 / ch); row * ch < Y1; row++) {
+    const cy = row * ch + ch / 2;
+    if (cy > revealY) break;
+    const hh = (Y1 - cy) / HF;
+    if (hh < 0 || hh > 1) continue;
+    const f = (hh * S.tiers) % 1;
+    const r = S.R * (1 - hh) * (S.step0 + (1 - S.step0) * (1 - f));
+    for (let col = Math.floor((CX - r) / cw); col <= Math.ceil((CX + r) / cw); col++) {
+      const cx = col * cw + cw / 2, dx = cx - CX;
+      if (Math.abs(dx) > r) continue;
+      const s = dx / r, z = Math.sqrt(1 - s * s);
+      const phi = Math.asin(s) + rot * S.rotMul;
+      const o = S.cell({col, row, cx, cy, dx, r, s, z, f, hh, u: Math.floor(phi * S.uFreq),
+                        edge: r - Math.abs(dx) < cw * 1.1});
+      if (!o) continue;
+      c.fillStyle = o[1]; c.fillText(o[0], cx, cy);
+    }
+  }
+}
+
+function glyphAt(c, ch, x, y, col, a) { c.fillStyle = rgba(col, a); c.fillText(ch, x, y); }
+
+function typeLines(c, lines, t0, cps, x, y0, cw, lh, col, t, withCursor) {
+  let n = Math.max(0, (t - t0) * cps), lastX = x, lastY = y0, done = true;
+  for (let i = 0; i < lines.length; i++) {
+    const L = lines[i], k = Math.min(L.length, Math.floor(n));
+    for (let j = 0; j < k; j++) glyphAt(c, L[j], x + j * cw + cw / 2, y0 + i * lh + lh / 2, col, 0.95);
+    lastX = x + k * cw; lastY = y0 + i * lh;
+    if (n < L.length) { done = false; break; }
+    n -= L.length + 4;           // short pause between lines
+    if (n < 0) { done = false; break; }
+  }
+  if (withCursor && t > t0 - 0.2 && (Math.floor(t * 2) % 2 === 0 || !done))
+    glyphAt(c, '█', lastX + cw / 2, lastY + lh / 2, col, 0.9);
+}
+
+/* ------------------------------------------------------------------ *
+ *  ERA 0 — 1984: monochrome low-res bitmap
+ * ------------------------------------------------------------------ */
+const GRAY = [214, 214, 208];
+const S0 = {
+  cw: 18, ch: 30, font: 'bold 28px ' + FONT, tiers: 3, step0: 0.62, R: R * 0.8, rotMul: 0, uFreq: 1,
+  cell(c) {
+    const t = S0.t;
+    const v = 150 + 90 * hash(c.col, c.row);
+    const g = [v, v, v - 6];
+    if (c.edge) return [c.dx < 0 ? '/' : '\\', rgba(g, 0.95)];
+    if (c.f < 0.1) return ['-', rgba(g, 0.85)];
+    if (hash(c.col, c.row) < 0.2) {
+      const tw = hash(c.col, c.row + Math.floor(t * 3)) < 0.06;
+      return [tw || hash(c.col, c.row + 9) < 0.5 ? '*' : '.', rgba(g, tw ? 1 : 0.8)];
+    }
+    return null;
+  }
+};
+const BOOT0 = ["CHRISTMAS BASIC V1.0", "(C) 1984   64K RAM OK", "", "READY.", "10 FOR I=1 TO 28",
+  "20 PRINT SPC(28-I);", "30 NEXT I", "RUN"];
+
+function layer0(t) {
+  S0.t = t;
+  const c = lctx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, lo.width, lo.height);
+  c.setTransform(1 / LO, 0, 0, 1 / LO, 0, 0);
+  c.font = S0.font; c.textAlign = 'center'; c.textBaseline = 'middle';
+  typeLines(c, BOOT0, BOOT0_T, 30, 24, 36, 18, 30, GRAY, t, true);
+  const reveal = Y0 + (Y1 - Y0 + 140) * ramp(t, REVEAL0, REVEAL1);
+  const revealY = t < REVEAL0 ? -1 : reveal;
+  if (t > REVEAL0) {
+    drawTree(c, S0, 0.4, revealY);
+    // trunk (2 columns of block characters)
+    const tr = ramp(reveal, Y1, Y1 + 100);
+    for (let row = Math.floor(Y1 / 30); row * 30 < Y1 + 110; row++) {
+      const cy = row * 30 + 15; if (cy > reveal) break;
+      for (const dx of [-9, 9]) glyphAt(c, '#', CX + dx, cy, GRAY, 0.9 * (0.4 + tr * 0.6));
+    }
+    // ground rule
+    if (reveal > Y1 + 120) for (let x = 54; x < W - 40; x += 18) glyphAt(c, '=', x, Y1 + 150, GRAY, 0.55);
+    // star (blinks) + a few lights
+    if (reveal > Y1) {
+      if (Math.floor(t * 2) % 2 === 0) glyphAt(c, '*', CX, Y0 - 12, [255, 255, 250], 1);
+      const hs = [.3, .45, .55, .7, .8, .2, .62], ss = [-.5, .4, 0, -.3, .2, .6, -.7];
+      for (let i = 0; i < 7; i++) {
+        const y = Math.round((Y1 - hs[i] * HF) / 30) * 30 + 15;
+        const x = Math.round((CX + ss[i] * S0.R * (1 - hs[i]) * 0.8) / 18) * 18 + 9;
+        if (y < reveal && (Math.floor(t * 1.6 + i) % 2 === 0)) glyphAt(c, 'o', x, y, [255, 255, 250], 1);
+      }
+    }
+  }
+  return lo;
+}
+
+/* ------------------------------------------------------------------ *
+ *  ERA 1 — CRT green phosphor terminal
+ * ------------------------------------------------------------------ */
+const S1 = {
+  cw: 12, ch: 20, font: 'bold 17px ' + FONT, tiers: 6, step0: 0.78, R: R * 0.93, rotMul: 1, uFreq: 13, fill: 0.5,
+  cell(c) {
+    let b = clamp(0.3 + 0.45 * c.z - 0.1 * c.s + 0.16 * (1 - c.f) + (hash(c.u, c.row) - 0.5) * 0.5);
+    if (c.edge) b = Math.max(b, 0.75);
+    else if (hash(c.col, c.row) > S1.fill) return null;
+    const ch = CODE[Math.floor(b * (CODE.length - 1))];
+    const k = 0.25 + 0.75 * b;
+    return [ch, `rgba(${(25 * k) | 0},${(90 + 165 * k) | 0},${(45 * k) | 0},0.95)`];
+  }
+};
+const TERM1 = ["login: santa", "$ ./tree --density=high --spin", "compiling branches.... ok",
+  "rendering 6 tiers, 44 lights", "$ _"];
+const GREEN = [70, 255, 120];
+
+function layer1(c, t, rot) {
+  S1.fill = 0.5 + 0.47 * ramp(t, TA1, TB0 - 1);
+  c.font = 'bold 17px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+  typeLines(c, TERM1, TA0 + 0.4, 34, 20, 30, 12, 20, GREEN, t, true);
+  drawTree(c, S1, rot * lerp(0.4, 1, ramp(t, TA1, TB0 - 2)));
+  // trunk
+  for (let row = Math.floor(Y1 / 20); row * 20 < Y1 + 120; row++) {
+    const cy = row * 20 + 10;
+    for (let k = -3; k <= 3; k++) {
+      const n = hash(k, row + Math.floor(t * 2));
+      glyphAt(c, "|M#H"[Math.floor(n * 4)], CX + k * 12 + 6, cy, [60, 200, 90], 0.75);
+    }
+  }
+  for (let x = 40; x < W - 30; x += 12) glyphAt(c, '-', x, Y1 + 150, [40, 160, 80], 0.5);
+  // lights
+  const n = Math.floor(44 * ramp(t, TA1, TB0 - 2));
+  for (let i = 0; i < n; i++) {
+    const k = i % 6, j = Math.floor(i / 6), hh = (k + 0.05) / 6;
+    const ang = j * (Math.PI * 2 / 7.3) + k * 0.7 + rot;
+    const rr = S1.R * (1 - hh) * 0.99;
+    const x = CX + rr * Math.sin(ang), y = Y1 - hh * HF, depth = Math.cos(ang);
+    const bl = 0.5 + 0.5 * Math.sin(t * 4 + i * 2.1);
+    const a = (depth > 0 ? 0.5 + 0.5 * bl : 0.15);
+    c.fillStyle = rgba(GREEN, a * 0.2); c.beginPath(); c.arc(x, y, 7, 0, 6.283); c.fill();
+    c.font = 'bold 19px ' + FONT; glyphAt(c, '*', x, y, [190, 255, 200], a);
+  }
+  // star
+  const sa = ramp(t, TA0 + 1.5, TA1 + 1), pulse = 0.75 + 0.25 * Math.sin(t * 5);
+  if (sa > 0) {
+    const g = c.createRadialGradient(CX, Y0 - 6, 0, CX, Y0 - 6, 50);
+    g.addColorStop(0, rgba(GREEN, 0.45 * sa * pulse)); g.addColorStop(1, rgba(GREEN, 0));
+    c.fillStyle = g; c.fillRect(CX - 50, Y0 - 56, 100, 100);
+    c.font = 'bold 20px ' + FONT;
+    for (const [ax, ay, ch] of [[0,0,'*'],[0,-1,'|'],[0,1,'|'],[-1,0,'-'],[1,0,'-']])
+      glyphAt(c, ch, CX + ax * 12, Y0 - 6 + ay * 20, [200, 255, 210], sa * pulse);
+  }
+  // status line
+  c.font = `${13 * UI}px ${FONT}`; c.textAlign = 'left';
+  const deg = (((13 + 31.4 * t) % 360) + 360) % 360;
+  glyphAt(c, `XMAS.EXE  rot=${deg.toFixed(1).padStart(5, '0')}  lights=${String(n).padStart(3, '0')}`, 14, 1262, GREEN, 0.8);
+  c.textAlign = 'center';
+}
+
+/* ------------------------------------------------------------------ *
+ *  ERA 2 — 2026: the full-colour generative tree (final stage)
+ * ------------------------------------------------------------------ */
+const S2 = {
+  cw: 9, ch: 15, font: 'bold 14px ' + FONT, tiers: 9, step0: 0.78, R, rotMul: 1, uFreq: 13,
+  lightsOn: 0,
+  cell(c) {
+    let b = 0.28 + 0.42 * c.z - 0.12 * c.s + 0.28 * (1 - c.f) * 0.8 + (hash(c.u, c.row) - 0.5) * 0.45;
+    b = clamp(b);
+    const edge = clamp((c.r - Math.abs(c.dx)) / (9 * 2) + 0.35);
+    let ch = RAMP[Math.floor(b * (RAMP.length - 1))];
+    if (c.f < 0.07 && c.z > 0.15 && S2.lightsOn > 20 && (c.col + c.row) % 3 === 0)
+      return [(c.u % 3 === 0) ? '*' : '+', rgba([235, 150, 60], 0.5 * edge)];
+    return [ch, GSTR[Math.floor(hash(c.u, Math.floor(c.row / 2)) * 4)][Math.floor(b * 11)][Math.round(edge * 0.62 * 25)]];
+  }
+};
+
+const GY0 = 920, GH = 400;
+const groundCv = document.createElement('canvas');
+let groundKey = '';
+function renderGround(t) {
+  groundCv.width = Math.round(W * DPR); groundCv.height = Math.round(GH * DPR);
+  const g = groundCv.getContext('2d');
+  g.setTransform(DPR, 0, 0, DPR, 0, -GY0 * DPR);
+  g.font = S2.font; g.textBaseline = 'middle'; g.textAlign = 'center';
+  const flick = Math.floor(t * 3);
+  for (let row = Math.floor(930 / 15); row < Math.ceil(H / 15); row++) {
+    const cy = row * 15 + 7.5;
+    const v = ramp(cy, 940, 1060) * (1 - ramp(cy, 1130, 1260));
+    if (v <= 0) continue;
+    for (let col = 0; col < W / 9; col++) {
+      const cx = col * 9 + 4.5, n = hash(col, row);
+      const glow = Math.exp(-Math.pow((cx - CX) / 330, 2)) * 0.5;
+      const a = v * (0.07 + 0.06 * hash(col + flick * 0.01, row)) + v * glow * 0.12;
+      if (a < 0.03) continue;
+      const ch = SCRAMBLE[Math.floor(hash(col, row + Math.floor(t * 0.7 + n * 3)) * 36)];
+      glyphAt(g, ch, cx, cy, [70 + glow * 60, 100 + glow * 90, 150 - glow * 40], a);
+    }
+  }
+}
+
+function layer2(c, t, rot) {
+  const u = t - TB1;                       // seconds since the 2026 stage began
+  const lightsOn = Math.floor(LIGHTS * ramp(u, 0.3, 4));
+  S2.lightsOn = lightsOn;
+  c.textBaseline = 'middle'; c.textAlign = 'center';
+
+  // ground: dim bluish ASCII band (re-rendered ~3x/sec into a cache; it only flickers slowly)
+  const gkey = Math.floor(t * 3) + ':' + DPR;
+  if (gkey !== groundKey) { groundKey = gkey; renderGround(t); }
+  c.drawImage(groundCv, 0, GY0, W, GH);
+
+  drawTree(c, S2, rot);
+
+  // lights
+  const perTier = LIGHTS / 9;
+  for (let i = 0; i < lightsOn; i++) {
+    const k = i % 9, j = Math.floor(i / 9), hh = (k + 0.03) / 9;
+    const ang = j * (Math.PI * 2 / perTier) + k * 0.7 + rot;
+    const rr = R * (1 - hh) * 0.99;
+    const x = CX + rr * Math.sin(ang), y = Y1 - hh * HF, depth = Math.cos(ang);
+    const tw = 0.6 + 0.4 * Math.sin(t * 3 + i * 1.7);
+    const col = LIGHT_COLS[i % LIGHT_COLS.length];
+    const a = depth > 0 ? 0.4 + 0.4 * tw : 0.08;
+    c.fillStyle = rgba(col, a * 0.22); c.beginPath(); c.arc(x, y, 6, 0, 6.283); c.fill();
+    c.fillStyle = rgba(col, a); c.beginPath(); c.arc(x, y, depth > 0 ? 2 : 1.2, 0, 6.283); c.fill();
+  }
+
+  // star
+  const sa = ramp(u, 3.5, 5.5);
+  if (sa > 0) {
+    const ty = Y0 - 4, pulse = 0.8 + 0.2 * Math.sin(t * 4);
+    const g = c.createRadialGradient(CX, ty, 0, CX, ty, 60);
+    g.addColorStop(0, `rgba(255,236,160,${0.6 * sa * pulse})`); g.addColorStop(1, 'rgba(255,236,160,0)');
+    c.fillStyle = g; c.fillRect(CX - 60, ty - 60, 120, 120);
+    c.font = 'bold 18px ' + FONT;
+    for (const [ax, ay, ch] of [[0,0,'*'],[0,-1,'|'],[0,1,'|'],[-1,0,'-'],[1,0,'-'],[0,-2,'.'],[-2,0,'.'],[2,0,'.'],[0,2,'.']])
+      glyphAt(c, ch, CX + ax * 9, ty + ay * 15, [255, 240, 190], sa * 0.95);
+  }
+
+  // trunk
+  c.font = S2.font;
+  for (let row = Math.floor(1050 / 15); row * 15 < 1200; row++) {
+    const cy = row * 15 + 7.5, d = (cy - 1050) / 150, half = 30 + d * 38;
+    for (let col = Math.floor((CX - half) / 9); col * 9 < CX + half; col++) {
+      const cx = col * 9 + 4.5, off = Math.abs(cx - CX) / half;
+      if (off > 1) continue;
+      const n = hash(col, row + Math.floor(t * 2));
+      const ch = d > 0.75 ? "/\\-_Y|"[Math.floor(n * 6)] : "MRYH|"[Math.floor(n * 5)];
+      const sh = 0.45 + 0.5 * (1 - off);
+      glyphAt(c, ch, cx, cy, [200 * sh, 95 * sh, 42 * sh], 0.6);
+    }
+  }
+
+  // gifts
+  for (const g of GIFTS) {
+    const e = ramp(u, g.t, g.t + 0.8);
+    if (e <= 0) continue;
+    const w = g.w * e, h = g.h * e, x = g.x + (g.w - w) / 2, y = g.y + g.h - h;
+    const c0 = Math.floor(x / 9), c1 = Math.floor((x + w) / 9);
+    const r0 = Math.floor(y / 15), r1 = Math.floor((y + h) / 15);
+    const mc = Math.floor((c0 + c1) / 2), mr = Math.floor((r0 + r1) / 2);
+    for (let r = r0; r <= r1; r++) for (let cc = c0; cc <= c1; cc++) {
+      const border = r === r0 || r === r1 || cc === c0 || cc === c1;
+      let ch, col, a;
+      if (cc === mc || r === mr) { ch = '+'; col = [250, 215, 150]; a = 0.65; }
+      else if (border) { ch = (r === r0 || r === r1) ? '-' : '|'; col = g.c; a = 0.8; }
+      else { ch = "MRHN#%"[Math.floor(hash(cc, r) * 6)]; col = g.c.map(v => v * 0.55); a = 0.5; }
+      glyphAt(c, ch, cc * 9 + 4.5, r * 15 + 7.5, col, a * e * 0.75);
+    }
+  }
+
+  // greeting
+  const text = "MERRY CHRISTMAS 2026";
+  const prog = ramp(u, 5, 8) * text.length;
+  c.font = 'bold 24px ' + FONT;
+  for (let i = 0; i < text.length; i++) {
+    if (i >= prog) break;
+    let ch = text[i];
+    if (prog < text.length && prog - i < 1.6 && ch !== ' ') ch = SCRAMBLE[Math.floor(hash(i, Math.floor(t * 20)) * 36)];
+    glyphAt(c, ch, CX + (i - 9.5) * 42, 1214, [205, 188, 172], 0.8);
+  }
+
+  // HUD
+  c.textAlign = 'left'; c.font = `${12 * UI}px ${FONT}`; c.letterSpacing = '2px';
+  const deg = (((13 + 31.4 * t) % 360) + 360) % 360;
+  glyphAt(c, 'ASCII CHRISTMAS', 14, 1250, [150, 160, 190], 0.75);
+  c.letterSpacing = '0px';
+  glyphAt(c, `rotation ${deg.toFixed(2).padStart(6, '0')}°   lights ${String(lightsOn).padStart(3, '0')}`, 14, 1250 + 22 * UI, [130, 140, 170], 0.7);
+  c.textAlign = 'center';
+}
+
+/* ------------------------------------------------------------------ *
+ *  timeline UI
+ * ------------------------------------------------------------------ */
+function yearAt(t) {
+  // time seems to speed up as the machine evolves; monotone and smooth, lands on 2026 at T_FINAL
+  const x = clamp(t / T_FINAL);
+  return 1984 + 42 * Math.pow(x, 1.6);
+}
+
+function drawTimeline(t, e) {
+  const year = yearAt(t);
+  const col = e < 1 ? mix3([205, 205, 200], [90, 255, 130], e) : mix3([90, 255, 130], [255, 214, 150], e - 1);
+  const x0 = 150, x1 = 930, y = HC - 22 * Math.min(UI, 1.4) - 2;
+  const X = yr => x0 + (yr - 1984) / 42 * (x1 - x0);
+  const xp = X(year);
+  ctx.save();
+  ctx.fillStyle = rgba(col, 0.16); ctx.fillRect(x0, y, x1 - x0, UI > 1.5 ? 2 : 1);
+  ctx.fillStyle = rgba(col, 0.55); ctx.fillRect(x0, y, xp - x0, UI > 1.5 ? 2 : 1);
+  ctx.font = `${11 * UI}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const yr of [1984, 1990, 2000, 2010, 2020, 2026]) {
+    const on = year >= yr - 0.01;
+    ctx.fillStyle = rgba(col, on ? 0.7 : 0.25); ctx.fillRect(X(yr), y - 3 * UI, UI > 1.5 ? 2 : 1, 7 * UI);
+    ctx.fillStyle = rgba(col, on ? 0.65 : 0.28); ctx.fillText(String(yr), X(yr), y + 14 * UI);
+  }
+  const g = ctx.createRadialGradient(xp, y, 0, xp, y, 12 * UI);
+  g.addColorStop(0, rgba(col, 0.8)); g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g; ctx.fillRect(xp - 12 * UI, y - 12 * UI, 24 * UI, 24 * UI);
+  ctx.fillStyle = rgba(col, 1); ctx.beginPath(); ctx.arc(xp, y + 0.5, 2.4 * UI, 0, 6.283); ctx.fill();
+  const fs = 26 * Math.min(UI, 1.8);
+  ctx.font = `bold ${fs}px ${FONT}`; ctx.textAlign = 'right'; ctx.letterSpacing = '3px';
+  ctx.fillStyle = rgba(col, 0.8); ctx.fillText(String(Math.floor(year)), 1056, Math.max(54, fs * 1.6));
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ *
+ *  frame
+ * ------------------------------------------------------------------ */
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const sweepY = s => -DY - 30 + s * (H + 2 * DY + 60);     // scene coordinates, covers the whole canvas
+const BIG = 1e5;
+
+function withClip(y0, y1, fn) {
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, y1 - y0); ctx.clip(); fn(); ctx.restore();
+}
+
+function sweepBar(y, col) {
+  const g = ctx.createLinearGradient(0, y - 70, 0, y + 6);
+  g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 0.28));
+  ctx.fillStyle = g; ctx.fillRect(0, y - 70, W, 76);
+  ctx.fillStyle = rgba(col, 0.9); ctx.fillRect(0, y, W, 2);
+  ctx.fillStyle = rgba(col, 0.25); ctx.fillRect(0, y + 2, W, 10);
+}
+
+function frame(tt) {
+  const t = Math.max(0, tt);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const rot = (13 + 31.4 * t) * Math.PI / 180;
+  const sA = ease((t - TA0) / (TA1 - TA0)), sB = ease((t - TB0) / (TB1 - TB0));
+  const e = t < TA0 ? 0 : t < TA1 ? sA : t < TB0 ? 1 : t < TB1 ? 1 + sB : 2;
+  const crtAmt = e <= 1 ? 0.18 + 0.82 * e : clamp(2 - e);   // CRT-ness: faint -> full -> gone
+
+  // ---- background (black -> green-black -> navy)
+  const ca = e < 1 ? mix3([0, 0, 0], [2, 12, 5], e) : mix3([2, 12, 5], [5, 7, 15], e - 1);
+  const cb = e < 1 ? ca : mix3([2, 12, 5], [7, 10, 20], e - 1);
+  const bg = ctx.createLinearGradient(0, 0, 0, HC);
+  bg.addColorStop(0, rgba(ca, 1)); bg.addColorStop(1, rgba(cb, 1));
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, HC);
+
+  // the scene is laid out in a 1080x1320 frame, centred vertically in the canvas
+  ctx.save(); ctx.translate(0, DY);
+
+  // ---- stars: absent in 1984, faint green motes in CRT, full sky in 2026
+  const sky = ramp(e, 1.0, 2.0), skyTint = mix3([60, 255, 110], [235, 240, 255], clamp(e - 1));
+  if (sky > 0.01) {
+    for (const s of stars) {
+      const tw = 0.45 + 0.55 * Math.sin(t * s.s + s.p);
+      ctx.fillStyle = rgba(skyTint, (0.25 + 0.7 * tw * (s.y > 930 ? 0.5 : 1)) * sky);
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+    }
+  }
+
+  // ---- layers
+  const draw0 = () => { const l = layer0(t); ctx.imageSmoothingEnabled = false; ctx.drawImage(l, 0, 0, W, H); ctx.imageSmoothingEnabled = true; };
+  const draw1 = () => layer1(ctx, t, rot);
+  const draw2 = () => layer2(ctx, t, rot);
+
+  if (t < TA0) draw0();
+  else if (t < TA1) {
+    const y = sweepY(sA);
+    withClip(y, BIG, draw0); withClip(-BIG, y, draw1);
+    sweepBar(y, [110, 255, 150]);
+  } else if (t < TB0) draw1();
+  else if (t < TB1) {
+    const y = sweepY(sB);
+    withClip(y, BIG, draw1); withClip(-BIG, y, draw2);
+    sweepBar(y, [255, 232, 200]);
+  } else draw2();
+  ctx.restore();
+
+  // ---- CRT: phosphor bloom, scanlines, flicker, vignette
+  const bloom = crtAmt * 0.55;
+  if (bloom > 0.02) {
+    gctx.clearRect(0, 0, gl.width, gl.height);
+    gctx.drawImage(cv, 0, 0, gl.width, gl.height);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = bloom;
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(gl, 0, 0, W, HC); ctx.restore();
+  }
+
+  drawTimeline(t, e);
+
+  if (crtAmt > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = crtAmt; ctx.fillStyle = scanPat; ctx.fillRect(0, 0, W, HC);
+    ctx.globalAlpha = crtAmt * 0.9; ctx.fillStyle = vig; ctx.fillRect(0, 0, W, HC);
+    // rolling brightness band + random flicker
+    const by = ((t * 140) % (HC + 400)) - 200;
+    const bgd = ctx.createLinearGradient(0, by - 120, 0, by + 120);
+    bgd.addColorStop(0, 'rgba(160,255,190,0)'); bgd.addColorStop(0.5, 'rgba(160,255,190,0.05)'); bgd.addColorStop(1, 'rgba(160,255,190,0)');
+    ctx.globalAlpha = crtAmt; ctx.fillStyle = bgd; ctx.fillRect(0, by - 120, W, 240);
+    const fl = 0.035 * crtAmt * (0.5 + 0.5 * Math.sin(t * 47) * Math.sin(t * 13.7)) + (hash(Math.floor(t * 30)) > 0.93 ? 0.05 * crtAmt : 0);
+    ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${fl})`; ctx.fillRect(0, 0, W, HC);
+    ctx.restore();
+  }
+
+  // ---- fade in from black (first 0.8 s only; the finished tree then rotates indefinitely)
+  const black = 1 - ramp(t, 0, 0.8);
+  if (black > 0) { ctx.fillStyle = `rgba(0,0,0,${black})`; ctx.fillRect(0, 0, W, HC); }
+}
+
+/* ------------------------------------------------------------------ *
+ *  clock, replay, resize
+ * ------------------------------------------------------------------ */
+const btn = document.getElementById('replay');
+let t0 = performance.now(), hiddenAt = 0;
+function replay() { t0 = performance.now(); btn.classList.remove('on'); btn.blur(); }
+btn.addEventListener('click', replay);
+addEventListener('keydown', ev => { if (ev.key === 'r' || ev.key === 'R') replay(); });
+// don't let the story run on while the tab is hidden
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = performance.now(); else t0 += performance.now() - hiddenAt;
+});
+let curT = 0;
+addEventListener('resize', () => { setup(); frame(curT); });   // resizing clears the canvas: redraw at once
+setup();
+
+function loop(now) {
+  const t = fixedT !== null ? parseFloat(fixedT) : (now - t0) / 1000;
+  curT = t;
+  btn.classList.toggle('on', t >= T_FINAL + 6);     // offered once the greeting has finished
+  frame(t);
+  if (fixedT === null) requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
