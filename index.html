@@ -8,6 +8,15 @@
 <meta property="og:title" content="ASCII Christmas · three screens">
 <meta property="og:description" content="Decorate a Christmas tree with me ✨ Morse, pixel or ASCII.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://tz-streampower.github.io/Christmas-Tree-Coding/">
+<meta property="og:image" content="https://tz-streampower.github.io/Christmas-Tree-Coding/share-card.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A Christmas tree drawn in coloured characters, hung with ornaments">
+<meta name="twitter:card" content="summary_large_image">
+<meta itemprop="name" content="ASCII Christmas · 代码圣诞树">
+<meta itemprop="description" content="一棵用代码画的圣诞树，三块屏幕：摩斯码、像素、ASCII。点一下挂上挂件，分享给朋友。">
+<meta itemprop="image" content="https://tz-streampower.github.io/Christmas-Tree-Coding/share-square.jpg">
+<link rel="apple-touch-icon" href="share-square.jpg">
 <meta name="theme-color" content="#05070f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070f'/%3E%3Cpath d='M16 4l7 11h-4l6 9h-7v4h-4v-4H7l6-9H9z' fill='%232edd4e'/%3E%3Ccircle cx='16' cy='4.5' r='2.2' fill='%23ffd98a'/%3E%3C/svg%3E">
 <style>
@@ -53,7 +62,11 @@
   #screens button{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;border:0;border-radius:999px;background:transparent;cursor:pointer;
     font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);white-space:nowrap;transition:background .25s,color .25s}
   #screens button:hover,#screens button:focus-visible{color:var(--ink);background:rgba(255,255,255,.06);outline:none}
-  #screens button[aria-selected=true]{color:#1c1405;background:rgb(var(--accent))}
+  #screens{isolation:isolate}
+  #screens .thumb{position:absolute;z-index:-1;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:rgb(var(--accent));transition:transform .5s cubic-bezier(.3,.8,.2,1),width .5s cubic-bezier(.3,.8,.2,1),background .5s,border-radius .5s}
+  #screens button[aria-selected=true]{color:#1c1405}
+  #screens button[aria-selected=true]:hover{background:transparent}
+  .glass,.pill,#screens button,#brand,#brand .ver{transition:background .5s,color .4s,border-color .5s,border-radius .5s,box-shadow .5s,opacity 1s ease,transform 1s cubic-bezier(.2,.7,.2,1)}
   #screens i{font-style:normal;font-size:12px;letter-spacing:0;opacity:.85}
 
   /* bottom: light + share dock */
@@ -94,6 +107,20 @@
   @media (max-height:420px){ #status{display:none} }
   @media (min-aspect-ratio:5/4) and (max-height:500px){ #dock .pill>span:not(.pips){display:none} .pill{padding:0 15px} #screens button{padding:0 11px} }
 
+  /* share sheet: a poster of your tree (with a QR code) and the ways to send it */
+  #sheet{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:max(16px,var(--sat)) 16px max(16px,var(--sab));background:rgba(0,0,0,.55);opacity:0;transition:opacity .3s}
+  #sheet.open{opacity:1} #sheet[hidden]{display:none}
+  #sheet .card{position:relative;width:min(420px,100%);max-height:100%;overflow:auto;padding:18px 18px 16px;border-radius:22px;box-sizing:border-box;text-align:center;transform:translateY(10px);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+  #sheet.open .card{transform:none}
+  #sheetTitle{margin:2px 0 12px;font:600 11px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
+  #poster{display:block;width:100%;max-height:52vh;object-fit:contain;border-radius:10px;background:#000;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+  #tip{margin:12px 4px 4px;font:400 12px/1.5 var(--mono);color:var(--dim)} #tip:empty{display:none}
+  #sheet .row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+  #sheet .pill{height:40px;padding:0 14px;text-decoration:none;box-shadow:inset 0 0 0 1px var(--edge)}
+  #sheet .pill[hidden]{display:none}
+  #sheetClose{position:absolute;top:8px;right:8px}
+  body.m0 #sheet .card{border-radius:3px} body.m1 #sheet .card{border-radius:0} body.m1 #poster{border-radius:0}
+
   /* each screen dresses the controls in its own era */
   body.m0{--accent:236,226,200;--ink:#ece2c8;--dim:rgba(236,226,200,.55);--faint:rgba(236,226,200,.25);--glass:rgba(7,7,6,.88);--edge:rgba(236,226,200,.5)}
   body.m0 .glass{-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:3px;box-shadow:0 0 18px -6px rgba(236,226,200,.35)}
@@ -111,7 +138,7 @@
   body.m1 #vol::-webkit-slider-runnable-track{border-radius:0;background:linear-gradient(90deg,#000 var(--v),#bbb var(--v))}
   body.m1 #vol::-moz-range-track{border-radius:0;background:linear-gradient(90deg,#000 var(--v),#bbb var(--v))}
   body.m1 #screens button,body.m1 .pill{border-radius:0;color:#000}
-  body.m1 #screens button[aria-selected=true]{background:#000;color:#fff}
+  body.m1 #screens button[aria-selected=true]{color:#fff} body.m1 #screens .thumb{background:#000;border-radius:0} body.m0 #screens .thumb{border-radius:2px}
   body.m1 #screens button:hover,body.m1 .pill:hover{background:#000;color:#fff}
   body.m1 #gift{background:#fff;color:#000;border-radius:10px;box-shadow:inset 0 0 0 1px #000,0 0 0 3px #fff,0 0 0 5px #000;margin:0 6px}
   body.m1 #gift:hover{background:#000;color:#fff} body.m1 #gift:hover .pips i.on{background:#fff}
@@ -122,6 +149,7 @@
 </style>
 </head>
 <body>
+<img src="share-square.jpg" alt="" aria-hidden="true" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
 <canvas id="c" aria-label="A Christmas tree drawn in code on one of three screens. Tap it to hang an ornament, drag to spin it."></canvas>
 
 <div id="brand" class="chrome">ASCII CHRISTMAS<span class="ver">V0.5</span><div id="status" aria-hidden="true"></div></div>
@@ -134,6 +162,7 @@
   </div>
 
 <div id="screens" class="chrome glass" role="tablist" aria-label="Screen">
+  <span class="thumb" aria-hidden="true"></span>
   <button type="button" role="tab" aria-selected="false" title="Morse code tube (1)"><i>·−</i>Morse</button>
   <button type="button" role="tab" aria-selected="false" title="16-colour pixel desktop (2)"><i>▦</i>Pixel</button>
   <button type="button" role="tab" aria-selected="true" title="ASCII 2026 (3)"><i>#</i>ASCII</button>
@@ -152,6 +181,20 @@
   </button>
 </div>
 <div id="toast" class="chrome glass" role="status" aria-live="polite"></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="card glass">
+    <button id="sheetClose" class="ib" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <p id="sheetTitle">Share your tree</p>
+    <img id="poster" alt="Your tree as a poster, with a QR code to open it">
+    <p id="tip"></p>
+    <div class="row">
+      <button id="shareImg" class="pill" type="button" hidden>Share image</button>
+      <a id="saveImg" class="pill" download="christmas-tree.jpg" href="#">Save image</a>
+      <button id="shareLink" class="pill" type="button" hidden>Share link</button>
+      <button id="copyLink" class="pill" type="button">Copy link</button>
+    </div>
+  </div>
+</div>
 <span id="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></span>
 <script>
 /* ------------------------------------------------------------------ *
@@ -183,6 +226,10 @@ const gctx = gl.getContext('2d');
 const sl = document.createElement('canvas');
 sl.width = 2; sl.height = 6;
 { const s = sl.getContext('2d'); s.fillStyle = 'rgba(0,0,0,0.42)'; s.fillRect(0, 3, 2, 3); }
+// aperture grille: red, green and blue phosphor stripes (1 CSS px each)
+const gr3 = document.createElement('canvas'); gr3.width = 3; gr3.height = 1;
+{ const s = gr3.getContext('2d'); ['#ff5050', '#50ff50', '#5070ff'].forEach((c, i) => { s.fillStyle = c; s.fillRect(i, 0, 1, 1); }); }
+let grille;
 
 // The scene is a fixed 1080x1320 composition. The canvas always fills the whole window; the scene is
 // scaled to fit above the bottom controls and centred, and the sky, stars and snow fill the rest.
@@ -205,7 +252,7 @@ function setup() {
   cv.width = Math.round(WC * DPR); cv.height = Math.round(HC * DPR);
   UI = clamp(9.5 / (11 * SC), 1, 2.4);          // keep small labels legible on phones
   gl.width = Math.round(WC / 6); gl.height = Math.round(HC / 6);
-  scanPat = ctx.createPattern(sl, 'repeat');
+  scanPat = ctx.createPattern(sl, 'repeat'); grille = ctx.createPattern(gr3, 'repeat');
   const vr = Math.max(WC, HC);
   vig = ctx.createRadialGradient(WC / 2, HC / 2, vr * 0.22, WC / 2, HC / 2, vr * 0.72);
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.75)');
@@ -992,7 +1039,7 @@ const FONT5 = (() => {
   '!':'00100001000010000100001000000000100',' ':'00000000000000000000000000000000000'};
   return src;
 })();
-let pb = document.createElement('canvas'), pc = pb.getContext('2d'), pimg = null, pbuf = null, pbase = null, pW = 0, pH = 0, pKey = '', MB = 11;
+let pdesk = null, pb = document.createElement('canvas'), pc = pb.getContext('2d'), pimg = null, pbuf = null, pbase = null, pW = 0, pH = 0, pKey = '', MB = 11;
 const pset = (x, y, col) => { if (x >= 0 && y >= 0 && x < pW && y < pH) pbuf[(y | 0) * pW + (x | 0)] = col; };
 const prect = (b, x0, y0, w, h, col) => {
   for (let y = Math.max(0, y0 | 0); y < Math.min(pH, (y0 + h) | 0); y++) for (let x = Math.max(0, x0 | 0); x < Math.min(pW, (x0 + w) | 0); x++) b[y * pW + x] = col;
@@ -1065,6 +1112,14 @@ function pixelBase() {
     const w = ptextW(name); prect(b, ix - w / 2 - 1, iy + 16, w + 2, 9, PC.white); ptext(b, name, Math.round(ix - w / 2), iy + 17, PC.black);
   });
   pKey = WC + 'x' + HC + ':' + SC;
+  pdesk = pbase.slice();                                   // the desktop with the window closed, for the zoom-open
+  for (let y = Math.max(MB + 1, y0 - tb - 2); y <= Math.min(pH - 1, y1 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(pW - 1, x1 + 3); x++) pdesk[y * pW + x] = (x + y) & 1 ? PC.desk0 : PC.desk1;
+}
+const tubeMap = new Map();
+function tube(v) {
+  const r = v & 255, g = (v >> 8) & 255, b = (v >> 16) & 255, L = 0.3 * r + 0.59 * g + 0.11 * b, k = 0.5;
+  const f = x => Math.round(clamp(18 + (L + (x - L) * k) * 0.9, 0, 255));
+  return (0xff000000 | (clamp(f(b) - 8, 0, 255) << 16) | (f(g) << 8) | clamp(f(r) + 8, 0, 255)) >>> 0;
 }
 const PSTAR = ['...Y...', '..YYY..', 'YYYWYYY', '.YYYYY.', '..YYY..', '.YY.YY.', 'Y.....Y'];
 function screenPixel(t, lt, rot) {
@@ -1074,7 +1129,7 @@ function screenPixel(t, lt, rot) {
   // the window opens with the classic zoom rectangles
   const open = ramp(lt, 0, 0.45);
   if (open < 1 && lt < 0.5) {
-    pbuf.set(pbase.map((v, i) => { const y = (i / pW) | 0, x = i % pW; return (x >= x0 - 3 && x <= x1 + 3 && y >= y0 - WIN.tb - 2 && y <= y1 + 3) ? ((x + y) & 1 ? PC.desk0 : PC.desk1) : v; }));
+    pbuf.set(pdesk);
     for (let k = 0; k < 4; k++) {
       const e = clamp(open - k * 0.08);
       if (e <= 0) continue;
@@ -1139,9 +1194,13 @@ function screenPixel(t, lt, rot) {
     [...msg].forEach((ch, i) => { mx = ptext(pbuf, ch, mx, PY(1196), i % 2 ? PC.dkgreen : PC.red, fs); });
     pixelOrnaments(t);
   }
+  // an old tube never showed these colours at full strength: pull saturation down, lift the blacks, warm it a little
+  for (let i = 0; i < pbuf.length; i++) { const v = pbuf[i]; let o = tubeMap.get(v); if (o === undefined) { o = tube(v); tubeMap.set(v, o); } pbuf[i] = o; }
   pc.putImageData(pimg, 0, 0);
   ctx.save(); ctx.imageSmoothingEnabled = false;
   ctx.drawImage(pb, -DX, -DY, pW * PXU, pH * PXU);
+  ctx.imageSmoothingEnabled = true; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.1;   // colour bleed
+  ctx.drawImage(pb, -DX + 2.5, -DY, pW * PXU, pH * PXU);
   ctx.restore();
 }
 
@@ -1209,21 +1268,13 @@ function drawOrnaments(m, t) {
     const pop = popOf(p, t), sc = 1 + 0.4 * pop * pop, sway = reduce.matches ? 0 : Math.sin(t * 1.8 + p.x * 0.07) * 0.08;
     c.save(); c.translate(p.x, p.y); c.rotate(sway); c.scale(sc, sc);
     if (m === 0) {
-      const bk = ORN_PX * 0.85; c.fillStyle = 'rgba(7,7,6,.8)'; c.beginPath(); c.ellipse(0, 0, bk, bk * 1.05, 0, 0, 6.283); c.fill();
       const bits = ornBits(p.k, p.v), cw = ORN_PX * 1.35 / BITS_N, chh = cw * 1.2;
       c.font = `bold ${Math.round(cw * 1.15)}px ${FONT}`;
       bits.forEach((b, i) => { if (b === null) return;
         const x = (i % BITS_N - BITS_N / 2 + 0.5) * cw, y = (((i / BITS_N) | 0) - BITS_N / 2 + 0.5) * chh;
         c.fillStyle = rgba(PHOS, b ? 1 : 0.55); c.fillText(b ? '1' : '0', x, y); });
     } else {
-      const OS = ORN_PX * 1.3, mos = ornMosaic(p.k, p.v), cw = OS / MOS_W, chh = OS / MOS_H;
-      const hr = OS * 0.85, hg = c.createRadialGradient(0, 0, 0, 0, 0, hr), col = ORN_GLOW[p.k];
-      hg.addColorStop(0, col + '38'); hg.addColorStop(1, col + '00'); c.fillStyle = hg; c.fillRect(-hr, -hr, hr * 2, hr * 2);
-      const bk = c.createRadialGradient(0, 0, 0, 0, 0, OS * 0.62); bk.addColorStop(0, 'rgba(4,6,14,.85)'); bk.addColorStop(0.75, 'rgba(4,6,14,.6)'); bk.addColorStop(1, 'rgba(4,6,14,0)');
-      c.fillStyle = bk; c.fillRect(-OS, -OS, OS * 2, OS * 2);
-      c.font = `bold ${Math.round(chh * 1.05)}px ${FONT}`;
-      mos.forEach((g, i) => { if (!g) return;
-        c.fillStyle = g[1]; c.fillText(g[0], (i % MOS_W - MOS_W / 2 + 0.5) * cw, (((i / MOS_W) | 0) - MOS_H / 2 + 0.5) * chh); });
+      cyberOrn(c, p, t, pop);
     }
     c.restore();
   }
@@ -1237,6 +1288,51 @@ function drawOrnaments(m, t) {
     }
     c.restore();
   }
+}
+// ASCII screen: the real ornament, wearing a translucent skin of flowing code. Now and then it glitches,
+// showing only the code it is built from, or tearing into slices; a new ornament materialises from code.
+const cyb = document.createElement('canvas'), cx2 = cyb.getContext('2d');
+const SKIN = '01<>{}[]/=+*#;:ABCDEF';
+function cyberOrn(c, p, t, pop) {
+  const OS = ORN_PX * 1.12, S = Math.max(32, Math.ceil(OS * DPR));
+  if (cyb.width !== S) { cyb.width = cyb.height = S; }
+  const x = cx2, slot = Math.floor(t * 11), hz = reduce.matches ? 0.5 : hash(slot, p.x * 0.131 + p.y * 0.07 + p.k);
+  const codeOnly = pop > 0.25 || hz < 0.04, tear = !codeOnly && hz > 0.93;
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, S, S);
+  x.drawImage(ornSprite(p.k, p.v, S), 0, 0, S, S);
+  // the skin: columns of characters streaming down, clipped to the ornament's own shape
+  x.globalCompositeOperation = codeOnly ? 'source-in' : 'source-atop';
+  const n = 10, cell = S / n, flow = reduce.matches ? 0 : t;
+  x.font = `bold ${Math.round(cell * 1.05)}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (codeOnly) { x.fillStyle = 'rgba(2,6,10,.9)'; x.fillRect(0, 0, S, S); x.globalCompositeOperation = 'source-atop'; }
+  else {                                                    // a holographic tint and fine scan lines over the real asset
+    x.globalAlpha = 0.16; x.fillStyle = '#39ffd0'; x.fillRect(0, 0, S, S);
+    x.globalAlpha = 0.22; x.fillStyle = '#000'; for (let y = 0; y < S; y += 3 * DPR) x.fillRect(0, y, S, DPR);
+  }
+  const glow = ORN_GLOW[p.k];
+  for (let col = 0; col < n; col++) {
+    const sp = 1.6 + hash(col, p.k + 3) * 2.8, off = flow * sp + hash(col, p.x) * 9, head = Math.floor(off) % (n + 4);
+    for (let r = -1; r < n; r++) {
+      const rr = r + (off % 1), k = Math.floor(off) - r;
+      const d = ((head - r) % (n + 4) + n + 4) % (n + 4);                 // distance behind the falling head
+      x.globalAlpha = codeOnly ? Math.max(0.35, 1 - d * 0.08) : Math.max(0.22, 0.85 - d * 0.07);
+      x.fillStyle = d === 0 ? '#ffffff' : (col + r) % 3 ? '#7dffc4' : glow;
+      x.fillText(SKIN[Math.floor(hash(col * 7 + p.k, k) * SKIN.length)], (col + 0.5) * cell, (rr + 0.5) * cell);
+    }
+  }
+  // a scan line rolling over the ornament
+  const sy = ((flow * 0.7 + hash(p.x)) % 1.3) * S;
+  x.globalAlpha = 0.5; x.fillStyle = '#bfffe6'; x.fillRect(0, sy, S, Math.max(1, S / 40));
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  // onto the screen, torn into slices when it glitches
+  if (!tear) { c.drawImage(cyb, -OS / 2, -OS / 2, OS, OS); return; }
+  const k = 4;
+  for (let i = 0; i < k; i++) {
+    const dx = (hash(i, slot) - 0.5) * OS * 0.28, h = S / k;
+    c.drawImage(cyb, 0, i * h, S, h, -OS / 2 + dx, -OS / 2 + i * OS / k, OS, OS / k);
+  }
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35;
+  c.drawImage(cyb, -OS / 2 + OS * 0.04, -OS / 2, OS, OS); c.restore();
 }
 function pixelOrnaments(t) {
   for (const p of lights) {
@@ -1267,10 +1363,10 @@ function drawNextIcon(c, k, v, m) {
  *  carries the new screen down over the old one
  * ------------------------------------------------------------------ */
 const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
-const SWITCH = 0.85;
+const SWITCH = 0.7;
 const SCREENS = [
   { id: 'morse', name: 'Morse', sweep: [236, 226, 200], crt: 1 },
-  { id: 'pixel', name: 'Pixel', sweep: [255, 255, 255], crt: 0.28 },
+  { id: 'pixel', name: 'Pixel', sweep: [255, 255, 255], crt: 0.5 },
   { id: 'ascii', name: 'ASCII', sweep: [255, 232, 200], crt: 0 },
 ];
 let mode = 2, prevMode = 2, modeT = -99;
@@ -1315,11 +1411,24 @@ function crtPass(amt, t, tint) {                            // phosphor bloom, s
   ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${fl})`; ctx.fillRect(0, 0, WC, HC);
   ctx.restore();
 }
+function tubeGlass(t) {                                   // Pixel: aperture grille, soft glare, rounded tube corners
+  const k = DPR / SC, vw = WC * SC, vh = HC * SC;
+  ctx.save(); ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.globalAlpha = 0.16; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = grille; ctx.fillRect(0, 0, vw, vh);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  const gl2 = ctx.createRadialGradient(vw * 0.3, vh * 0.12, 0, vw * 0.3, vh * 0.12, vw * 0.6);
+  gl2.addColorStop(0, 'rgba(255,255,255,0.06)'); gl2.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gl2; ctx.fillRect(0, 0, vw, vh);
+  const r = Math.min(vw, vh) * 0.035;
+  ctx.beginPath(); ctx.rect(0, 0, vw, vh); ctx.roundRect(1, 1, vw - 2, vh - 2, r); ctx.fillStyle = '#050505'; ctx.fill('evenodd');
+  ctx.restore();
+}
 function drawScreen(m, t, lt, rot) {
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, DX * DPR, DY * DPR);
   if (m === 0) screenMorse(t, lt, rot); else if (m === 1) screenPixel(t, lt, rot); else screenAscii(t, lt, rot);
   ctx.restore();
   crtPass(SCREENS[m].crt, t, SCREENS[m].sweep);
+  if (m === 1) tubeGlass(t);
 }
 function frame(t) {
   const rot = turn + (13 + 31.4 * t) * Math.PI / 180;
@@ -1380,7 +1489,7 @@ function light(x,y,quiet,orn){
     if(!quiet){ gift.classList.remove('done'); void gift.offsetWidth; gift.classList.add('done'); srEl.textContent='Eight ornaments on the tree. Merry Christmas!'; }
   } else if(!quiet) srEl.textContent=ORN[orn.k].name+' hung, '+(taps%8)+' of 8';
   if(!quiet) dismissHint();
-  paintGift();
+  paintGift(); syncUrl();
 }
 function autoLight(){
   const i=taps%8, round=Math.floor(taps/8)%4;           // each round shifts the spots so ornaments don't stack
@@ -1392,17 +1501,21 @@ gift.onclick=autoLight;
 function setMode(m, quiet){
   m = (m + 3) % 3;
   if(m === mode) return;
-  prevMode = mode; mode = m; modeT = running ? curT : -99;
+  if (!(running && curT - modeT < SWITCH)) prevMode = mode;    // switching mid-sweep keeps the screen that is leaving
+  mode = m; modeT = running ? curT : -99;
   bodyEl.classList.remove('m0','m1','m2'); bodyEl.classList.add('m'+m);
   tabs.forEach((b, i) => { b.setAttribute('aria-selected', String(i === m)); b.tabIndex = i === m ? 0 : -1; });
   save('xmas.screen', SCREENS[m].id);
-  paintNext();
+  paintNext(); placeThumb(); if (running) syncUrl();
   if(!quiet && running){
     if(Snd.on && Snd.ctx){ sndStart(); play({ t: 0, v: 'sweep', d: SWITCH, g: 0.06, w: 0.3, p: m === 2 ? 1 : 0 }, Snd.ctx.currentTime); }
     srEl.textContent = SCREENS[m].name + ' screen';
   }
 }
 tabs.forEach((b, i) => b.addEventListener('click', () => setMode(i)));
+const thumb = document.querySelector('#screens .thumb');
+function placeThumb() { const b = tabs[mode]; if (!b || !b.offsetWidth) return; thumb.style.width = b.offsetWidth + 'px'; thumb.style.transform = `translateX(${b.offsetLeft}px)`; }
+addEventListener('resize', placeThumb);
 document.querySelector('#screens').addEventListener('keydown', e => {
   if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); setMode(mode + (e.key === 'ArrowRight' ? 1 : -1)); tabs[mode].focus(); }
 });
@@ -1428,20 +1541,197 @@ cv.onpointerup=e=>{
   if(y<Y0-45 || y>Y1+35 || Math.abs(x-CX)>R*clamp((y-Y0)/HF)+55)autoLight();
   else light(x,y);
 };
-sendTree.onclick=async()=>{
-  // share the public site, unless this copy is itself served from GitHub Pages (previews and local files link to the live tree)
-  const base=/\.github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://tz-streampower.github.io/Christmas-Tree-Coding/';
-  const parts=[];
-  if(lights.length) parts.push('lights='+lights.map(p=>Math.round(p.x)+'-'+Math.round(p.y)+'-'+(p.k*10+p.v)).join('.'));
-  if(mode!==2) parts.push('screen='+SCREENS[mode].id);
-  const url=base+(parts.length?'#'+parts.join('&'):'');
-  try{
-    if(navigator.share){await navigator.share({title:document.title,text:'Decorate a Christmas tree with me ✨',url});return}
-  }catch(e){if(e.name==='AbortError')return}
-  try{
-    await navigator.clipboard.writeText(url);
-    toast(lights.length ? 'Link copied · '+lights.length+' ornament'+(lights.length>1?'s':'')+' included' : 'Link copied');
-  }catch{prompt('Copy this Christmas tree link',url)}
+/* ------------------------------------------------------------------ *
+ *  QR code (byte mode, error correction L, versions 1–10), for the
+ *  share poster. Follows ISO/IEC 18004; written here so the page stays
+ *  free of dependencies.
+ * ------------------------------------------------------------------ */
+const QR_L = [null, [7, [[1, 19]]], [10, [[1, 34]]], [15, [[1, 55]]], [20, [[1, 80]]], [26, [[1, 108]]], [18, [[2, 68]]],
+  [20, [[2, 78]]], [24, [[2, 97]]], [30, [[2, 116]]], [18, [[2, 68], [2, 69]]]];
+const QR_ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+function qrEncode(text) {
+  const bytes = [...new TextEncoder().encode(text)];
+  let ver = 0;
+  for (let v = 1; v <= 10; v++) {
+    const cap = QR_L[v][1].reduce((a, [n, d]) => a + n * d, 0);
+    if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= cap * 8) { ver = v; break; }
+  }
+  if (!ver) return null;
+  const [ecLen, groups] = QR_L[ver], cap = groups.reduce((a, [n, d]) => a + n * d, 0);
+  const bits = [], put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+  put(0, Math.min(4, cap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => a * 2 + b, 0));
+  for (let p = 0xec; data.length < cap; p ^= 0xec ^ 0x11) data.push(p);
+  // Reed–Solomon over GF(256)
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; } return z; };
+  const div = new Array(ecLen).fill(0); div[ecLen - 1] = 1;
+  for (let i = 0, root = 1; i < ecLen; i++, root = mul(root, 2)) for (let j = 0; j < ecLen; j++) { div[j] = mul(div[j], root); if (j + 1 < ecLen) div[j] ^= div[j + 1]; }
+  const rem = blk => { const r = new Array(ecLen).fill(0); for (const b of blk) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => r[i] ^= mul(c, f)); } return r; };
+  const blocks = []; let k = 0;
+  for (const [n, d] of groups) for (let i = 0; i < n; i++) { const blk = data.slice(k, k + d); k += d; blocks.push([blk, rem(blk)]); }
+  const words = [];
+  for (let i = 0; i < Math.max(...blocks.map(b => b[0].length)); i++) for (const b of blocks) if (i < b[0].length) words.push(b[0][i]);
+  for (let i = 0; i < ecLen; i++) for (const b of blocks) words.push(b[1][i]);
+  // function patterns
+  const size = 17 + 4 * ver, M = [], F = [];
+  for (let y = 0; y < size; y++) { M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+  const fn = (x, y, on) => { M[y][x] = on; F[y][x] = true; };
+  for (let i = 0; i < size; i++) { fn(6, i, i % 2 === 0); fn(i, 6, i % 2 === 0); }
+  const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+    if (x >= 0 && y >= 0 && x < size && y < size) fn(x, y, d !== 2 && d !== 4); } };
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  const al = QR_ALIGN[ver];
+  al.forEach((ax, i) => al.forEach((ay, j) => {
+    if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fn(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+  const format = mask => {
+    const d = (1 << 3) | mask; let r = d;
+    for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    const b = ((d << 10) | r) ^ 0x5412, bit = i => ((b >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) fn(8, i, bit(i));
+    fn(8, 7, bit(6)); fn(8, 8, bit(7)); fn(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) fn(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) fn(size - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) fn(8, size - 15 + i, bit(i));
+    fn(8, size - 8, true);
+  };
+  format(0);
+  if (ver >= 7) {
+    let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1f25);
+    const b = (ver << 12) | r;
+    for (let i = 0; i < 18; i++) { const on = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); fn(a, c, on); fn(c, a, on); }
+  }
+  // data, in the zigzag
+  let i = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) {
+      const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+      if (!F[y][x] && i < words.length * 8) { M[y][x] = ((words[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+    }
+  }
+  // choose the mask with the lowest penalty
+  const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, (x, y) => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+    (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+  const apply = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && MASKS[m](x, y)) M[y][x] = !M[y][x]; };
+  const penalty = () => {
+    let p = 0, dark = 0;
+    const line = get => { let run = 1, s = 0; for (let k = 1; k < size; k++) { if (get(k) === get(k - 1)) { run++; if (run === 5) s += 3; else if (run > 5) s++; } else run = 1; } return s; };
+    const pat = get => { let s = 0; for (let k = 0; k + 10 < size; k++) {
+      const v = [...Array(11)].map((_, j) => get(k + j) ? 1 : 0).join('');
+      if (v === '10111010000' || v === '00001011101') s += 40; } return s; };
+    for (let n = 0; n < size; n++) { p += line(k => M[n][k]) + line(k => M[k][n]) + pat(k => M[n][k]) + pat(k => M[k][n]); }
+    for (let y = 0; y + 1 < size; y++) for (let x = 0; x + 1 < size; x++) { const c = M[y][x]; if (c === M[y][x + 1] && c === M[y + 1][x] && c === M[y + 1][x + 1]) p += 3; }
+    for (const row of M) for (const c of row) if (c) dark++;
+    return p + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+  };
+  let best = 0, bestP = Infinity;
+  for (let m = 0; m < 8; m++) { apply(m); format(m); const pn = penalty(); if (pn < bestP) { bestP = pn; best = m; } apply(m); }
+  apply(best); format(best);
+  return M;
+}
+
+// the link to this tree: its ornaments and its screen. The address bar follows it, so sharing from a
+// browser's own menu (WeChat's ···, for one) sends the decorated tree too.
+const LIVE = 'https://tz-streampower.github.io/Christmas-Tree-Coding/';
+function treeHash(maxLen = 1e9) {
+  const parts = [], orn = lights.map(p => Math.round(p.x) + '-' + Math.round(p.y) + '-' + (p.k * 10 + p.v));
+  while (orn.length && ('lights=' + orn.join('.')).length > maxLen) orn.shift();   // keep the newest if it must fit a QR code
+  if (orn.length) parts.push('lights=' + orn.join('.'));
+  if (mode !== 2) parts.push('screen=' + SCREENS[mode].id);
+  return parts.length ? '#' + parts.join('&') : '';
+}
+const shareBase = () => /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname : LIVE;
+let syncT = 0;
+function syncUrl() {
+  clearTimeout(syncT);
+  syncT = setTimeout(() => { try { history.replaceState(null, '', location.pathname + location.search + (treeHash() || ' ').trim()); } catch (e) {} }, 300);
+}
+const ZH = /^zh/i.test(navigator.language || '');
+const UA = navigator.userAgent || '', IN_WECHAT = /MicroMessenger/i.test(UA), IN_XHS = /xhsdiscover|XiaoHongShu/i.test(UA), IN_APP = IN_WECHAT || IN_XHS || /Instagram|FBAN|FBAV/i.test(UA);
+const T = ZH ? { title: '分享你的圣诞树', save: '保存图片', shareImg: '分享图片', shareLink: '分享链接', copy: '复制链接', copied: '链接已复制',
+    wx: '长按图片保存，可发朋友圈或小红书；点右上角 ··· 可把链接发给朋友或分享到朋友圈。', app: '长按图片保存后即可发布。',
+    line1: '我用代码装饰了一棵圣诞树', line2: n => n ? `挂了 ${n} 件挂件 · 扫码来一起装饰` : '扫码来一起装饰' }
+  : { title: 'Share your tree', save: 'Save image', shareImg: 'Share image', shareLink: 'Share link', copy: 'Copy link', copied: 'Link copied',
+    wx: 'Long-press the image to save it for Moments, Xiaohongshu or Instagram, or tap ··· at the top right to send the link.', app: 'Long-press the image to save it, then post it.',
+    line1: 'I decorated a Christmas tree made of code', line2: n => (n ? `${n} ornament${n > 1 ? 's' : ''} · ` : '') + 'scan to decorate it with me' };
+function makePoster() {
+  // a fresh, settled frame of the current screen
+  const pm = prevMode; prevMode = mode; const mt = modeT; if (curT - modeT < SWITCH) modeT = curT - 30; frame(curT); prevMode = pm; modeT = mt;
+  const P1 = document.createElement('canvas'), Wp = 1080, Hp = 1350, g = P1.getContext('2d');
+  P1.width = Wp; P1.height = Hp;
+  const th = [{ bg: '#070706', ink: '#ece2c8', dim: 'rgba(236,226,200,.6)', qr: '#ece2c8', qbg: '#070706' },
+              { bg: '#c9c6bd', ink: '#111', dim: '#444', qr: '#111', qbg: '#ffffff' },
+              { bg: '#060914', ink: '#f2e6cf', dim: 'rgba(242,230,207,.6)', qr: '#111', qbg: '#ffe9b8' }][mode];
+  g.fillStyle = th.bg; g.fillRect(0, 0, Wp, Hp);
+  // the tree, cropped from the screen around the scene
+  const sx = Math.max(0, (DX - 70) * DPR), sy = Math.max(0, (DY + 70) * DPR), sw = Math.min(cv.width - sx, (W + 140) * DPR), sh = Math.min(cv.height - sy, (H - 60) * DPR);
+  const scale = Math.min(Wp / sw, 1060 / sh), dw = sw * scale, dh = sh * scale;
+  g.imageSmoothingEnabled = mode !== 1; g.drawImage(cv, sx, sy, sw, sh, (Wp - dw) / 2, 0, dw, dh);
+  const fade = g.createLinearGradient(0, dh - 160, 0, dh); fade.addColorStop(0, th.bg + '00'); fade.addColorStop(1, th.bg);
+  g.fillStyle = fade; g.fillRect(0, dh - 160, Wp, 160); g.fillStyle = th.bg; g.fillRect(0, dh, Wp, Hp - dh);
+  // caption and QR code
+  const url = shareBase(), hashFit = treeHash(260 - url.length), link = url + hashFit;
+  const M = qrEncode(link) || qrEncode(url);
+  const qs = 230, qx = Wp - 64 - qs, qy = Hp - 64 - qs;
+  if (M) {
+    const n = M.length, cell = qs / (n + 8);                       // four modules of quiet zone all round
+    g.fillStyle = th.qbg; g.fillRect(qx, qy, qs, qs); g.fillStyle = th.qr;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (M[y][x]) g.fillRect(Math.floor(qx + (x + 4) * cell), Math.floor(qy + (y + 4) * cell), Math.ceil(cell), Math.ceil(cell));
+  }
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = th.ink;
+  g.font = `bold 30px ${FONT}`; g.letterSpacing = '8px'; g.fillText('ASCII CHRISTMAS', 64, Hp - 236); g.letterSpacing = '0px';
+  g.font = `bold 38px ${ZH ? 'system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif' : FONT}`;
+  const words = T.line1; g.fillText(words, 64, Hp - 170, qx - 100);
+  g.fillStyle = th.dim; g.font = `26px ${ZH ? 'system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif' : FONT}`;
+  g.fillText(T.line2(lights.length), 64, Hp - 122, qx - 100);
+  g.font = `20px ${FONT}`; g.fillText(SCREENS[mode].name.toUpperCase() + ' · ' + url.replace(/^https:\/\//, '').replace(/\/$/, ''), 64, Hp - 76, qx - 100);
+  return P1;
+}
+const sheet = document.querySelector('#sheet'), posterImg = document.querySelector('#poster'), tipEl = document.querySelector('#tip'),
+      shareImgBtn = document.querySelector('#shareImg'), saveImg = document.querySelector('#saveImg'), shareLinkBtn = document.querySelector('#shareLink'),
+      copyBtn = document.querySelector('#copyLink');
+let posterBlob = null, lastFocus = null;
+document.querySelector('#sheetTitle').textContent = T.title;
+saveImg.textContent = T.save; shareImgBtn.textContent = T.shareImg; shareLinkBtn.textContent = T.shareLink; copyBtn.textContent = T.copy;
+function openSheet() {
+  dismissHint(); lastFocus = document.activeElement;
+  const P1 = makePoster(), dataUrl = P1.toDataURL('image/jpeg', 0.9);
+  posterImg.src = dataUrl; saveImg.href = dataUrl;                // a data URL, so a long-press can save it inside WeChat too
+  posterBlob = null; P1.toBlob(b => { posterBlob = b; shareImgBtn.hidden = !(b && navigator.canShare && navigator.canShare({ files: [new File([b], 'christmas-tree.jpg', { type: 'image/jpeg' })] })); }, 'image/jpeg', 0.9);
+  saveImg.hidden = IN_APP;                                         // in-app browsers ignore downloads: long-press instead
+  shareLinkBtn.hidden = !navigator.share;
+  tipEl.textContent = IN_WECHAT ? T.wx : IN_APP ? T.app : '';
+  sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('open'));
+  document.querySelector('#sheetClose').focus();
+}
+function closeSheet() {
+  sheet.classList.remove('open'); setTimeout(() => { sheet.hidden = true; }, 300);
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+sendTree.onclick = openSheet;
+document.querySelector('#sheetClose').onclick = closeSheet;
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+sheet.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+const linkNow = () => shareBase() + treeHash();
+shareImgBtn.onclick = async () => {
+  try { await navigator.share({ files: [new File([posterBlob], 'christmas-tree.jpg', { type: 'image/jpeg' })], title: document.title, text: linkNow() }); }
+  catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here'); }
+};
+shareLinkBtn.onclick = async () => {
+  try { await navigator.share({ title: document.title, text: ZH ? '一起来装饰这棵代码圣诞树 ✨' : 'Decorate a Christmas tree with me ✨', url: linkNow() }); }
+  catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here'); }
+};
+copyBtn.onclick = async () => {
+  const url = linkNow();
+  try { await navigator.clipboard.writeText(url); toast(T.copied + (lights.length ? ' · ' + lights.length + (ZH ? ' 件挂件' : ' ornaments') : '')); }
+  catch { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast(T.copied); } catch (e) { toast(url); } ta.remove(); }
 };
 
 // live status line under the title: what each machine would print
@@ -1461,6 +1751,14 @@ function paintChrome(t){
   }
 }
 
+function prewarm() {
+  const jobs = [() => { if (pKey !== WC + 'x' + HC + ':' + SC) pixelBase(); }];
+  ORN.forEach((o, k) => { for (let v = 0; v < o.vars; v++) jobs.push(() => { ornPixels(k, v); ornBits(k, v); ornSprite(k, v, Math.max(32, Math.ceil(ORN_PX * 1.12 * DPR))); }); });
+  [0, 1, 2].forEach(m => jobs.push(() => { const keep = mode; mode = m; pass(0); pass(1); mode = keep; }));
+  const idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 30));
+  const run = d => { while (jobs.length && d.timeRemaining() > 2) jobs.shift()(); if (jobs.length) idle(run); };
+  idle(run);
+}
 function powerOn() {
   if (running) return;
   const hash = new Map(location.hash.slice(1).split('&').map(kv => kv.split('=')));
@@ -1473,6 +1771,7 @@ function powerOn() {
     });
   }
   running = true; t0 = performance.now(); modeT = 0; prevMode = mode;
+  prewarm(); placeThumb();
   bodyEl.classList.add('live');
   if (Snd.on) sndStart();                      // inside the user's gesture, so the browser lets the audio start
 }
