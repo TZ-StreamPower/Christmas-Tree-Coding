@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ASCII Christmas · 1984 → 2026</title>
-<meta name="description" content="A computer evolves from 1984 to 2026 until it can finally draw a Christmas tree. Tap to hang lights, drag to spin, share your tree. Procedurally generated ASCII art and music, no assets.">
-<meta property="og:title" content="ASCII Christmas · 1984 → 2026">
-<meta property="og:description" content="Light up a Christmas tree with me ✨ Tap to hang lights, drag to spin.">
+<title>ASCII Christmas · three screens</title>
+<meta name="description" content="One Christmas tree drawn in code on three screens: Morse code, a 16-colour pixel desktop and full-colour ASCII. Tap to hang ornaments, drag to spin, share your tree. No images or assets.">
+<meta property="og:title" content="ASCII Christmas · three screens">
+<meta property="og:description" content="Decorate a Christmas tree with me ✨ Morse, pixel or ASCII.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#05070f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070f'/%3E%3Cpath d='M16 4l7 11h-4l6 9h-7v4h-4v-4H7l6-9H9z' fill='%232edd4e'/%3E%3Ccircle cx='16' cy='4.5' r='2.2' fill='%23ffd98a'/%3E%3C/svg%3E">
@@ -34,7 +34,7 @@
     color:rgb(var(--accent));background:rgba(var(--accent),.1);border:1px solid rgba(var(--accent),.25);vertical-align:1px;transition:color .8s,background .8s,border-color .8s}
   #status{margin-top:9px;font:400 10px/1.4 var(--mono);letter-spacing:.12em;color:var(--dim);white-space:pre;font-variant-numeric:tabular-nums}
 
-  /* top right: sound + volume + replay */
+  /* top right: sound + volume */
   #ctl{top:calc(var(--sat) + 12px);right:max(16px,var(--sar));display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;transform:translateY(-6px)}
   .ib{width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--dim);cursor:pointer;transition:background .2s,color .2s}
   .ib:hover,.ib:focus-visible{background:rgba(255,255,255,.08);color:#fff;outline:none}
@@ -47,8 +47,14 @@
   #vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:#f4efe4;border:0;box-shadow:0 0 0 3px rgba(var(--accent),.18)}
   #vol::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#f4efe4;border:0;box-shadow:0 0 0 3px rgba(var(--accent),.18)}
   #vol:focus-visible{outline:none} #vol:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(var(--accent),.45)}
-  #replay{width:0;overflow:hidden;opacity:0;transition:width .5s ease,opacity .5s ease,background .2s,color .2s}
-  #replay.on{width:36px;opacity:1}
+
+  /* bottom centre: the three screens */
+  #screens{left:50%;bottom:calc(var(--sab) + 82px);display:flex;gap:2px;padding:4px;border-radius:999px;transform:translate(-50%,12px)}
+  #screens button{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;border:0;border-radius:999px;background:transparent;cursor:pointer;
+    font:600 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);white-space:nowrap;transition:background .25s,color .25s}
+  #screens button:hover,#screens button:focus-visible{color:var(--ink);background:rgba(255,255,255,.06);outline:none}
+  #screens button[aria-selected=true]{color:#1c1405;background:rgb(var(--accent))}
+  #screens i{font-style:normal;font-size:12px;letter-spacing:0;opacity:.85}
 
   /* bottom: light + share dock */
   #dock{left:50%;bottom:calc(var(--sab) + 18px);display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;transform:translate(-50%,12px)}
@@ -68,42 +74,70 @@
   .sep{width:1px;height:20px;background:var(--faint)}
   #sendTree{color:var(--ink)}
 
-  #hint{left:50%;bottom:calc(var(--sab) + 146px);margin:0;transform:translate(-50%,6px);font:400 10px/1.4 var(--mono);letter-spacing:.14em;color:var(--dim);white-space:nowrap;text-transform:uppercase}
-  #toast{left:50%;bottom:calc(var(--sab) + 140px);padding:10px 16px;border-radius:999px;transform:translate(-50%,8px);white-space:nowrap;font:500 11px/1 var(--mono);letter-spacing:.12em;color:var(--ink)}
+  #hint{left:50%;bottom:calc(var(--sab) + 140px);margin:0;transform:translate(-50%,6px);font:400 10px/1.4 var(--mono);letter-spacing:.14em;color:var(--dim);white-space:nowrap;text-transform:uppercase}
+  #toast{left:50%;bottom:calc(var(--sab) + 136px);padding:10px 16px;border-radius:999px;transform:translate(-50%,8px);white-space:nowrap;font:500 11px/1 var(--mono);letter-spacing:.12em;color:var(--ink)}
 
-  body.live #brand,body.live #ctl,body.dock #dock,body.dock.hint #hint,#toast.show{opacity:1;pointer-events:auto;transform:none}
-  body.dock #dock{transform:translate(-50%,0)} body.dock.hint #hint,#toast.show{transform:translate(-50%,0)}
+  body.live #brand,body.live #ctl,body.dock #dock,body.dock #screens,body.dock.hint #hint,#toast.show{opacity:1;pointer-events:auto;transform:none}
+  body.dock #dock,body.dock #screens{transform:translate(-50%,0)} body.dock.hint #hint,#toast.show{transform:translate(-50%,0)}
   #hint{pointer-events:none!important}
 
-  /* wide screens: dock moves to the bottom-right corner, the timeline keeps the centre */
+  /* wide screens: dock moves to the bottom-right corner, the screen switcher keeps the centre */
   @media (min-aspect-ratio:5/4){
+    #screens{bottom:calc(var(--sab) + 18px)} #screens button{height:44px}
     #dock,body.dock #dock{left:auto;right:max(18px,var(--sar));transform:translateY(12px)} body.dock #dock{transform:none}
     #hint,body.dock.hint #hint{left:auto;right:max(24px,var(--sar));bottom:calc(var(--sab) + 84px);transform:translateY(6px)} body.dock.hint #hint{transform:none}
     #toast,#toast.show{left:auto;right:max(18px,var(--sar));bottom:calc(var(--sab) + 80px);transform:translateY(8px)} #toast.show{transform:none}
   }
   @media (max-width:420px){
-    #vol{width:56px;margin-right:6px} .pill{padding:0 14px;letter-spacing:.12em} #brand{letter-spacing:.24em}
+    #vol{width:56px;margin-right:6px} .pill{padding:0 14px;letter-spacing:.12em} #brand{letter-spacing:.24em} #screens button{padding:0 12px}
   }
   @media (max-height:420px){ #status{display:none} }
-  @media (min-aspect-ratio:5/4) and (max-height:500px){ #dock .pill>span:not(.pips){display:none} .pill{padding:0 15px} }
+  @media (min-aspect-ratio:5/4) and (max-height:500px){ #dock .pill>span:not(.pips){display:none} .pill{padding:0 15px} #screens button{padding:0 11px} }
+
+  /* each screen dresses the controls in its own era */
+  body.m0{--accent:236,226,200;--ink:#ece2c8;--dim:rgba(236,226,200,.55);--faint:rgba(236,226,200,.25);--glass:rgba(7,7,6,.88);--edge:rgba(236,226,200,.5)}
+  body.m0 .glass{-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:3px;box-shadow:0 0 18px -6px rgba(236,226,200,.35)}
+  body.m0 #screens button,body.m0 .pill{border-radius:2px}
+  body.m0 #gift{background:#ece2c8;color:#0b0a07;box-shadow:0 0 16px -2px rgba(236,226,200,.55)}
+  body.m0 .pips i{background:rgba(11,10,7,.25)} body.m0 .pips i.on{background:#0b0a07}
+  body.m0 #brand .ver{border-radius:2px}
+  body.m1{--accent:0,0,0;--ink:#000;--dim:#333;--faint:#000;--glass:#fff;--edge:#000}
+  body.m1 .glass{-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;box-shadow:2px 2px 0 #000}
+  body.m1 #brand,body.m1 #status{display:none}
+  body.m1 #ctl{top:var(--sat);right:max(6px,var(--sar));padding:0 2px;border:0;box-shadow:none;background:transparent;transform:none}
+  body.m1 .ib{width:26px;height:26px;border-radius:0;color:#000} body.m1 .ib:hover,body.m1 .ib:focus-visible{background:#000;color:#fff}
+  body.m1 #vol{height:26px} body.m1 #vol::-webkit-slider-thumb{background:#fff;border:1px solid #000;border-radius:0;box-shadow:none}
+  body.m1 #vol::-moz-range-thumb{background:#fff;border:1px solid #000;border-radius:0;box-shadow:none}
+  body.m1 #vol::-webkit-slider-runnable-track{border-radius:0;background:linear-gradient(90deg,#000 var(--v),#bbb var(--v))}
+  body.m1 #vol::-moz-range-track{border-radius:0;background:linear-gradient(90deg,#000 var(--v),#bbb var(--v))}
+  body.m1 #screens button,body.m1 .pill{border-radius:0;color:#000}
+  body.m1 #screens button[aria-selected=true]{background:#000;color:#fff}
+  body.m1 #screens button:hover,body.m1 .pill:hover{background:#000;color:#fff}
+  body.m1 #gift{background:#fff;color:#000;border-radius:10px;box-shadow:inset 0 0 0 1px #000,0 0 0 3px #fff,0 0 0 5px #000;margin:0 6px}
+  body.m1 #gift:hover{background:#000;color:#fff} body.m1 #gift:hover .pips i.on{background:#fff}
+  body.m1 .pips i{border-radius:0;background:#ccc} body.m1 .pips i.on{background:#000}
+  body.m1 #hint{color:#fff;text-shadow:1px 1px 0 #000} body.m1 #toast{border-radius:0}
+  body.m1 #nextIc{image-rendering:pixelated;filter:none}
   @media (prefers-reduced-motion:reduce){ .chrome,.pill,.pips i{transition:none} #gift.done{animation:none} }
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="An ASCII Christmas tree. Tap it to hang an ornament, drag to spin it."></canvas>
+<canvas id="c" aria-label="A Christmas tree drawn in code on one of three screens. Tap it to hang an ornament, drag to spin it."></canvas>
 
-<div id="brand" class="chrome">ASCII CHRISTMAS<span class="ver">V0.4</span><div id="status" aria-hidden="true"></div></div>
+<div id="brand" class="chrome">ASCII CHRISTMAS<span class="ver">V0.5</span><div id="status" aria-hidden="true"></div></div>
 
 <div id="ctl" class="chrome glass">
   <button id="snd" class="ib" type="button" title="Sound (M)" aria-label="Sound" aria-pressed="true">
     <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
   </button>
   <input id="vol" type="range" min="0" max="100" value="70" aria-label="Volume">
-  <button id="replay" class="ib" type="button" title="Replay from 1984 (R)" aria-label="Replay from 1984">
-    <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg>
-  </button>
-</div>
+  </div>
 
+<div id="screens" class="chrome glass" role="tablist" aria-label="Screen">
+  <button type="button" role="tab" aria-selected="false" title="Morse code tube (1)"><i>·−</i>Morse</button>
+  <button type="button" role="tab" aria-selected="false" title="16-colour pixel desktop (2)"><i>▦</i>Pixel</button>
+  <button type="button" role="tab" aria-selected="true" title="ASCII 2026 (3)"><i>#</i>ASCII</button>
+</div>
 <p id="hint" class="chrome">Tap the tree to hang an ornament · drag to spin</p>
 <div id="dock" class="chrome glass" role="toolbar" aria-label="Play">
   <button id="gift" class="pill" type="button" title="Hang a random ornament (L)">
@@ -121,37 +155,27 @@
 <span id="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></span>
 <script>
 /* ------------------------------------------------------------------ *
- *  ASCII Christmas — a computer evolving from 1984 to 2026.
- *  Three renderers (1984 mono bitmap / CRT green phosphor / 2026 full
- *  colour) share one tree silhouette. A render "sweep" travels down the
- *  screen to hand the tree from one era to the next, in place.
+ *  ASCII Christmas V0.5 — one Christmas tree on three screens.
+ *  MORSE (a telegraph message on a phosphor tube), PIXEL (an early
+ *  16-colour desktop) and ASCII (the 2026 full-colour character tree)
+ *  share one silhouette, one set of ornaments and one Silent Night.
+ *  Everything, ornaments included, is drawn in code.
  * ------------------------------------------------------------------ */
 const W = 1080, H = 1320;
 const CX = 540, Y0 = 200, Y1 = 1050, HF = Y1 - Y0, R = 430;
 const LIGHTS = 176;
 const FONT = '"DejaVu Sans Mono","Menlo","Consolas","Courier New",monospace';
 
-// timeline (seconds)
-// Silent Night in 6/8: one eighth note and one bar, in seconds. The picture is locked to the bars.
+// Silent Night in 6/8: one eighth note and one bar, in seconds. The ASCII tree's lights are locked to the bars.
 const E = 0.24, BAR = 6 * E;                             // 12 bars = 17.3 s
-const BOOT0_T = 0.15, REVEAL0 = 1.0, REVEAL1 = 3.5;      // 1984: short boot, the tree is printed almost at once
-const TA1 = 4 * BAR, TA0 = TA1 - 1.55;                   // sweep 1984 -> CRT  ends as bar 5 (retro synth) begins
-const TB1 = 8 * BAR, TB0 = TB1 - 1.5;                    // sweep CRT  -> 2026 ends as the last phrase begins
+const TB1 = 8 * BAR;                                     // the ASCII tree's lighting starts with the last phrase
 const STAR_T = 9 * BAR;                                  // bar 10, "peace": the star is revealed
-const FINAL_T = 11 * BAR;                                // bar 12: final chord
-const T_FINAL = STAR_T;                                  // the year counter lands on 2026; the tree then rotates forever
-const LOOP_START = 12 * BAR + 1.9, LOOP_LEN = 12 * BAR + 1.6;   // afterwards the warm arrangement loops softly
+const LOOP_LEN = 12 * BAR + 1.6;                         // the arrangement loops; each screen has its own instruments
 
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let DPR = 2, DPR_CAP = 2, WC = W, HC = H, DX = 0, DY = 0, SC = 1, UI = 1, scanPat, vig, stars = [];
-const TL = { x: 540, y: 1300, w: 520 };        // timeline, in CSS px
 
-// low-res buffer for the 1984 bitmap look (3x pixels)
-const LO = 3;
-const lo = document.createElement('canvas');
-lo.width = W / LO; lo.height = H / LO;
-const lctx = lo.getContext('2d');
 // small buffer for phosphor bloom
 const gl = document.createElement('canvas');
 const gctx = gl.getContext('2d');
@@ -162,20 +186,17 @@ sl.width = 2; sl.height = 6;
 
 // The scene is a fixed 1080x1320 composition. The canvas always fills the whole window; the scene is
 // scaled to fit above the bottom controls and centred, and the sky, stars and snow fill the rest.
-const safeProbe = document.createElement('div');
+const safeProbe = document.createElement('div'), topProbe = document.createElement('div');
 safeProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom,0px)';
+topProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)';
+const safeTop = () => topProbe.offsetHeight || 0;
 const wideMQ = matchMedia('(min-aspect-ratio:5/4)');
 function setup() {
   const vw = window.innerWidth, vh = window.innerHeight, dpr = window.devicePixelRatio || 1;
-  if (!safeProbe.isConnected) document.body.appendChild(safeProbe);
+  if (!safeProbe.isConnected) document.body.append(safeProbe, topProbe);
   const sab = safeProbe.offsetHeight || 0, wide = wideMQ.matches;
-  // timeline sits at the bottom centre; on narrow screens it sits above the dock
-  const dockW = document.getElementById('dock').offsetWidth || 300;
-  TL.y = vh - sab - (wide ? 30 : 104);
-  TL.x = vw / 2;
-  TL.w = Math.min(520, wide ? vw - 2 * (dockW + 40) : vw - 56);
-  if (wide && TL.w < 280) { TL.w = Math.min(520, vw - dockW - 96); TL.x = 28 + TL.w / 2; }   // tight: use the space left of the dock
-  const avail = TL.y - 34;                         // the scene's own top 140 units are empty sky, so it may run under the top bar
+  // the screen switcher sits at the bottom centre; on narrow screens it sits above the dock
+  const avail = vh - sab - (wide ? 18 + 46 : 82 + 46) - 14;   // the scene's own top 140 units are empty sky, so it may run under the top bar
   SC = Math.min(vw / W, avail / H);
   WC = vw / SC; HC = vh / SC;
   DX = (WC - W) / 2; DY = Math.max(0, (avail / SC - H) * 0.62);   // a little below centre: the top bar takes some sky
@@ -192,7 +213,7 @@ function setup() {
     x: hash(i, 1) * WC - DX, y: Math.pow(hash(i, 2), 0.85) * HC - DY,   // scene coordinates
     r: 0.7 + hash(i, 3) * 1.6, p: hash(i, 4) * 6.28, s: 0.6 + hash(i, 5) * 2
   }));
-  groundKey = '';
+  groundKey = ''; pKey = '';
 }
 
 const fixedT = new URLSearchParams(location.search).get('t');
@@ -283,133 +304,8 @@ function drawTree(c, S, rot, revealY = 1e9) {
   }
 }
 
-function glyphAt(c, ch, x, y, col, a) { c.fillStyle = rgba(col, a); c.fillText(ch, x, y); }
-
-function typeLines(c, lines, t0, cps, x, y0, cw, lh, col, t, withCursor) {
-  let n = Math.max(0, (t - t0) * cps), lastX = x, lastY = y0, done = true;
-  for (let i = 0; i < lines.length; i++) {
-    const L = lines[i], k = Math.min(L.length, Math.floor(n));
-    for (let j = 0; j < k; j++) glyphAt(c, L[j], x + j * cw + cw / 2, y0 + i * lh + lh / 2, col, 0.95);
-    lastX = x + k * cw; lastY = y0 + i * lh;
-    if (n < L.length) { done = false; break; }
-    n -= L.length + 4;           // short pause between lines
-    if (n < 0) { done = false; break; }
-  }
-  if (withCursor && t > t0 - 0.2 && (Math.floor(t * 2) % 2 === 0 || !done))
-    glyphAt(c, '█', lastX + cw / 2, lastY + lh / 2, col, 0.9);
-}
-
-/* ------------------------------------------------------------------ *
- *  ERA 0 — 1984: monochrome low-res bitmap
- * ------------------------------------------------------------------ */
 const GRAY = [214, 214, 208];
-const S0 = {
-  cw: 18, ch: 30, font: 'bold 28px ' + FONT, tiers: 3, step0: 0.62, R: R * 0.8, rotMul: 0, uFreq: 1,
-  cell(c) {
-    const t = S0.t;
-    const v = 150 + 90 * hash(c.col, c.row);
-    const g = [v, v, v - 6];
-    if (c.edge) return [c.dx < 0 ? '/' : '\\', rgba(g, 0.95)];
-    if (c.f < 0.1) return ['-', rgba(g, 0.85)];
-    if (hash(c.col, c.row) < 0.2) {
-      const tw = hash(c.col, c.row + Math.floor(t * 3)) < 0.06;
-      return [tw || hash(c.col, c.row + 9) < 0.5 ? '*' : '.', rgba(g, tw ? 1 : 0.8)];
-    }
-    return null;
-  }
-};
-const BOOT0 = ["XMAS BASIC 1.0", "(C) 1984  64K OK", "READY.", "RUN"];
-
-function layer0(t) {
-  S0.t = t;
-  const c = lctx;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, lo.width, lo.height);
-  c.setTransform(1 / LO, 0, 0, 1 / LO, 0, 0);
-  c.font = S0.font; c.textAlign = 'center'; c.textBaseline = 'middle';
-  typeLines(c, BOOT0, BOOT0_T, 45, 24, 70, 18, 30, GRAY, t, true);
-  const reveal = Y0 + (Y1 - Y0 + 140) * ramp(t, REVEAL0, REVEAL1);
-  const revealY = t < REVEAL0 ? -1 : reveal;
-  if (t > REVEAL0) {
-    drawTree(c, S0, 0.4, revealY);
-    // trunk (2 columns of block characters)
-    const tr = ramp(reveal, Y1, Y1 + 100);
-    for (let row = Math.floor(Y1 / 30); row * 30 < Y1 + 110; row++) {
-      const cy = row * 30 + 15; if (cy > reveal) break;
-      for (const dx of [-9, 9]) glyphAt(c, '#', CX + dx, cy, GRAY, 0.9 * (0.4 + tr * 0.6));
-    }
-    // ground rule
-    if (reveal > Y1 + 120) for (let x = 54; x < W - 40; x += 18) glyphAt(c, '=', x, Y1 + 150, GRAY, 0.55);
-    // star (blinks) + a few lights
-    if (reveal > Y1) {
-      if (Math.floor(t * 2) % 2 === 0) glyphAt(c, '*', CX, Y0 - 12, [255, 255, 250], 1);
-      const hs = [.3, .45, .55, .7, .8, .2, .62], ss = [-.5, .4, 0, -.3, .2, .6, -.7];
-      for (let i = 0; i < 7; i++) {
-        const y = Math.round((Y1 - hs[i] * HF) / 30) * 30 + 15;
-        const x = Math.round((CX + ss[i] * S0.R * (1 - hs[i]) * 0.8) / 18) * 18 + 9;
-        if (y < reveal && (Math.floor(t * 1.6 + i) % 2 === 0)) glyphAt(c, 'o', x, y, [255, 255, 250], 1);
-      }
-    }
-  }
-  return lo;
-}
-
-/* ------------------------------------------------------------------ *
- *  ERA 1 — CRT green phosphor terminal
- * ------------------------------------------------------------------ */
-const S1 = {
-  cw: 12, ch: 20, font: 'bold 17px ' + FONT, tiers: 6, step0: 0.78, R: R * 0.93, rotMul: 1, uFreq: 13, fill: 0.5,
-  cell(c) {
-    let b = clamp(0.3 + 0.45 * c.z - 0.1 * c.s + 0.16 * (1 - c.f) + (hash(c.u, c.row) - 0.5) * 0.5);
-    if (c.edge) b = Math.max(b, 0.75);
-    else if (hash(c.col, c.row) > S1.fill) return null;
-    const ch = CODE[Math.floor(b * (CODE.length - 1))];
-    const k = 0.25 + 0.75 * b;
-    return [ch, `rgba(${(25 * k) | 0},${(90 + 165 * k) | 0},${(45 * k) | 0},0.95)`];
-  }
-};
-const TERM1 = ["login: santa", "$ ./tree --density=high --spin", "compiling branches.... ok",
-  "rendering 6 tiers, 44 lights", "$ _"];
-const GREEN = [70, 255, 120];
-
-function layer1(c, t, rot) {
-  S1.fill = 0.5 + 0.47 * ramp(t, TA1, TB0 - 0.4);
-  c.font = 'bold 17px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-  typeLines(c, TERM1, TA0 + 0.2, 44, 20, 64, 12, 20, GREEN, t, true);
-  drawTree(c, S1, rot * lerp(0.4, 1, ramp(t, TA1, TB0 - 0.8)));
-  // trunk
-  for (let row = Math.floor(Y1 / 20); row * 20 < Y1 + 120; row++) {
-    const cy = row * 20 + 10;
-    for (let k = -3; k <= 3; k++) {
-      const n = hash(k, row + Math.floor(t * 2));
-      glyphAt(c, "|M#H"[Math.floor(n * 4)], CX + k * 12 + 6, cy, [60, 200, 90], 0.75);
-    }
-  }
-  for (let x = 40; x < W - 30; x += 12) glyphAt(c, '-', x, Y1 + 150, [40, 160, 80], 0.5);
-  // lights
-  const n = Math.floor(44 * ramp(t, TA0 + 0.8, TB0 - 0.4));
-  for (let i = 0; i < n; i++) {
-    const k = i % 6, j = Math.floor(i / 6), hh = (k + 0.05) / 6;
-    const ang = j * (Math.PI * 2 / 7.3) + k * 0.7 + rot;
-    const rr = S1.R * (1 - hh) * 0.99;
-    const x = CX + rr * Math.sin(ang), y = Y1 - hh * HF, depth = Math.cos(ang);
-    const bl = 0.5 + 0.5 * Math.sin(t * 4 + i * 2.1);
-    const a = (depth > 0 ? 0.5 + 0.5 * bl : 0.15);
-    c.fillStyle = rgba(GREEN, a * 0.2); c.beginPath(); c.arc(x, y, 7, 0, 6.283); c.fill();
-    c.font = 'bold 19px ' + FONT; glyphAt(c, '*', x, y, [190, 255, 200], a);
-  }
-  // star
-  const sa = ramp(t, TA0 + 0.8, TA1 + 0.6), pulse = 0.75 + 0.25 * Math.sin(t * 5);
-  if (sa > 0) {
-    const g = c.createRadialGradient(CX, Y0 - 6, 0, CX, Y0 - 6, 50);
-    g.addColorStop(0, rgba(GREEN, 0.45 * sa * pulse)); g.addColorStop(1, rgba(GREEN, 0));
-    c.fillStyle = g; c.fillRect(CX - 50, Y0 - 56, 100, 100);
-    c.font = 'bold 20px ' + FONT;
-    for (const [ax, ay, ch] of [[0,0,'*'],[0,-1,'|'],[0,1,'|'],[-1,0,'-'],[1,0,'-']])
-      glyphAt(c, ch, CX + ax * 12, Y0 - 6 + ay * 20, [200, 255, 210], sa * pulse);
-  }
-  S1.lightsOn = n;
-  c.textAlign = 'center';
-}
+function glyphAt(c, ch, x, y, col, a) { c.fillStyle = rgba(col, a); c.fillText(ch, x, y); }
 
 /* ------------------------------------------------------------------ *
  *  ERA 2 — 2026: the full-colour generative tree (final stage)
@@ -539,151 +435,6 @@ function layer2(c, t, rot) {
   }
 
   c.textAlign = 'center';
-}
-
-/* ------------------------------------------------------------------ *
- *  timeline UI
- * ------------------------------------------------------------------ */
-function yearAt(t) {
-  // time seems to speed up as the machine evolves; monotone and smooth, lands on 2026 at T_FINAL
-  const x = clamp(t / T_FINAL);
-  return 1984 + 42 * Math.pow(x, 1.6);
-}
-
-const ERA_COL = e => e < 1 ? mix3([205, 205, 200], [90, 255, 130], e) : mix3([90, 255, 130], [255, 214, 150], e - 1);
-function drawTimeline(t, e) {
-  const year = yearAt(t), col = ERA_COL(e);
-  const x0 = TL.x - TL.w / 2, x1 = TL.x + TL.w / 2, y = TL.y;
-  const X = yr => x0 + (yr - 1984) / 42 * (x1 - x0);
-  const xp = X(year), k = DPR / SC;               // draw in CSS px
-  ctx.save(); ctx.setTransform(k, 0, 0, k, 0, 0);
-  ctx.fillStyle = rgba(col, 0.14); ctx.fillRect(x0, y - 0.5, x1 - x0, 1);
-  const lg = ctx.createLinearGradient(x0, 0, xp, 0);
-  lg.addColorStop(0, rgba(col, 0.05)); lg.addColorStop(1, rgba(col, 0.75));
-  ctx.fillStyle = lg; ctx.fillRect(x0, y - 0.75, xp - x0, 1.5);
-  ctx.font = `10px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const marks = TL.w < 300 ? [1984, 2000, 2026] : [1984, 1990, 2000, 2010, 2020, 2026];
-  for (const yr of marks) {
-    const on = year >= yr - 0.01, x = X(yr);
-    ctx.fillStyle = rgba(col, on ? 0.75 : 0.25); ctx.beginPath(); ctx.arc(x, y, on ? 1.6 : 1.2, 0, 6.283); ctx.fill();
-    if (Math.abs(x - xp) > 22 || yr === 1984 && year < 1985) { ctx.fillStyle = rgba(col, on ? 0.5 : 0.22); ctx.fillText(String(yr), x, y + 15); }
-  }
-  const g = ctx.createRadialGradient(xp, y, 0, xp, y, 14);
-  g.addColorStop(0, rgba(col, 0.7)); g.addColorStop(1, rgba(col, 0));
-  ctx.fillStyle = g; ctx.fillRect(xp - 14, y - 14, 28, 28);
-  ctx.fillStyle = rgba(col, 1); ctx.beginPath(); ctx.arc(xp, y, 3, 0, 6.283); ctx.fill();
-  // the year rides above the marker
-  ctx.font = `bold 15px ${FONT}`; ctx.letterSpacing = '2px';
-  const lx = clamp(xp, x0 + 18, x1 - 18);
-  ctx.fillStyle = rgba(col, 0.92); ctx.fillText(String(Math.floor(year)), lx + 1, y - 17);
-  ctx.letterSpacing = '0px';
-  ctx.restore();
-}
-
-/* ------------------------------------------------------------------ *
- *  frame
- * ------------------------------------------------------------------ */
-const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
-const sweepY = s => -DY - 30 + s * (HC + 60);              // scene coordinates, covers the whole canvas
-const BIG = 1e5;
-let ERA = 0;
-
-function withClip(y0, y1, fn) {
-  ctx.save(); ctx.beginPath(); ctx.rect(-DX, y0, WC, y1 - y0); ctx.clip(); fn(); ctx.restore();
-}
-
-function sweepBar(y, col) {
-  const g = ctx.createLinearGradient(0, y - 70, 0, y + 6);
-  g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 0.28));
-  ctx.fillStyle = g; ctx.fillRect(-DX, y - 70, WC, 76);
-  ctx.fillStyle = rgba(col, 0.9); ctx.fillRect(-DX, y, WC, 2);
-  ctx.fillStyle = rgba(col, 0.25); ctx.fillRect(-DX, y + 2, WC, 10);
-}
-
-function frame(tt) {
-  const t = Math.max(0, tt);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const rot = turn + (13 + 31.4 * t) * Math.PI / 180;
-  const sA = ease((t - TA0) / (TA1 - TA0)), sB = ease((t - TB0) / (TB1 - TB0));
-  const e = t < TA0 ? 0 : t < TA1 ? sA : t < TB0 ? 1 : t < TB1 ? 1 + sB : 2;
-  const crtAmt = e <= 1 ? 0.18 + 0.82 * e : clamp(2 - e);   // CRT-ness: faint -> full -> gone
-
-  // ---- background (black -> green-black -> navy)
-  const ca = e < 1 ? mix3([0, 0, 0], [2, 12, 5], e) : mix3([2, 12, 5], [5, 7, 15], e - 1);
-  const cb = e < 1 ? ca : mix3([2, 12, 5], [7, 10, 20], e - 1);
-  const bg = ctx.createLinearGradient(0, 0, 0, HC);
-  bg.addColorStop(0, rgba(ca, 1)); bg.addColorStop(1, rgba(cb, 1));
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, WC, HC);
-
-  // the scene is laid out in a 1080x1320 frame, centred vertically in the canvas
-  ctx.save(); ctx.translate(DX, DY);
-
-  // ---- stars: absent in 1984, faint green motes in CRT, full sky in 2026
-  const sky = ramp(e, 1.0, 2.0), skyTint = mix3([60, 255, 110], [235, 240, 255], clamp(e - 1));
-  if (sky > 0.01) {
-    for (const s of stars) {
-      const tw = 0.45 + 0.55 * Math.sin(t * s.s + s.p);
-      ctx.fillStyle = rgba(skyTint, (0.25 + 0.7 * tw * (s.y > 930 ? 0.5 : 1)) * sky);
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
-    }
-  }
-
-  // ---- layers
-  const draw0 = () => { const l = layer0(t); ctx.imageSmoothingEnabled = false; ctx.drawImage(l, 0, 0, W, H); ctx.imageSmoothingEnabled = true; };
-  const draw1 = () => layer1(ctx, t, rot);
-  const draw2 = () => layer2(ctx, t, rot);
-
-  if (t < TA0) draw0();
-  else if (t < TA1) {
-    const y = sweepY(sA);
-    withClip(y, BIG, draw0); withClip(-BIG, y, draw1);
-    sweepBar(y, [110, 255, 150]);
-  } else if (t < TB0) draw1();
-  else if (t < TB1) {
-    const y = sweepY(sB);
-    withClip(y, BIG, draw1); withClip(-BIG, y, draw2);
-    sweepBar(y, [255, 232, 200]);
-  } else draw2();
-  ctx.restore();
-
-  // ---- CRT: phosphor bloom, scanlines, flicker, vignette
-  const bloom = crtAmt * 0.55;
-  if (bloom > 0.02) {
-    gctx.clearRect(0, 0, gl.width, gl.height);
-    gctx.drawImage(cv, 0, 0, gl.width, gl.height);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = bloom;
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(gl, 0, 0, WC, HC); ctx.restore();
-  }
-
-  // 2026: a gentle vignette and a warm glow behind the tree, so the wide sky has depth
-  const warm = ramp(e, 1.5, 2);
-  if (warm > 0) {
-    ctx.save(); ctx.globalAlpha = 0.55 * warm; ctx.fillStyle = vig; ctx.fillRect(0, 0, WC, HC);
-    const cx = (CX + DX), cy = (Y0 + HF * 0.55 + DY), gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, 760);
-    gr.addColorStop(0, 'rgba(255,190,110,0.07)'); gr.addColorStop(1, 'rgba(255,190,110,0)');
-    ctx.globalAlpha = warm; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(cx - 760, cy - 760, 1520, 1520);
-    ctx.restore();
-  }
-  drawTimeline(t, e);
-  ERA = e;
-
-  if (crtAmt > 0.02) {
-    ctx.save();
-    ctx.globalAlpha = crtAmt; ctx.fillStyle = scanPat; ctx.fillRect(0, 0, WC, HC);
-    ctx.globalAlpha = crtAmt * 0.9; ctx.fillStyle = vig; ctx.fillRect(0, 0, WC, HC);
-    // rolling brightness band + random flicker
-    const by = ((t * 140) % (HC + 400)) - 200;
-    const bgd = ctx.createLinearGradient(0, by - 120, 0, by + 120);
-    bgd.addColorStop(0, 'rgba(160,255,190,0)'); bgd.addColorStop(0.5, 'rgba(160,255,190,0.05)'); bgd.addColorStop(1, 'rgba(160,255,190,0)');
-    ctx.globalAlpha = crtAmt; ctx.fillStyle = bgd; ctx.fillRect(0, by - 120, WC, 240);
-    const fl = 0.035 * crtAmt * (0.5 + 0.5 * Math.sin(t * 47) * Math.sin(t * 13.7)) + (hash(Math.floor(t * 30)) > 0.93 ? 0.05 * crtAmt : 0);
-    ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${fl})`; ctx.fillRect(0, 0, WC, HC);
-    ctx.restore();
-  }
-
-  // ---- fade in from black (first 0.8 s only; the finished tree then rotates indefinitely)
-  const black = 1 - ramp(t, 0, 0.8);
-  if (black > 0) { ctx.fillStyle = `rgba(0,0,0,${black})`; ctx.fillRect(0, 0, WC, HC); }
 }
 
 /* ------------------------------------------------------------------ *
@@ -854,19 +605,17 @@ function play(ev, when) {
   }
 }
 
-// ---- arrangement: which instruments play, by musical time -----------
-// chip: 8-bit pulse/triangle · syn: retro synth + harmonies · box: music box, piano, bells, pad
-const WT = T => ({ c: 1 - ramp(T, 6.0, 11.3), s: ramp(T, 4.1, 5.9) * (1 - ramp(T, 10.6, 12.4)), b: ramp(T, 9.6, 11.5) });
-
-function buildPass(off, loop) {
-  const ev = [];
-  const lv = loop ? 0.7 : 1;                          // the ambient loop sits softer than the main performance
+// ---- arrangement: each screen has its own band ---------------------
+// chip: 8-bit pulse/triangle (Morse) · syn: retro synth + harmonies (Pixel) · box: music box, piano, bells, pad (ASCII)
+const MODE_W = [{ c: 1, s: 0, b: 0 }, { c: 0.25, s: 1, b: 0 }, { c: 0, s: 0, b: 1 }];
+function buildPass(off, m) {
+  const ev = [], W8 = MODE_W[m], lv = 0.85;
   const add = (t, v, m, d, g, w = 0, p = 0) => { g *= lv; if (g > 0.004) ev.push({ t: off + t, v, m, d, g, w, p }); };
   for (let b = 0; b < 12; b++) {
     const base = b * BAR;
     let u = 0;
     for (const [m, len] of MEL[b]) {                       // melody
-      const t = base + u * E, d = len * E, w = WT(loop ? 99 : t), chp = chordAt(b, u).p;
+      const t = base + u * E, d = len * E, w = W8, chp = chordAt(b, u).p;
       add(t, 'pulse', m, d, 0.17 * w.c, 0.02, 0.5);
       if (w.s > 0.01) {
         add(t, 'saw', m, d, 0.10 * w.s, 0.12, 2600);
@@ -882,7 +631,7 @@ function buildPass(off, loop) {
       u += len;
     }
     for (const hf of [0, 3]) {                             // bass, hats, pad — per half bar
-      const t = base + hf * E, w = WT(loop ? 99 : t), ch = chordAt(b, hf), bm = hf ? ch.f : ch.r;
+      const t = base + hf * E, w = W8, ch = chordAt(b, hf), bm = hf ? ch.f : ch.r;
       if (b >= 2) add(t, 'tri', bm, 2.6 * E, 0.20 * w.c, 0.02);
       add(t, 'saw', bm, 2.6 * E, 0.11 * w.s, 0.05, 700);
       add(t, 'hat', 0, 0, 0.035 * w.s);
@@ -891,34 +640,24 @@ function buildPass(off, loop) {
       for (const p of ch.p) add(t, 'pad', p, 3 * E + 0.25, 0.045 * w.b, 0.5);
     }
     for (let k = 0; k < 12; k++) {                         // arpeggio: quick pulse (synth era)
-      const t = base + k * 0.5 * E, w = WT(loop ? 99 : t);
+      const t = base + k * 0.5 * E, w = W8;
       if (b >= 4) add(t, 'pulse', chordAt(b, k * 0.5).p[k % 3] + 12, 0.5 * E, 0.04 * w.s, 0.05, 0.125);
     }
     for (let k = 0; k < 6; k++) {                          // arpeggio: soft music box (warm era)
-      const t = base + k * E + 0.07, w = WT(loop ? 99 : t);
+      const t = base + k * E + 0.07, w = W8;
       add(t, 'box', chordAt(b, k).p[k % 3] + 12, 0, 0.03 * w.b, 0.4);
     }
-  }
-  if (!loop) {                                             // events locked to the picture
-    add(0.08, 'beep', 0, 0.12, 0.09);                      // PC-speaker power-on beep
-    add(TA0, 'glide', 0, TA1 - TA0, 0.06);                 // 1984 -> CRT sweep
-    add(TA0, 'sweep', 0, TA1 - TA0, 0.05, 0.1, 0);
-    add(TB0, 'sweep', 0, TB1 - TB0, 0.08, 0.5, 1);         // CRT -> 2026 sweep
-    [84, 86, 88, 91, 93, 96, 98, 100, 103].forEach((m, i) => add(TB0 + i * (TB1 - TB0) / 9, 'bell', m, 0, 0.03, 0.6));
-    [84, 88, 91, 93, 96, 98, 100, 103].forEach((m, i) => add(STAR_T + i * 0.07, 'bell', m, 0, 0.05, 0.7));   // the star
-    ONSETS_C.forEach((t, i) => add(t + 0.03, 'bell', NOTES_C[i] + 24, 0, 0.022, 0.5));                       // lights twinkle with each note
-    [72, 76, 79, 84, 88].forEach(m => add(FINAL_T, 'bell', m, 0, 0.055, 0.7));                               // final chord
-    [84, 88, 91, 96, 100, 103].forEach((m, i) => add(FINAL_T + 0.25 + i * 0.09, 'bell', m, 0, 0.035, 0.8));
   }
   return ev;
 }
 
 // ---- scheduling ---------------------------------------------------
-const passes = [];
+const passes = {};
 function pass(p) {
-  return passes[p] || (passes[p] = buildPass(p === 0 ? 0 : LOOP_START + (p - 1) * LOOP_LEN, p > 0).sort((a, b) => a.t - b.t));
+  const key = mode + ':' + p;
+  return passes[key] || (passes[key] = buildPass(p * LOOP_LEN, mode).sort((a, b) => a.t - b.t));
 }
-function sndSeek(now) { Snd.cursor = { p: now < LOOP_START ? 0 : 1 + Math.floor((now - LOOP_START) / LOOP_LEN), i: 0 }; }
+function sndSeek(now) { Snd.cursor = { p: Math.max(0, Math.floor(now / LOOP_LEN)), i: 0 }; }
 function sndTick() {
   if (!Snd.ctx || !Snd.on || !Snd.bus || document.hidden || !running) return;
   const now = clockT(), c = Snd.ctx, horizon = now + 0.8, cur = Snd.cursor;
@@ -928,7 +667,7 @@ function sndTick() {
     const ev = list[cur.i];
     if (ev.t > horizon) break;
     cur.i++;
-    if (ev.t < now - 0.03) continue;                       // already in the past (joined mid-story)
+    if (ev.t < now - 0.03) continue;                       // already in the past (joined mid-phrase)
     play(ev, Math.max(c.currentTime, c.currentTime + (ev.t - now) - (c.outputLatency || 0)));
   }
 }
@@ -1122,15 +861,15 @@ const ORN = [
 ];
 const ORN_GLOW = ['#ffd84a', '#ff8a7a', '#cfe6ff', '#ffb37a', '#ff8a8a', '#ff9a9a', '#ffd36a', '#ffffff', '#ff9ac0', '#bfe3ff', '#ff8a8a', '#ffd36a', '#ffd36a', '#fff3c0'];
 const spriteCache = new Map();
-function ornSprite(k, v, px) {
+function ornSprite(k, v, px, flat) {
   px = Math.max(16, Math.round(px / 8) * 8);
-  const key = k + ':' + v + ':' + px;
+  const key = k + ':' + v + ':' + px + (flat ? 'f' : '');
   let s = spriteCache.get(key);
   if (s) return s;
   s = document.createElement('canvas'); s.width = s.height = px;
   const c = s.getContext('2d');
   c.translate(px / 2, px / 2); c.scale(px / 2.3, px / 2.3);   // a small margin around the -1..1 box
-  c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = px * 0.04; c.shadowOffsetY = px * 0.015;
+  if (!flat) { c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = px * 0.04; c.shadowOffsetY = px * 0.015; }
   ORN[k].draw(c, v % ORN[k].vars);
   if (spriteCache.size > 300) spriteCache.clear();
   spriteCache.set(key, s);
@@ -1143,10 +882,465 @@ function rollOrn(prev) {
   return { k, v: Math.floor(Math.random() * ORN[k].vars) };
 }
 
-// Play: tap the tree to hang lights (8 per round, each a note of the melody), drag to spin, share the result.
-// Lights are stored in scene coordinates so a shared link looks the same on any screen.
+/* ------------------------------------------------------------------ *
+ *  SCREEN 0 — MORSE: the tree is a telegraph message on a phosphor
+ *  tube. Every mark is a dot or a dash of "MERRY CHRISTMAS AND A HAPPY
+ *  NEW YEAR", streaming through the branches.
+ * ------------------------------------------------------------------ */
+const MORSE = {A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',
+  N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'};
+const MSG = 'MERRY CHRISTMAS AND A HAPPY NEW YEAR ';
+const toMorse = s => [...s].map(ch => ch === ' ' ? '  ' : MORSE[ch] + ' ').join('');
+const TX = toMorse(MSG);
+const TX_AT = [];                                          // which letter of MSG each symbol of TX belongs to
+{ let i = 0; for (const ch of MSG) { const n = ch === ' ' ? 2 : MORSE[ch].length + 1; for (let k = 0; k < n; k++) TX_AT.push(i); i++; } }
+const PHOS = [236, 226, 200];
+const MC = { cw: 14, ch: 22 };
+let morseShift = 0;
+function mark(c, sym, x, y, a, big) {                      // a telegraph mark: dot or dash, as a little lit bar
+  c.fillStyle = rgba(PHOS, a);
+  const h = big ? 5 : 4;
+  if (sym === '.') c.fillRect(x - h / 2, y - h / 2, h, h);
+  else if (sym === '-') c.fillRect(x - 5.5, y - h / 2, 11, h);
+  else if (sym === '|') c.fillRect(x - h / 2, y - 7, h, 14);
+}
+function screenMorse(t, lt, rot) {
+  const c = ctx;
+  c.fillStyle = '#070706'; c.fillRect(-DX, -DY, WC, HC);
+  morseShift = Math.floor(t * 7);
+  const reveal = Y0 - 60 + (Y1 + 330 - Y0) * ramp(lt, 0.05, 1.3);   // rows are keyed in from the top
+  const tiers = 5, step0 = 0.64, RR = R * 0.9, spin = rot * 0.5;
+  for (let row = Math.floor(Y0 / MC.ch); row * MC.ch < Y1; row++) {
+    const cy = row * MC.ch + MC.ch / 2;
+    if (cy > reveal) break;
+    const hh = (Y1 - cy) / HF;
+    if (hh < 0 || hh > 1) continue;
+    const f = (hh * tiers) % 1, r = RR * (1 - hh) * (step0 + (1 - step0) * (1 - f));
+    for (let col = Math.floor((CX - r) / MC.cw); col <= Math.ceil((CX + r) / MC.cw); col++) {
+      const cx = col * MC.cw + MC.cw / 2, dx = cx - CX;
+      if (Math.abs(dx) > r) continue;
+      const s = dx / r, z = Math.sqrt(1 - s * s), edge = r - Math.abs(dx) < MC.cw;
+      const k = ((col * 3 + row * 13 + morseShift) % TX.length + TX.length) % TX.length;
+      let sym = TX[k];
+      if (edge) sym = '-';
+      else if (sym === ' ') continue;
+      const shade = 0.5 + 0.5 * Math.cos(Math.asin(s) * 2 + spin * 2 + hh * 3);
+      let a = clamp(0.22 + 0.45 * z * (0.45 + 0.55 * shade) + (edge ? 0.25 : 0) + (f < 0.1 ? 0.2 : 0));
+      const lamp = hash(col, row) < 0.045 && Math.sin(t * 3 + col * 1.3 + row) > 0.2;   // signal lamps
+      if (lamp) { a = 1; c.fillStyle = rgba(PHOS, 0.16); c.beginPath(); c.arc(cx, cy, 12, 0, 6.283); c.fill(); }
+      mark(c, sym, cx, cy, a, lamp);
+    }
+  }
+  if (reveal > Y1) {
+    for (let row = 0; row * 22 < 120; row++) for (const dx of [-14, 0, 14])            // trunk: vertical marks
+      mark(c, '|', CX + dx, Y1 + 12 + row * 22, 0.55 + 0.25 * hash(dx, row + Math.floor(t * 2)));
+    for (let x = 70; x < W - 70; x += 18) mark(c, hash(x) < 0.3 ? '.' : '-', x, Y1 + 150, 0.35);
+  }
+  // the star blinks its own letter, S (...)
+  if (reveal > Y0) {
+    const ph = (t * 2.2) % 3, on = ph < 2 && (ph % 0.66) < 0.4;
+    const g = c.createRadialGradient(CX, Y0 - 20, 0, CX, Y0 - 20, 55);
+    g.addColorStop(0, rgba(PHOS, on ? 0.35 : 0.1)); g.addColorStop(1, rgba(PHOS, 0));
+    c.fillStyle = g; c.fillRect(CX - 55, Y0 - 75, 110, 110);
+    for (const [ax, ay] of [[0,0],[0,-1],[0,1],[-1,0],[1,0]]) mark(c, ax ? '-' : (ay ? '|' : '.'), CX + ax * 15, Y0 - 20 + ay * 18, on ? 1 : 0.45, true);
+  }
+  // caption: the message being sent right now, letter by letter
+  if (reveal > Y1 + 200) {
+    const li = TX_AT[((morseShift % TX.length) + TX.length) % TX.length];
+    const word = 'MERRY CHRISTMAS';
+    const code = toMorse(word).trim();
+    let x = CX - code.length * 7;
+    for (const sym of code) { mark(c, sym, x, 1196, 0.8); x += 14; }
+    c.font = `bold ${16}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.letterSpacing = '6px'; c.fillStyle = rgba(PHOS, 0.55); c.fillText(word, CX, 1232); c.letterSpacing = '0px';
+    S0.letter = MSG[li];
+  }
+  drawOrnaments(0, t);
+}
+const S0 = { letter: 'M' };
+
+/* ------------------------------------------------------------------ *
+ *  SCREEN 1 — PIXEL: an early full-colour desktop, 16 colours, every
+ *  pixel set by hand. The whole screen is computed into a low-res
+ *  buffer (4 scene units per pixel) and scaled up without smoothing.
+ * ------------------------------------------------------------------ */
+const PXU = 4;
+const C16 = { white: 0xffffff, yellow: 0xfcf305, orange: 0xff6403, red: 0xdd0907, magenta: 0xf20884, purple: 0x4700a5,
+  blue: 0x0000d3, cyan: 0x02abea, green: 0x1fb714, dkgreen: 0x006412, brown: 0x562c05, tan: 0x90713a,
+  ltgrey: 0xc0c0c0, grey: 0x808080, dkgrey: 0x404040, black: 0x000000 };
+const PAL16 = Object.values(C16);
+const u32 = rgb => (0xff000000 | ((rgb & 0xff) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 0xff)) >>> 0;
+const PC = Object.fromEntries(Object.entries(C16).map(([k, v]) => [k, u32(v)]));
+PC.sky0 = u32(0x0b0e3a); PC.sky1 = u32(0x2a1660); PC.desk0 = u32(0x6f7fa8); PC.desk1 = u32(0x8494bd); PC.leaf = u32(0x5fd34a); PC.snow = u32(0xdde8ff);
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+const dith = (x, y, k) => k > BAYER[(y & 3) * 4 + (x & 3)];
+// 5x7 bitmap font, also drawn in code
+const FONT5 = (() => {
+  const src = {A:'01110100011000111111100011000110001',B:'11110100011000111110100011000111110',C:'01110100011000010000100001000101110',
+  D:'11110100011000110001100011000111110',E:'11111100001000011110100001000011111',F:'11111100001000011110100001000010000',
+  G:'01110100011000010111100011000101111',H:'10001100011000111111100011000110001',I:'01110001000010000100001000010001110',
+  J:'00111000100001000010000101001001100',K:'10001100101010011000101001001010001',L:'10000100001000010000100001000011111',
+  M:'10001110111010110101100011000110001',N:'10001100011100110101100111000110001',O:'01110100011000110001100011000101110',
+  P:'11110100011000111110100001000010000',Q:'01110100011000110001101011001001101',R:'11110100011000111110101001001010001',
+  S:'01111100001000001110000010000111110',T:'11111001000010000100001000010000100',U:'10001100011000110001100011000101110',
+  V:'10001100011000110001100010101000100',W:'10001100011000110101101011010101010',X:'10001100010101000100010101000110001',
+  Y:'10001100011000101010001000010000100',Z:'11111000010001000100010001000011111',0:'01110100011001110101110011000101110',
+  1:'00100011000010000100001000010001110',2:'01110100010000100010001000100011111',3:'11111000100010000010000011000101110',
+  4:'00010001100101010010111110001000010',5:'11111100001111000001000011000101110',6:'00110010001000011110100011000101110',
+  7:'11111000010001000100010000100001000',8:'01110100011000101110100011000101110',9:'01110100011000101111000010001001100',
+  '.':'00000000000000000000000000110001100',':':'00000011000110000000011000110000000','-':'00000000000000011111000000000000000',
+  '!':'00100001000010000100001000000000100',' ':'00000000000000000000000000000000000'};
+  return src;
+})();
+let pb = document.createElement('canvas'), pc = pb.getContext('2d'), pimg = null, pbuf = null, pbase = null, pW = 0, pH = 0, pKey = '', MB = 11;
+const pset = (x, y, col) => { if (x >= 0 && y >= 0 && x < pW && y < pH) pbuf[(y | 0) * pW + (x | 0)] = col; };
+const prect = (b, x0, y0, w, h, col) => {
+  for (let y = Math.max(0, y0 | 0); y < Math.min(pH, (y0 + h) | 0); y++) for (let x = Math.max(0, x0 | 0); x < Math.min(pW, (x0 + w) | 0); x++) b[y * pW + x] = col;
+};
+function ptext(b, str, x, y, col, s = 1) {
+  for (const ch of str) {
+    const g = FONT5[ch] || FONT5[' '];
+    for (let i = 0; i < 35; i++) if (g[i] === '1') prect(b, x + (i % 5) * s, y + Math.floor(i / 5) * s, s, s, col);
+    x += 6 * s;
+  }
+  return x;
+}
+const ptextW = (str, s = 1) => str.length * 6 * s - s;
+const PX = x => Math.round((x + DX) / PXU), PY = y => Math.round((y + DY) / PXU);
+let WIN = { x0: 0, y0: 0, x1: 0, y1: 0 };
+function pixelBase() {
+  pW = Math.ceil(WC / PXU); pH = Math.ceil(HC / PXU);
+  pb.width = pW; pb.height = pH; pimg = pc.createImageData(pW, pH);
+  pbuf = new Uint32Array(pimg.data.buffer); pbase = new Uint32Array(pW * pH);
+  const b = pbase;
+  // desktop: a two-tone dither, like the patterned desktops of the day
+  for (let y = 0; y < pH; y++) for (let x = 0; x < pW; x++) b[y * pW + x] = (x + y) & 1 ? PC.desk0 : PC.desk1;
+  // menu bar (its right end holds the sound controls)
+  const sat = (safeTop() / SC / PXU) | 0;
+  const fs = Math.max(1, Math.floor((26 / SC / PXU - 3) / 7));
+  MB = sat + 7 * fs + 4;
+  prect(b, 0, 0, pW, MB, PC.white); prect(b, 0, MB, pW, 1, PC.black);
+  const ty = sat + 2;
+  // a little tree in place of the system menu
+  for (let i = 0; i < 7 * fs; i++) { const w = Math.max(1, Math.round((i / (7 * fs)) * 3.5 * fs)); prect(b, 6 * fs + 4 - w, ty + i, w * 2 + 1, 1, i === 0 ? PC.yellow : PC.green); }
+  prect(b, 6 * fs + 4 - fs / 2, ty + 7 * fs - 1, fs + 1, fs, PC.brown);
+  let x = 14 * fs + 6;
+  const ctlPx = 150 / SC / PXU;                                         // keep clear of the sound controls at the right
+  for (const m of ['FILE', 'EDIT', 'VIEW', 'SPECIAL']) { if (x + ptextW(m, fs) > pW - ctlPx) break; x = ptext(b, m, x, ty, PC.black, fs) + 9 * fs; }
+  // window: around the scene, inside the screen
+  const x0 = Math.max(3, PX(-40)), x1 = Math.min(pW - 5, PX(W + 40));
+  const tb = Math.max(9, 7 * fs + 4);                                   // title bar height
+  const y0 = Math.max(MB + tb + 6, PY(40)), y1 = Math.min(pH - 6, PY(H + 10));
+  WIN = { x0, y0, x1, y1, tb, fs };
+  prect(b, x0 + 2, y0 - tb + 2, x1 - x0 + 1, y1 - y0 + tb + 1, PC.black);   // drop shadow
+  prect(b, x0 - 1, y0 - tb - 1, x1 - x0 + 2, y1 - y0 + tb + 2, PC.black);   // frame
+  prect(b, x0, y0 - tb, x1 - x0, tb - 1, PC.white);
+  for (let yy = y0 - tb + 2; yy < y0 - 2; yy += 2) prect(b, x0 + 2, yy, x1 - x0 - 4, 1, PC.black);   // pinstripes
+  const title = 'CHRISTMAS TREE', tw = ptextW(title, fs), tx = Math.round((x0 + x1 - tw) / 2);
+  prect(b, tx - 4 * fs, y0 - tb + 1, tw + 8 * fs, tb - 3, PC.white);
+  ptext(b, title, tx, y0 - tb + Math.round((tb - 1 - 7 * fs) / 2), PC.black, fs);
+  const cb = Math.max(5, tb - 6);                                        // close box
+  prect(b, x0 + 6, y0 - tb + 2, cb + 4, tb - 5, PC.white);
+  prect(b, x0 + 8, y0 - tb + 3, cb, cb, PC.black); prect(b, x0 + 9, y0 - tb + 4, cb - 2, cb - 2, PC.white);
+  // night sky with an ordered-dither gradient, pixel stars and snowy hills
+  for (let y = y0; y < y1; y++) {
+    const k = clamp((y - y0) / (y1 - y0) * 1.4);
+    for (let x = x0; x < x1; x++) b[y * pW + x] = dith(x, y, k) ? PC.sky1 : PC.sky0;
+  }
+  for (let i = 0; i < (x1 - x0) * (y1 - y0) / 260; i++) {
+    const x = x0 + Math.floor(hash(i, 21) * (x1 - x0)), y = y0 + Math.floor(Math.pow(hash(i, 22), 1.4) * (y1 - y0) * 0.7);
+    b[y * pW + x] = hash(i, 23) < 0.2 ? PC.yellow : PC.white;
+  }
+  const gy = PY(1010);
+  for (let x = x0; x < x1; x++) {
+    const hgt = gy + Math.round(Math.sin(x * 0.045) * 4 + Math.sin(x * 0.013 + 1) * 6);
+    for (let y = Math.max(y0, hgt); y < y1; y++) b[y * pW + x] = (y - hgt) < 2 ? PC.white : dith(x, y, 0.25 + 0.4 * clamp((y - hgt) / 40)) ? PC.snow : PC.white;
+  }
+  // a few desktop icons on wide screens
+  const icons = [['GIFTS', PC.red], ['NOTES', PC.yellow], ['TRASH', PC.grey]];
+  if (pW - x1 > 34) icons.forEach(([name, col], i) => {
+    const ix = pW - 26, iy = MB + 14 + i * 34;
+    prect(b, ix - 8, iy, 16, 13, PC.black); prect(b, ix - 7, iy + 1, 14, 11, col);
+    if (i === 0) { prect(b, ix - 1, iy + 1, 2, 11, PC.yellow); prect(b, ix - 7, iy + 5, 14, 2, PC.yellow); }
+    const w = ptextW(name); prect(b, ix - w / 2 - 1, iy + 16, w + 2, 9, PC.white); ptext(b, name, Math.round(ix - w / 2), iy + 17, PC.black);
+  });
+  pKey = WC + 'x' + HC + ':' + SC;
+}
+const PSTAR = ['...Y...', '..YYY..', 'YYYWYYY', '.YYYYY.', '..YYY..', '.YY.YY.', 'Y.....Y'];
+function screenPixel(t, lt, rot) {
+  if (pKey !== WC + 'x' + HC + ':' + SC) pixelBase();
+  pbuf.set(pbase);
+  const { x0, y0, x1, y1 } = WIN;
+  // the window opens with the classic zoom rectangles
+  const open = ramp(lt, 0, 0.45);
+  if (open < 1 && lt < 0.5) {
+    pbuf.set(pbase.map((v, i) => { const y = (i / pW) | 0, x = i % pW; return (x >= x0 - 3 && x <= x1 + 3 && y >= y0 - WIN.tb - 2 && y <= y1 + 3) ? ((x + y) & 1 ? PC.desk0 : PC.desk1) : v; }));
+    for (let k = 0; k < 4; k++) {
+      const e = clamp(open - k * 0.08);
+      if (e <= 0) continue;
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) / 2 * e, hh = (y1 - y0 + WIN.tb) / 2 * e;
+      for (let x = cx - hw; x <= cx + hw; x += 2) { pset(x, cy - hh, PC.black); pset(x, cy + hh, PC.black); }
+      for (let y = cy - hh; y <= cy + hh; y += 2) { pset(cx - hw, y, PC.black); pset(cx + hw, y, PC.black); }
+    }
+  } else {
+    const clipX0 = x0, clipX1 = x1, clipY0 = y0, clipY1 = y1;
+    const inWin = (x, y) => x >= clipX0 && x < clipX1 && y >= clipY0 && y < clipY1;
+    // twinkling stars
+    for (let i = 0; i < 40; i++) {
+      const x = x0 + Math.floor(hash(i, 31) * (x1 - x0)), y = y0 + Math.floor(hash(i, 32) * (y1 - y0) * 0.6);
+      if (Math.sin(t * 2 + i) > 0.6) { pset(x, y, PC.white); pset(x - 1, y, PC.cyan); pset(x + 1, y, PC.cyan); pset(x, y - 1, PC.cyan); pset(x, y + 1, PC.cyan); }
+    }
+    // the tree: seven tiers, shaded by its own rotation, with a garland that winds round as it turns
+    const ty0 = PY(Y0), ty1 = PY(Y1), tiers = 7, step0 = 0.7;
+    for (let py = ty0; py < ty1; py++) {
+      const y = py * PXU - DY, hh = (Y1 - y) / HF, f = (hh * tiers) % 1;
+      const r = R * 0.96 * (1 - hh) * (step0 + (1 - step0) * (1 - f));
+      for (let px = PX(CX - r); px <= PX(CX + r); px++) {
+        const dx = px * PXU - DX - CX;
+        if (Math.abs(dx) > r || !inWin(px, py)) continue;
+        const s = dx / r, z = Math.sqrt(1 - s * s), phi = Math.asin(s) + rot;
+        let col;
+        if (r - Math.abs(dx) < PXU * 1.2 || f < 0.035) col = PC.dkgreen;
+        else {
+          const gar = fract(hh * 5.5 + phi / 3.1416 * 0.9);
+          if (gar < 0.06 && z > 0.2) col = ((Math.floor(phi * 4) & 1) ? PC.red : PC.yellow);
+          else {
+            const b = clamp(0.2 + 0.55 * z - 0.18 * s + 0.25 * (1 - f) + 0.12 * Math.sin(phi * 9 + hh * 30));
+            col = b > 0.72 ? (dith(px, py, (b - 0.72) / 0.28) ? PC.leaf : PC.green) : b > 0.4 ? (dith(px, py, (b - 0.4) / 0.32) ? PC.green : PC.dkgreen) : (dith(px, py, b / 0.4) ? PC.dkgreen : PC.black);
+          }
+        }
+        pbuf[py * pW + px] = col;
+      }
+    }
+    // bulbs
+    for (let i = 0; i < 70; i++) {
+      const k = i % 7, j = Math.floor(i / 7), hh = (k + 0.15) / 7, ang = j * 0.63 + k * 0.9 + rot;
+      if (Math.cos(ang) < 0.1) continue;
+      const x = PX(CX + R * 0.9 * (1 - hh) * Math.sin(ang)), y = PY(Y1 - hh * HF);
+      const on = Math.sin(t * 3 + i * 1.7) > -0.3, col = on ? [PC.red, PC.yellow, PC.cyan, PC.magenta, PC.orange][i % 5] : PC.dkgrey;
+      if (inWin(x, y)) { pset(x, y, col); pset(x + 1, y, col); pset(x, y + 1, col); pset(x + 1, y + 1, col); }
+    }
+    // star
+    const sx = PX(CX) - 3, sy = PY(Y0) - 7, tw = Math.sin(t * 4) > 0;
+    PSTAR.forEach((row, yy) => [...row].forEach((ch, xx) => { if (ch !== '.') pset(sx + xx, sy + yy, ch === 'W' ? (tw ? PC.white : PC.yellow) : PC.yellow); }));
+    if (tw) { pset(sx + 3, sy - 2, PC.white); pset(sx - 2, sy + 3, PC.white); pset(sx + 8, sy + 3, PC.white); }
+    // trunk, gifts, greeting
+    prect(pbuf, PX(CX - 26), PY(Y1), Math.round(52 / PXU), Math.round(110 / PXU), PC.brown);
+    prect(pbuf, PX(CX - 26), PY(Y1), 2, Math.round(110 / PXU), PC.tan);
+    for (const g of GIFTS) {
+      const gx = PX(g.x), gy = PY(g.y), gw = Math.round(g.w / PXU), gh = Math.round(g.h / PXU);
+      const col = g.c[2] > 150 ? PC.blue : PC.red;
+      prect(pbuf, gx - 1, gy - 1, gw + 2, gh + 2, PC.black); prect(pbuf, gx, gy, gw, gh, col);
+      prect(pbuf, gx + (gw >> 1) - 1, gy, 3, gh, PC.yellow); prect(pbuf, gx, gy + (gh >> 1) - 1, gw, 3, PC.yellow);
+      prect(pbuf, gx + (gw >> 1) - 4, gy - 3, 3, 3, PC.yellow); prect(pbuf, gx + (gw >> 1) + 2, gy - 3, 3, 3, PC.yellow);
+    }
+    const msg = 'MERRY CHRISTMAS', fs = 2, mw = ptextW(msg, fs);
+    let mx = Math.round(PX(CX) - mw / 2);
+    [...msg].forEach((ch, i) => { mx = ptext(pbuf, ch, mx, PY(1196), i % 2 ? PC.dkgreen : PC.red, fs); });
+    pixelOrnaments(t);
+  }
+  pc.putImageData(pimg, 0, 0);
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(pb, -DX, -DY, pW * PXU, pH * PXU);
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ *
+ *  Ornaments in each screen's own medium. The vector library above is
+ *  the master; each screen re-draws it in code:
+ *   MORSE  — a 1-bit grid written in 1s, outlined by 0s
+ *   PIXEL  — a 16-colour pixel sprite with a black outline
+ *   ASCII  — a mosaic of coloured characters
+ * ------------------------------------------------------------------ */
+const sampleCv = document.createElement('canvas'), sampleC = sampleCv.getContext('2d', { willReadFrequently: true });
+function sample(k, v, gw, gh) {                           // average the master sprite into a gw x gh grid of rgba cells
+  const ss = 4, sp = ornSprite(k, v, 128, true);
+  sampleCv.width = gw * ss; sampleCv.height = gh * ss;
+  sampleC.clearRect(0, 0, gw * ss, gh * ss); sampleC.drawImage(sp, 0, 0, gw * ss, gh * ss);
+  const d = sampleC.getImageData(0, 0, gw * ss, gh * ss).data, out = [];
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    let r = 0, g = 0, b = 0, a = 0;
+    for (let y = 0; y < ss; y++) for (let x = 0; x < ss; x++) {
+      const i = ((gy * ss + y) * gw * ss + gx * ss + x) * 4, al = d[i + 3] / 255;
+      r += d[i] * al; g += d[i + 1] * al; b += d[i + 2] * al; a += al;
+    }
+    out.push(a > 0 ? [r / a, g / a, b / a, a / (ss * ss)] : [0, 0, 0, 0]);
+  }
+  return out;
+}
+const ornCache = new Map();
+const cached = (key, fn) => ornCache.has(key) ? ornCache.get(key) : (ornCache.set(key, fn()), ornCache.get(key));
+const BITS_N = 12;
+function ornBits(k, v) {                                   // ink cells: 1 where the ornament is light, 0 where it is dark
+  return cached('b' + k + v, () => {
+    const s = sample(k, v, BITS_N, BITS_N), lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    const ink = s.filter(c => c[3] > 0.45), mid = ink.reduce((a, c) => a + lum(c), 0) / Math.max(1, ink.length);
+    return s.map(c => c[3] > 0.45 ? (lum(c) >= mid * 0.92 ? 1 : 0) : null);
+  });
+}
+const PIX_N = 18;
+const near16 = (r, g, b) => { let best = 0, bd = 1e9; for (const c of PAL16) { const d = (r - (c >> 16)) ** 2 * 0.3 + (g - ((c >> 8) & 255)) ** 2 * 0.59 + (b - (c & 255)) ** 2 * 0.11; if (d < bd) { bd = d; best = c; } } return best; };
+function ornPixels(k, v) {                                 // u32 colour per pixel, 0 = transparent
+  return cached('p' + k + v, () => {
+    const s = sample(k, v, PIX_N, PIX_N), ink = s.map(c => c[3] > 0.4);
+    return s.map((c, i) => {
+      if (ink[i]) { const m = (c[0] + c[1] + c[2]) / 3, k2 = 1.5; return u32(near16(...c.slice(0, 3).map(x => clamp(m + (x - m) * k2, 0, 255)))); }
+      const x = i % PIX_N, y = (i / PIX_N) | 0;
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < PIX_N && yy < PIX_N && ink[yy * PIX_N + xx]) return PC.black; }
+      return 0;
+    });
+  });
+}
+const MOS_W = 15, MOS_H = 10, MOS_RAMP = '.:-=+*#%@';
+function ornMosaic(k, v) {
+  return cached('m' + k + v, () => sample(k, v, MOS_W, MOS_H).map(([r, g, b, a]) => {
+    if (a < 0.3) return null;
+    const L = (0.3 * r + 0.59 * g + 0.11 * b) / 255, hi = Math.max(r, g, b) || 1, boost = Math.min(1.35, 255 / hi);
+    return [MOS_RAMP[Math.min(8, Math.floor((0.35 + 0.65 * L) * a * 9))], `rgb(${r * boost | 0},${g * boost | 0},${b * boost | 0})`];
+  }));
+}
+let ORN_PX = 72;                   // ornament size in scene units (a little larger on phones)
+const popOf = (p, t) => reduce.matches ? 0 : Math.max(0, 1 - Math.max(0, t - p.t) * 2.2);
+function drawOrnaments(m, t) {
+  ORN_PX = 72 * clamp(UI * 0.7, 1, 1.35);
+  const c = ctx;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const p of lights) {
+    const pop = popOf(p, t), sc = 1 + 0.4 * pop * pop, sway = reduce.matches ? 0 : Math.sin(t * 1.8 + p.x * 0.07) * 0.08;
+    c.save(); c.translate(p.x, p.y); c.rotate(sway); c.scale(sc, sc);
+    if (m === 0) {
+      const bk = ORN_PX * 0.85; c.fillStyle = 'rgba(7,7,6,.8)'; c.beginPath(); c.ellipse(0, 0, bk, bk * 1.05, 0, 0, 6.283); c.fill();
+      const bits = ornBits(p.k, p.v), cw = ORN_PX * 1.35 / BITS_N, chh = cw * 1.2;
+      c.font = `bold ${Math.round(cw * 1.15)}px ${FONT}`;
+      bits.forEach((b, i) => { if (b === null) return;
+        const x = (i % BITS_N - BITS_N / 2 + 0.5) * cw, y = (((i / BITS_N) | 0) - BITS_N / 2 + 0.5) * chh;
+        c.fillStyle = rgba(PHOS, b ? 1 : 0.55); c.fillText(b ? '1' : '0', x, y); });
+    } else {
+      const OS = ORN_PX * 1.3, mos = ornMosaic(p.k, p.v), cw = OS / MOS_W, chh = OS / MOS_H;
+      const hr = OS * 0.85, hg = c.createRadialGradient(0, 0, 0, 0, 0, hr), col = ORN_GLOW[p.k];
+      hg.addColorStop(0, col + '38'); hg.addColorStop(1, col + '00'); c.fillStyle = hg; c.fillRect(-hr, -hr, hr * 2, hr * 2);
+      const bk = c.createRadialGradient(0, 0, 0, 0, 0, OS * 0.62); bk.addColorStop(0, 'rgba(4,6,14,.85)'); bk.addColorStop(0.75, 'rgba(4,6,14,.6)'); bk.addColorStop(1, 'rgba(4,6,14,0)');
+      c.fillStyle = bk; c.fillRect(-OS, -OS, OS * 2, OS * 2);
+      c.font = `bold ${Math.round(chh * 1.05)}px ${FONT}`;
+      mos.forEach((g, i) => { if (!g) return;
+        c.fillStyle = g[1]; c.fillText(g[0], (i % MOS_W - MOS_W / 2 + 0.5) * cw, (((i / MOS_W) | 0) - MOS_H / 2 + 0.5) * chh); });
+    }
+    c.restore();
+  }
+  const f = (t - burst) / 2.4;                            // eight ornaments: a burst in the screen's own marks
+  if (f >= 0 && f < 1 && !reduce.matches) {
+    c.save(); c.globalAlpha = 1 - f * f; c.font = '30px ' + FONT;
+    for (let i = 0; i < 64; i++) {
+      const x = CX + Math.sin(i * 17) * f * (650 + DX * 0.6), y = Y0 - f * (240 + i % 7 * 70) + 1300 * f * f;
+      if (m === 0) mark(c, i % 2 ? '.' : '-', x, y, 1, true);
+      else { c.fillStyle = palette[i % 5]; c.fillText(i % 2 ? '*' : '+', x, y); }
+    }
+    c.restore();
+  }
+}
+function pixelOrnaments(t) {
+  for (const p of lights) {
+    const pix = ornPixels(p.k, p.v), pop = popOf(p, t), s = pop > 0.5 ? 2 : 1;     // pops in at double size for a moment
+    const ox = PX(p.x) - ((PIX_N * s) >> 1), oy = PY(p.y) - ((PIX_N * s) >> 1) + (Math.sin(t * 2 + p.x) > 0.6 ? 1 : 0);
+    pix.forEach((col, i) => { if (!col) return; const x = ox + (i % PIX_N) * s, y = oy + ((i / PIX_N) | 0) * s;
+      for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) pset(x + a, y + b, col); });
+  }
+  const f = (t - burst) / 2.4;
+  if (f >= 0 && f < 1 && !reduce.matches) for (let i = 0; i < 64; i++) {
+    const x = PX(CX + Math.sin(i * 17) * f * (650 + DX * 0.6)), y = PY(Y0 - f * (240 + i % 7 * 70) + 1300 * f * f);
+    const col = [PC.red, PC.yellow, PC.cyan, PC.magenta, PC.green][i % 5]; pset(x, y, col); pset(x + 1, y, col); pset(x, y + 1, col); pset(x + 1, y + 1, col);
+  }
+}
+// the small preview of the next ornament on the Decorate button, in the current screen's medium
+function drawNextIcon(c, k, v, m) {
+  c.clearRect(0, 0, 48, 48);
+  if (m === 2) { c.drawImage(ornSprite(k, v, 48), 0, 0, 48, 48); return; }
+  if (m === 1) { const pix = ornPixels(k, v), s = 2.5, o = (48 - PIX_N * s) / 2;
+    pix.forEach((col, i) => { if (!col) return; c.fillStyle = '#' + (((col & 255) << 16) | (col & 0xff00) | ((col >> 16) & 255)).toString(16).padStart(6, '0');
+      c.fillRect(o + (i % PIX_N) * s, o + ((i / PIX_N) | 0) * s, s, s); }); return; }
+  const bits = ornBits(k, v), s = 3.8, o = (48 - BITS_N * s) / 2;
+  bits.forEach((b, i) => { if (b === null) return; c.fillStyle = b ? '#1a1712' : 'rgba(26,23,18,.45)'; c.fillRect(o + (i % BITS_N) * s + 0.6, o + ((i / BITS_N) | 0) * s + 0.6, s - 1.2, s - 1.2); });
+}
+
+/* ------------------------------------------------------------------ *
+ *  frame: draw the current screen; while switching, a render sweep
+ *  carries the new screen down over the old one
+ * ------------------------------------------------------------------ */
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const SWITCH = 0.85;
+const SCREENS = [
+  { id: 'morse', name: 'Morse', sweep: [236, 226, 200], crt: 1 },
+  { id: 'pixel', name: 'Pixel', sweep: [255, 255, 255], crt: 0.28 },
+  { id: 'ascii', name: 'ASCII', sweep: [255, 232, 200], crt: 0 },
+];
+let mode = 2, prevMode = 2, modeT = -99;
+function sweepBar(y, col) {
+  const g = ctx.createLinearGradient(0, y - 70, 0, y + 6);
+  g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 0.28));
+  ctx.fillStyle = g; ctx.fillRect(0, y - 70, WC, 76);
+  ctx.fillStyle = rgba(col, 0.9); ctx.fillRect(0, y, WC, 2);
+  ctx.fillStyle = rgba(col, 0.25); ctx.fillRect(0, y + 2, WC, 10);
+}
+function screenAscii(t, lt, rot) {
+  const c = ctx;
+  const bg = c.createLinearGradient(0, -DY, 0, HC - DY);
+  bg.addColorStop(0, 'rgb(5,7,15)'); bg.addColorStop(1, 'rgb(7,10,20)');
+  c.fillStyle = bg; c.fillRect(-DX, -DY, WC, HC);
+  for (const s of stars) {
+    const tw = 0.45 + 0.55 * Math.sin(t * s.s + s.p);
+    c.fillStyle = rgba([235, 240, 255], 0.25 + 0.7 * tw * (s.y > 930 ? 0.5 : 1));
+    c.beginPath(); c.arc(s.x, s.y, s.r, 0, 6.283); c.fill();
+  }
+  layer2(c, TB1 - 0.25 + lt, rot);                         // on arrival the lights catch with the melody, then the star
+  c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  c.globalAlpha = 0.55; c.fillStyle = vig; c.fillRect(0, 0, WC, HC);
+  const cx = CX + DX, cy = Y0 + HF * 0.55 + DY, gr = c.createRadialGradient(cx, cy, 0, cx, cy, 760);
+  gr.addColorStop(0, 'rgba(255,190,110,0.07)'); gr.addColorStop(1, 'rgba(255,190,110,0)');
+  c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; c.fillStyle = gr; c.fillRect(cx - 760, cy - 760, 1520, 1520);
+  c.restore();
+  drawOrnaments(2, t);
+}
+function crtPass(amt, t, tint) {                            // phosphor bloom, scanlines, rolling band, flicker, vignette
+  if (amt <= 0.01) return;
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  gctx.clearRect(0, 0, gl.width, gl.height); gctx.drawImage(cv, 0, 0, gl.width, gl.height);
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = amt * 0.5; ctx.drawImage(gl, 0, 0, WC, HC);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = amt; ctx.fillStyle = scanPat; ctx.fillRect(0, 0, WC, HC);
+  ctx.globalAlpha = amt * 0.9; ctx.fillStyle = vig; ctx.fillRect(0, 0, WC, HC);
+  const by = ((t * 140) % (HC + 400)) - 200, bgd = ctx.createLinearGradient(0, by - 120, 0, by + 120);
+  bgd.addColorStop(0, rgba(tint, 0)); bgd.addColorStop(0.5, rgba(tint, 0.05)); bgd.addColorStop(1, rgba(tint, 0));
+  ctx.globalAlpha = amt; ctx.fillStyle = bgd; ctx.fillRect(0, by - 120, WC, 240);
+  const fl = 0.035 * amt * (0.5 + 0.5 * Math.sin(t * 47) * Math.sin(t * 13.7)) + (hash(Math.floor(t * 30)) > 0.93 ? 0.05 * amt : 0);
+  ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${fl})`; ctx.fillRect(0, 0, WC, HC);
+  ctx.restore();
+}
+function drawScreen(m, t, lt, rot) {
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, DX * DPR, DY * DPR);
+  if (m === 0) screenMorse(t, lt, rot); else if (m === 1) screenPixel(t, lt, rot); else screenAscii(t, lt, rot);
+  ctx.restore();
+  crtPass(SCREENS[m].crt, t, SCREENS[m].sweep);
+}
+function frame(t) {
+  const rot = turn + (13 + 31.4 * t) * Math.PI / 180;
+  const lt = t - modeT;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (lt < SWITCH && prevMode !== mode) {
+    const y = -30 + ease(lt / SWITCH) * (HC + 60);
+    const clip = (y0, y1, fn) => { ctx.save(); ctx.beginPath(); ctx.rect(0, y0, WC, y1 - y0); ctx.clip(); fn(); ctx.restore(); };
+    clip(y, HC, () => drawScreen(prevMode, t, 99, rot));
+    clip(0, y, () => drawScreen(mode, t, lt, rot));
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); sweepBar(y, SCREENS[mode].sweep);
+  } else drawScreen(mode, t, lt, rot);
+  const black = 1 - ramp(t, 0, 0.6);                       // fade in from the power-on screen
+  if (black > 0) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = `rgba(0,0,0,${black})`; ctx.fillRect(0, 0, WC, HC); }
+}
+
+// Play: tap the tree to hang an ornament (8 per round, each a note of the melody), drag to spin, switch screens,
+// share the result. Ornaments are stored in scene coordinates so a shared link looks the same on any screen.
 const gift = document.querySelector('#gift'), giftLbl = document.querySelector('#giftLbl'),
-      pips = [...gift.querySelectorAll('.pips i')], sendTree = document.querySelector('#sendTree');
+      pips = [...gift.querySelectorAll('.pips i')], sendTree = document.querySelector('#sendTree'),
+      tabs = [...document.querySelectorAll('#screens [role=tab]')];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const palette = ['#ff827b','#8effcf','#ffdb85','#9dcfff','#ffc2ea'];
 const tune = [392,440,392,329.63,392,440,392,329.63];
@@ -1156,10 +1350,6 @@ function paintGift(){
   pips.forEach((p, i) => p.classList.toggle('on', full || i < n));
   giftLbl.textContent = full ? 'Merry Xmas' : 'Decorate';
 }
-function resetGift(){
-  taps=0; lights = []; turn = 0; drag = null; burst = -10;
-  paintGift();
-}
 function dismissHint(){ clearTimeout(hintTimer); bodyEl.classList.remove('hint'); }
 function toast(msg){
   dismissHint();
@@ -1168,18 +1358,23 @@ function toast(msg){
 }
 const nextIc = document.querySelector('#nextIc'), nctx = nextIc.getContext('2d');
 function paintNext(){
-  nctx.clearRect(0,0,48,48);
-  nctx.drawImage(ornSprite(nextOrn.k,nextOrn.v,48),0,0,48,48);
+  drawNextIcon(nctx, nextOrn.k, nextOrn.v, mode);
   gift.title = 'Hang '+(/^[aeiou]/.test(ORN[nextOrn.k].name)?'an ':'a ')+ORN[nextOrn.k].name+' (L)';
 }
-nextOrn = rollOrn(); paintNext();
+nextOrn = rollOrn();
+function chime(note){                                      // each screen rings the ornament in its own voice
+  if(!(Snd.on && Snd.bus && Snd.ctx && Snd.ctx.state==='running')) return;
+  const w = Snd.ctx.currentTime + .01;
+  if(mode===0) vPulse(w, note*2, .12, .05, .5, .05);
+  else if(mode===1) vSaw(w, note*2, .3, .05, 3000, .15);
+  else vBox(w, note, .045, .15);
+}
 function light(x,y,quiet,orn){
   const i = taps++, note = tune[i%8];
   if(!orn){ orn = nextOrn; nextOrn = rollOrn(orn); paintNext(); }
   if(lights.length===32) lights.shift();
   lights.push({x,y,t:curT,k:orn.k,v:orn.v});
-  if(!quiet && Snd.on && Snd.bus && Snd.ctx && Snd.ctx.state==='running')
-    vBox(Snd.ctx.currentTime+.01,note,.045,.15);
+  if(!quiet) chime(note);
   if(taps%8===0){
     burst=curT;
     if(!quiet){ gift.classList.remove('done'); void gift.offsetWidth; gift.classList.add('done'); srEl.textContent='Eight ornaments on the tree. Merry Christmas!'; }
@@ -1192,6 +1387,26 @@ function autoLight(){
   light(CX+Math.sin(i*2.4+round*1.3)*(55+i*32),Y0+145+i*91+round*23);
 }
 gift.onclick=autoLight;
+
+// screens
+function setMode(m, quiet){
+  m = (m + 3) % 3;
+  if(m === mode) return;
+  prevMode = mode; mode = m; modeT = running ? curT : -99;
+  bodyEl.classList.remove('m0','m1','m2'); bodyEl.classList.add('m'+m);
+  tabs.forEach((b, i) => { b.setAttribute('aria-selected', String(i === m)); b.tabIndex = i === m ? 0 : -1; });
+  save('xmas.screen', SCREENS[m].id);
+  paintNext();
+  if(!quiet && running){
+    if(Snd.on && Snd.ctx){ sndStart(); play({ t: 0, v: 'sweep', d: SWITCH, g: 0.06, w: 0.3, p: m === 2 ? 1 : 0 }, Snd.ctx.currentTime); }
+    srEl.textContent = SCREENS[m].name + ' screen';
+  }
+}
+tabs.forEach((b, i) => b.addEventListener('click', () => setMode(i)));
+document.querySelector('#screens').addEventListener('keydown', e => {
+  if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); setMode(mode + (e.key === 'ArrowRight' ? 1 : -1)); tabs[mode].focus(); }
+});
+
 cv.style.touchAction='pinch-zoom';
 const toScene=e=>({x:e.clientX/SC-DX, y:e.clientY/SC-DY});
 cv.onpointerdown=e=>{
@@ -1213,40 +1428,15 @@ cv.onpointerup=e=>{
   if(y<Y0-45 || y>Y1+35 || Math.abs(x-CX)>R*clamp((y-Y0)/HF)+55)autoLight();
   else light(x,y);
 };
-let ORN_PX = 66;                   // ornament size in scene units (a little larger on phones)
-function drawGift(t){
-  ORN_PX = 66 * clamp(UI * 0.7, 1, 1.4);
-  ctx.save(); ctx.setTransform(DPR,0,0,DPR,DX*DPR,DY*DPR);
-  ctx.textAlign='center'; ctx.textBaseline='middle';
-  const px=ORN_PX*DPR;
-  for(const p of lights){
-    const age=Math.max(0,t-p.t), pop=reduce.matches?0:Math.max(0,1-age*2.2);
-    const sway=reduce.matches?0:Math.sin(t*1.8+p.x*0.07)*0.09;
-    const sc=1+0.45*pop*pop - (pop>0.85?(pop-0.85)*4:0);
-    // a soft halo in the ornament's own colour, then the sprite, swinging gently from its hook
-    const hr=ORN_PX*(0.8+0.5*pop), col=ORN_GLOW[p.k], hg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,hr);
-    hg.addColorStop(0,col+'40'); hg.addColorStop(1,col+'00');
-    ctx.fillStyle=hg; ctx.fillRect(p.x-hr,p.y-hr,hr*2,hr*2);
-    ctx.save(); ctx.translate(p.x,p.y-ORN_PX*0.45); ctx.rotate(sway); ctx.scale(sc,sc);
-    ctx.drawImage(ornSprite(p.k,p.v,px),-ORN_PX/2,-ORN_PX*0.05,ORN_PX,ORN_PX);
-    ctx.restore();
-  }
-  const f=(t-burst)/2.4;
-  if(f>=0 && f<1 && !reduce.matches){
-    ctx.shadowBlur=0; ctx.globalAlpha=1-f*f; ctx.font='30px '+FONT;
-    for(let i=0;i<64;i++){
-      ctx.fillStyle=palette[i%5];
-      ctx.fillText(i%2?'*':'+',CX+Math.sin(i*17)*f*(650+DX*0.6),Y0-f*(240+i%7*70)+1300*f*f);
-    }
-  }
-  ctx.restore();
-}
 sendTree.onclick=async()=>{
   // share the public site, unless this copy is itself served from GitHub Pages (previews and local files link to the live tree)
   const base=/\.github\.io$/.test(location.hostname)?location.origin+location.pathname:'https://tz-streampower.github.io/Christmas-Tree-Coding/';
-  const url=base+(lights.length?'#lights='+lights.map(p=>Math.round(p.x)+'-'+Math.round(p.y)+'-'+(p.k*10+p.v)).join('.'):'');
+  const parts=[];
+  if(lights.length) parts.push('lights='+lights.map(p=>Math.round(p.x)+'-'+Math.round(p.y)+'-'+(p.k*10+p.v)).join('.'));
+  if(mode!==2) parts.push('screen='+SCREENS[mode].id);
+  const url=base+(parts.length?'#'+parts.join('&'):'');
   try{
-    if(navigator.share){await navigator.share({title:document.title,text:'Light up a Christmas tree with me ✨',url});return}
+    if(navigator.share){await navigator.share({title:document.title,text:'Decorate a Christmas tree with me ✨',url});return}
   }catch(e){if(e.name==='AbortError')return}
   try{
     await navigator.clipboard.writeText(url);
@@ -1254,62 +1444,59 @@ sendTree.onclick=async()=>{
   }catch{prompt('Copy this Christmas tree link',url)}
 };
 
-// live status line under the title: what the machine of each era would print
-let statusKey = '', accentKey = '';
+// live status line under the title: what each machine would print
+let statusKey = '';
 function paintChrome(t){
-  const deg = (((13 + 31.4 * t + turn * 57.2958) % 360) + 360) % 360, e = ERA;
+  const deg = (((13 + 31.4 * t + turn * 57.2958) % 360) + 360) % 360;
+  const orn = lights.length ? `${lights.length} ornament${lights.length > 1 ? 's' : ''}` : '';
+  const narrow = innerWidth < 600;
   let txt;
-  if (e < 0.5) txt = t < REVEAL1 ? '64K OK · READY.' : '64K OK · RUN';
-  else if (e < 1.5) txt = `XMAS.EXE  rot=${deg.toFixed(1).padStart(5,'0')}  lights=${String(S1.lightsOn||0).padStart(3,'0')}`;
-  else {
-    const orn = lights.length ? `${lights.length} ornament${lights.length > 1 ? 's' : ''}` : '';
-    txt = innerWidth < 600 ? `${Math.floor(yearAt(t))} · ${orn || S2.lightsOn + ' lights'}`
-        : `${Math.floor(yearAt(t))} · ${deg.toFixed(1).padStart(5,'0')}° · ${S2.lightsOn} lights` + (orn ? ' · ' + orn : '');
-  }
+  if (mode === 0) { const L = S0.letter || 'M'; txt = `TX 12 WPM · ${L === ' ' ? '/' : L} ${L === ' ' ? '' : MORSE[L]}` + (orn && !narrow ? ' · ' + orn : ''); }
+  else if (mode === 1) txt = '';
+  else txt = narrow ? `2026 · ${orn || S2.lightsOn + ' lights'}` : `2026 · ${deg.toFixed(1).padStart(5,'0')}° · ${S2.lightsOn} lights` + (orn ? ' · ' + orn : '');
   if (txt !== statusKey) { statusKey = txt; statusEl.textContent = txt; }
-  const c = ERA_COL(e).map(v => v | 0).join(',');
-  if (c !== accentKey) { accentKey = c; document.documentElement.style.setProperty('--accent', c); }
-  const dock = t >= TB1 - 0.6 || lights.length > 0;
-  if (dock !== bodyEl.classList.contains('dock')) {
-    bodyEl.classList.toggle('dock', dock);
-    if (dock && taps === 0) { bodyEl.classList.add('hint'); clearTimeout(hintTimer); hintTimer = setTimeout(dismissHint, 9000); }
+  if (t > 0.8 && !bodyEl.classList.contains('dock')) {
+    bodyEl.classList.add('dock');
+    if (taps === 0) { bodyEl.classList.add('hint'); clearTimeout(hintTimer); hintTimer = setTimeout(dismissHint, 9000); }
   }
 }
 
 function powerOn() {
   if (running) return;
-  if(location.hash.startsWith('#lights=')){
+  const hash = new Map(location.hash.slice(1).split('&').map(kv => kv.split('=')));
+  if(hash.has('lights')){
     // x-y-code, code = kind*10 + variant; links from before V0.4 carry only x-y and become stars
-    location.hash.slice(8,480).split('.').slice(0,32).forEach((pair,i)=>{
+    hash.get('lights').slice(0,480).split('.').slice(0,32).forEach((pair,i)=>{
       if(!/^\d{1,4}-\d{1,4}(-\d{1,3})?$/.test(pair))return;
       const [x,y,code]=pair.split('-').map(Number), k=code===undefined?0:Math.floor(code/10), v=code===undefined?i%4:code%10;
       if(x>=0 && x<=W && y>=Y0-45 && y<=Y1+35 && ORN[k] && v<ORN[k].vars)light(x,y,true,{k,v});
     });
   }
-  running = true; t0 = performance.now();
+  running = true; t0 = performance.now(); modeT = 0; prevMode = mode;
   bodyEl.classList.add('live');
   if (Snd.on) sndStart();                      // inside the user's gesture, so the browser lets the audio start
 }
-function replay() {
-  resetGift();
-  t0 = performance.now(); btn.classList.remove('on'); btn.blur(); dismissHint(); bodyEl.classList.remove('dock');
-  if (Snd.on) sndStart();                      // picture and music restart together
+{ // the screen to open on: a shared link's, else the last one used, else ASCII
+  const want = (location.hash.match(/screen=(\w+)/) || [])[1] || stored('xmas.screen');
+  const i = SCREENS.findIndex(x => x.id === want);
+  mode = -1; setMode(i < 0 ? 2 : i, true); prevMode = mode;
 }
-btn.addEventListener('click', replay);
 // iOS Safari doesn't deliver `click` for taps on non-interactive elements, so listen for the touch/pointer end as well
-for (const type of ['click', 'touchend', 'pointerup']) { cv.addEventListener(type, powerOn); document.addEventListener(type, powerOn); }
+for (const type of ['click', 'touchend', 'pointerup']) { cv.addEventListener(type, powerOn); document.addEventListener(type, e => { if (!e.target.closest || !e.target.closest('button,input')) powerOn(); }); }
 addEventListener('keydown', ev => {
   const k = ev.key.toLowerCase();
   if (!running) { if (k === 'm') { setSound(!Snd.on); return; } if (!ev.metaKey && !ev.ctrlKey && !ev.altKey && k.length === 1 || k === 'enter' || k === ' ') powerOn(); return; }
-  if (k === 'r') replay(); else if (k === 'm') setSound(!Snd.on); else if (k === 'l' && !ev.metaKey && !ev.ctrlKey) autoLight();
+  if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.target.closest('input')) return;
+  if (k === 'm') setSound(!Snd.on); else if (k === 'l') autoLight();
+  else if (k === '1' || k === '2' || k === '3') setMode(+k - 1);
 });
-// don't let the story (or the music) run on while the tab is hidden
+// don't let the music run on while the tab is hidden
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = performance.now(); if (Snd.ctx && Snd.ctx.suspend) Snd.ctx.suspend(); }
   else { t0 += performance.now() - hiddenAt; if (Snd.ctx && Snd.on && running) Snd.ctx.resume(); }
 });
 
-// the 1984 "power on" prompt
+// the "power on" prompt
 function drawGate(now) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, WC, HC);
@@ -1339,11 +1526,10 @@ function loop(now) {
   if (!running) { drawGate(now); requestAnimationFrame(loop); return; }
   const t = fixedT !== null ? parseFloat(fixedT) : (now - t0) / 1000;
   curT = t;
-  btn.classList.toggle('on', t >= FINAL_T + 3.2);     // offered once the greeting has finished
-  frame(t); drawGift(t); paintChrome(t);
+  frame(t); paintChrome(t);
   if (fixedT === null) { adapt(now, t); requestAnimationFrame(loop); }
 }
-if (fixedT !== null) bodyEl.classList.add('live');
+if (fixedT !== null) { bodyEl.classList.add('live'); modeT = 0; }
 requestAnimationFrame(loop);
 </script>
 </body>
