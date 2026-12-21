@@ -4,41 +4,120 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASCII Christmas · 1984 → 2026</title>
-<meta name="description" content="A computer evolves from 1984 to 2026 until it can finally draw a Christmas tree. Procedurally generated ASCII art and music, no assets.">
-<meta name="theme-color" content="#000000">
-<link rel="icon" href="data:,">
+<meta name="description" content="A computer evolves from 1984 to 2026 until it can finally draw a Christmas tree. Tap to hang lights, drag to spin, share your tree. Procedurally generated ASCII art and music, no assets.">
+<meta property="og:title" content="ASCII Christmas · 1984 → 2026">
+<meta property="og:description" content="Light up a Christmas tree with me ✨ Tap to hang lights, drag to spin.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#05070f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070f'/%3E%3Cpath d='M16 4l7 11h-4l6 9h-7v4h-4v-4H7l6-9H9z' fill='%232edd4e'/%3E%3Ccircle cx='16' cy='4.5' r='2.2' fill='%23ffd98a'/%3E%3C/svg%3E">
 <style>
+  :root{
+    --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+    --mono:"DejaVu Sans Mono","SF Mono","Menlo","Consolas",monospace;
+    --ink:rgba(236,232,222,.9);--dim:rgba(236,232,222,.5);--faint:rgba(236,232,222,.14);
+    --glass:rgba(12,16,28,.56);--edge:rgba(255,255,255,.09);
+    --accent:255,217,138;                         /* warm candle gold; JS tints it by era */
+    --pad:max(16px,var(--sal));--gap:14px
+  }
   html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-  body{display:flex;align-items:center;justify-content:center}
-  canvas{display:block;cursor:pointer}
-  #ui{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;gap:8px;align-items:center;opacity:0;pointer-events:none;transition:opacity .9s ease}
-  #ui.live{opacity:1;pointer-events:auto}
-  .b{height:34px;padding:0 12px;font:11px/34px "DejaVu Sans Mono","Menlo","Consolas",monospace;letter-spacing:.18em;text-transform:uppercase;
-    color:rgba(220,220,214,.62);background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.16);border-radius:2px;cursor:pointer;
-    transition:opacity 1.2s ease,background .2s,color .2s,border-color .2s;white-space:nowrap}
-  .b:hover,.b:focus-visible{background:rgba(255,255,255,.1);color:#fff;outline:none}
-  .b.off{color:rgba(220,220,214,.38)}
-  #vol{width:78px;height:34px;margin:0;accent-color:#d8d8d0;opacity:.55;cursor:pointer}
-  #vol:hover,#vol:focus-visible{opacity:1;outline:none}
-  #replay{opacity:0;pointer-events:none;color:rgba(255,214,150,.78);border-color:rgba(255,214,150,.3);background:rgba(255,214,150,.05)}
-  #replay.on{opacity:1;pointer-events:auto}
-  #replay:hover,#replay:focus-visible{background:rgba(255,214,150,.16);color:#ffe2b8}
-#play{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px}
-#play[hidden]{display:none}
-#play button{background:#101519ed;color:#ffdfa0;border-radius:22px;letter-spacing:.06em}
-.b,#vol{height:44px}
-@media(max-width:480px){#ui{gap:4px}.b{padding:0 8px;letter-spacing:.04em}#vol{width:54px}}
-@media(orientation:landscape) and (max-height:510px){#play{left:auto;right:max(8px,env(safe-area-inset-right));transform:none;flex-direction:column}}
+  canvas{position:fixed;inset:0;display:block;cursor:pointer}
+  body.live canvas{cursor:grab} body.live canvas:active{cursor:grabbing}
+  button{font:inherit;color:inherit}
+
+  .chrome{position:fixed;z-index:2;opacity:0;pointer-events:none;transition:opacity 1s ease,transform 1s cubic-bezier(.2,.7,.2,1)}
+  .glass{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);
+    box-shadow:0 10px 30px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+
+  /* top left: title + live system status */
+  #brand{top:calc(var(--sat) + 18px);left:var(--pad);font:600 11px/1 var(--mono);letter-spacing:.32em;color:var(--ink);transform:translateY(-6px)}
+  #brand .ver{display:inline-block;margin-left:.5em;padding:3px 6px 3px 7px;letter-spacing:.14em;font-size:9px;border-radius:5px;
+    color:rgb(var(--accent));background:rgba(var(--accent),.1);border:1px solid rgba(var(--accent),.25);vertical-align:1px;transition:color .8s,background .8s,border-color .8s}
+  #status{margin-top:9px;font:400 10px/1.4 var(--mono);letter-spacing:.12em;color:var(--dim);white-space:pre;font-variant-numeric:tabular-nums}
+
+  /* top right: sound + volume + replay */
+  #ctl{top:calc(var(--sat) + 12px);right:max(16px,var(--sar));display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;transform:translateY(-6px)}
+  .ib{width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:var(--dim);cursor:pointer;transition:background .2s,color .2s}
+  .ib:hover,.ib:focus-visible{background:rgba(255,255,255,.08);color:#fff;outline:none}
+  .ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #snd .w{transition:opacity .2s} #snd .x{opacity:0;transition:opacity .2s}
+  #snd.off .w{opacity:0} #snd.off .x{opacity:1}
+  #vol{-webkit-appearance:none;appearance:none;width:72px;height:36px;margin:0 8px 0 2px;background:transparent;cursor:pointer;--v:70%}
+  #vol::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,rgba(var(--accent),.85) var(--v),rgba(255,255,255,.16) var(--v))}
+  #vol::-moz-range-track{height:3px;border-radius:3px;background:linear-gradient(90deg,rgba(var(--accent),.85) var(--v),rgba(255,255,255,.16) var(--v))}
+  #vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:#f4efe4;border:0;box-shadow:0 0 0 3px rgba(var(--accent),.18)}
+  #vol::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#f4efe4;border:0;box-shadow:0 0 0 3px rgba(var(--accent),.18)}
+  #vol:focus-visible{outline:none} #vol:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(var(--accent),.45)}
+  #replay{width:0;overflow:hidden;opacity:0;transition:width .5s ease,opacity .5s ease,background .2s,color .2s}
+  #replay.on{width:36px;opacity:1}
+
+  /* bottom: light + share dock */
+  #dock{left:50%;bottom:calc(var(--sab) + 18px);display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;transform:translate(-50%,12px)}
+  .pill{height:44px;display:flex;align-items:center;gap:9px;padding:0 17px;border:0;border-radius:999px;background:transparent;cursor:pointer;
+    font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink);white-space:nowrap;transition:background .2s,color .2s,box-shadow .3s}
+  .pill:hover,.pill:focus-visible{background:rgba(255,255,255,.08);outline:none}
+  .pill svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  #gift{color:#1c1405;background:linear-gradient(180deg,#ffe6ae,#f6c66c);box-shadow:0 0 0 1px rgba(255,230,170,.5),0 6px 22px -6px rgba(255,190,80,.55)}
+  #gift:hover,#gift:focus-visible{background:linear-gradient(180deg,#fff0c8,#ffd27e);box-shadow:0 0 0 1px rgba(255,236,190,.8),0 8px 28px -6px rgba(255,190,80,.8)}
+  #gift svg{fill:currentColor;stroke:none}
+  .pips{display:flex;gap:3px}
+  .pips i{width:5px;height:5px;border-radius:50%;background:rgba(28,20,5,.22);transition:background .25s,transform .25s}
+  .pips i.on{background:#1c1405;transform:scale(1.1)}
+  #gift.done{animation:glow 1.6s ease-out}
+  @keyframes glow{0%{box-shadow:0 0 0 1px #fff3d0,0 0 0 0 rgba(255,214,120,.9)}100%{box-shadow:0 0 0 1px rgba(255,230,170,.5),0 0 0 26px rgba(255,214,120,0)}}
+  .sep{width:1px;height:20px;background:var(--faint)}
+  #sendTree{color:var(--ink)}
+
+  #hint{left:50%;bottom:calc(var(--sab) + 146px);margin:0;transform:translate(-50%,6px);font:400 10px/1.4 var(--mono);letter-spacing:.14em;color:var(--dim);white-space:nowrap;text-transform:uppercase}
+  #toast{left:50%;bottom:calc(var(--sab) + 140px);padding:10px 16px;border-radius:999px;transform:translate(-50%,8px);white-space:nowrap;font:500 11px/1 var(--mono);letter-spacing:.12em;color:var(--ink)}
+
+  body.live #brand,body.live #ctl,body.dock #dock,body.dock.hint #hint,#toast.show{opacity:1;pointer-events:auto;transform:none}
+  body.dock #dock{transform:translate(-50%,0)} body.dock.hint #hint,#toast.show{transform:translate(-50%,0)}
+  #hint{pointer-events:none!important}
+
+  /* wide screens: dock moves to the bottom-right corner, the timeline keeps the centre */
+  @media (min-aspect-ratio:5/4){
+    #dock,body.dock #dock{left:auto;right:max(18px,var(--sar));transform:translateY(12px)} body.dock #dock{transform:none}
+    #hint,body.dock.hint #hint{left:auto;right:max(24px,var(--sar));bottom:calc(var(--sab) + 84px);transform:translateY(6px)} body.dock.hint #hint{transform:none}
+    #toast,#toast.show{left:auto;right:max(18px,var(--sar));bottom:calc(var(--sab) + 80px);transform:translateY(8px)} #toast.show{transform:none}
+  }
+  @media (max-width:420px){
+    #vol{width:56px;margin-right:6px} .pill{padding:0 14px;letter-spacing:.12em} #brand{letter-spacing:.24em}
+  }
+  @media (max-height:420px){ #status{display:none} }
+  @media (min-aspect-ratio:5/4) and (max-height:500px){ #dock .pill>span:not(.pips){display:none} .pill{padding:0 15px} }
+  @media (prefers-reduced-motion:reduce){ .chrome,.pill,.pips i{transition:none} #gift.done{animation:none} }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="ui">
-  <button id="snd" class="b" type="button" title="Sound on/off (M)">&#9834; Sound on</button>
+<canvas id="c" aria-label="An ASCII Christmas tree. Tap it to hang a light, drag to spin it."></canvas>
+
+<div id="brand" class="chrome">ASCII CHRISTMAS<span class="ver">V0.4</span><div id="status" aria-hidden="true"></div></div>
+
+<div id="ctl" class="chrome glass">
+  <button id="snd" class="ib" type="button" title="Sound (M)" aria-label="Sound" aria-pressed="true">
+    <svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+  </button>
   <input id="vol" type="range" min="0" max="100" value="70" aria-label="Volume">
-  <button id="replay" class="b" type="button" title="Replay (R)">&#8635; Replay 1984</button>
+  <button id="replay" class="ib" type="button" title="Replay from 1984 (R)" aria-label="Replay from 1984">
+    <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg>
+  </button>
 </div>
-<div id="play" hidden><button class="b" id="gift" aria-live="polite">✧ Tap to light · 0/8</button><button class="b" id="sendTree">↗ Share</button></div>
+
+<p id="hint" class="chrome">Tap the tree to hang a light · drag to spin</p>
+<div id="dock" class="chrome glass" role="toolbar" aria-label="Play">
+  <button id="gift" class="pill" type="button" title="Hang a light (L)">
+    <svg viewBox="0 0 24 24"><path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2-2.2 7.3-2.2-7.3L2.5 12l7.3-2.2z"/></svg>
+    <span id="giftLbl">Light up</span>
+    <span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  </button>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="sendTree" class="pill" type="button" title="Share your tree">
+    <svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+    <span>Share</span>
+  </button>
+</div>
+<div id="toast" class="chrome glass" role="status" aria-live="polite"></div>
+<span id="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></span>
 <script>
 /* ------------------------------------------------------------------ *
  *  ASCII Christmas — a computer evolving from 1984 to 2026.
@@ -64,7 +143,8 @@ const LOOP_START = 12 * BAR + 1.9, LOOP_LEN = 12 * BAR + 1.6;   // afterwards th
 
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
-let DPR = 2, DPR_CAP = 2, HC = H, DY = 0, UI = 1, scanPat, vig, stars = [];
+let DPR = 2, DPR_CAP = 2, WC = W, HC = H, DX = 0, DY = 0, SC = 1, UI = 1, scanPat, vig, stars = [];
+const TL = { x: 540, y: 1300, w: 520 };        // timeline, in CSS px
 
 // low-res buffer for the 1984 bitmap look (3x pixels)
 const LO = 3;
@@ -79,25 +159,39 @@ const sl = document.createElement('canvas');
 sl.width = 2; sl.height = 6;
 { const s = sl.getContext('2d'); s.fillStyle = 'rgba(0,0,0,0.42)'; s.fillRect(0, 3, 2, 3); }
 
-// The scene is a fixed 1080x1320 composition. On tall (portrait) screens the canvas grows
-// taller (up to 1080x1920) and the scene is centred in it; the sky fills the extra room.
+// The scene is a fixed 1080x1320 composition. The canvas always fills the whole window; the scene is
+// scaled to fit above the bottom controls and centred, and the sky, stars and snow fill the rest.
+const safeProbe = document.createElement('div');
+safeProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom,0px)';
+const wideMQ = matchMedia('(min-aspect-ratio:5/4)');
 function setup() {
   const vw = window.innerWidth, vh = window.innerHeight, dpr = window.devicePixelRatio || 1;
-  HC = Math.round(clamp(W * vh / vw, H, 1920));
-  DY = (HC - H) / 2;
-  const scale = Math.min(vw / W, vh / HC);
-  cv.style.width = (W * scale) + 'px'; cv.style.height = (HC * scale) + 'px';
-  DPR = clamp(scale * dpr * 1.5, 1, DPR_CAP);
-  cv.width = Math.round(W * DPR); cv.height = Math.round(HC * DPR);
-  UI = clamp(9.5 / (11 * scale), 1, 2.4);          // keep small labels legible on phones
-  gl.width = W / 6; gl.height = Math.round(HC / 6);
+  if (!safeProbe.isConnected) document.body.appendChild(safeProbe);
+  const sab = safeProbe.offsetHeight || 0, wide = wideMQ.matches;
+  // timeline sits at the bottom centre; on narrow screens it sits above the dock
+  const dockW = document.getElementById('dock').offsetWidth || 300;
+  TL.y = vh - sab - (wide ? 30 : 104);
+  TL.x = vw / 2;
+  TL.w = Math.min(520, wide ? vw - 2 * (dockW + 40) : vw - 56);
+  if (wide && TL.w < 280) { TL.w = Math.min(520, vw - dockW - 96); TL.x = 28 + TL.w / 2; }   // tight: use the space left of the dock
+  const avail = TL.y - 34;                         // the scene's own top 140 units are empty sky, so it may run under the top bar
+  SC = Math.min(vw / W, avail / H);
+  WC = vw / SC; HC = vh / SC;
+  DX = (WC - W) / 2; DY = Math.max(0, (avail / SC - H) * 0.62);   // a little below centre: the top bar takes some sky
+  cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+  DPR = clamp(SC * dpr * 1.5, 1, DPR_CAP);
+  cv.width = Math.round(WC * DPR); cv.height = Math.round(HC * DPR);
+  UI = clamp(9.5 / (11 * SC), 1, 2.4);          // keep small labels legible on phones
+  gl.width = Math.round(WC / 6); gl.height = Math.round(HC / 6);
   scanPat = ctx.createPattern(sl, 'repeat');
-  vig = ctx.createRadialGradient(W / 2, HC / 2, HC * 0.25, W / 2, HC / 2, HC * 0.82);
+  const vr = Math.max(WC, HC);
+  vig = ctx.createRadialGradient(WC / 2, HC / 2, vr * 0.22, WC / 2, HC / 2, vr * 0.72);
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.75)');
-  stars = Array.from({length: Math.round(420 * HC / H)}, (_, i) => ({
-    x: hash(i, 1) * W, y: Math.pow(hash(i, 2), 0.85) * HC - DY,   // scene coordinates
+  stars = Array.from({length: Math.round(420 * WC * HC / (W * H))}, (_, i) => ({
+    x: hash(i, 1) * WC - DX, y: Math.pow(hash(i, 2), 0.85) * HC - DY,   // scene coordinates
     r: 0.7 + hash(i, 3) * 1.6, p: hash(i, 4) * 6.28, s: 0.6 + hash(i, 5) * 2
   }));
+  groundKey = '';
 }
 
 const fixedT = new URLSearchParams(location.search).get('t');
@@ -208,7 +302,6 @@ function typeLines(c, lines, t0, cps, x, y0, cw, lh, col, t, withCursor) {
  *  ERA 0 — 1984: monochrome low-res bitmap
  * ------------------------------------------------------------------ */
 const GRAY = [214, 214, 208];
-const showHud = () => !(DY < 40 && UI > 1.3);       // landscape phones: no room for decorative HUD text
 const S0 = {
   cw: 18, ch: 30, font: 'bold 28px ' + FONT, tiers: 3, step0: 0.62, R: R * 0.8, rotMul: 0, uFreq: 1,
   cell(c) {
@@ -313,10 +406,7 @@ function layer1(c, t, rot) {
     for (const [ax, ay, ch] of [[0,0,'*'],[0,-1,'|'],[0,1,'|'],[-1,0,'-'],[1,0,'-']])
       glyphAt(c, ch, CX + ax * 12, Y0 - 6 + ay * 20, [200, 255, 210], sa * pulse);
   }
-  // status line
-  c.font = `${13 * UI}px ${FONT}`; c.textAlign = 'left';
-  const deg = (((13 + 31.4 * t) % 360) + 360) % 360;
-  if (showHud()) glyphAt(c, `XMAS.EXE  rot=${deg.toFixed(1).padStart(5, '0')}  lights=${String(n).padStart(3, '0')}`, 14, 1262, GREEN, 0.8);
+  S1.lightsOn = n;
   c.textAlign = 'center';
 }
 
@@ -341,19 +431,19 @@ const GY0 = 920, GH = 400;
 const groundCv = document.createElement('canvas');
 let groundKey = '';
 function renderGround(t) {
-  groundCv.width = Math.round(W * DPR); groundCv.height = Math.round(GH * DPR);
+  groundCv.width = Math.round(WC * DPR); groundCv.height = Math.round(GH * DPR);
   const g = groundCv.getContext('2d');
-  g.setTransform(DPR, 0, 0, DPR, 0, -GY0 * DPR);
+  g.setTransform(DPR, 0, 0, DPR, DX * DPR, -GY0 * DPR);
   g.font = S2.font; g.textBaseline = 'middle'; g.textAlign = 'center';
   const flick = Math.floor(t * 3);
   for (let row = Math.floor(930 / 15); row < Math.ceil(H / 15); row++) {
     const cy = row * 15 + 7.5;
     const v = ramp(cy, 940, 1060) * (1 - ramp(cy, 1130, 1260));
     if (v <= 0) continue;
-    for (let col = 0; col < W / 9; col++) {
+    for (let col = Math.floor(-DX / 9); col < (W + DX) / 9; col++) {
       const cx = col * 9 + 4.5, n = hash(col, row);
-      const glow = Math.exp(-Math.pow((cx - CX) / 330, 2)) * 0.5;
-      const a = v * (0.07 + 0.06 * hash(col + flick * 0.01, row)) + v * glow * 0.12;
+      const glow = Math.exp(-Math.pow((cx - CX) / 330, 2)) * 0.5, side = 1 - 0.6 * ramp(Math.abs(cx - CX), 520, 520 + Math.max(200, DX));
+      const a = side * v * (0.07 + 0.06 * hash(col + flick * 0.01, row)) + v * glow * 0.12;
       if (a < 0.03) continue;
       const ch = SCRAMBLE[Math.floor(hash(col, row + Math.floor(t * 0.7 + n * 3)) * 36)];
       glyphAt(g, ch, cx, cy, [70 + glow * 60, 100 + glow * 90, 150 - glow * 40], a);
@@ -369,9 +459,9 @@ function layer2(c, t, rot) {
   c.textBaseline = 'middle'; c.textAlign = 'center';
 
   // ground: dim bluish ASCII band (re-rendered ~3x/sec into a cache; it only flickers slowly)
-  const gkey = Math.floor(t * 3) + ':' + DPR;
+  const gkey = Math.floor(t * 3) + ':' + DPR + ':' + WC;
   if (gkey !== groundKey) { groundKey = gkey; renderGround(t); }
-  c.drawImage(groundCv, 0, GY0, W, GH);
+  c.drawImage(groundCv, -DX, GY0, WC, GH);
 
   drawTree(c, S2, rot);
 
@@ -447,12 +537,6 @@ function layer2(c, t, rot) {
     glyphAt(c, ch, CX + (i - 9.5) * 42, 1214, [205, 188, 172], 0.8);
   }
 
-  // HUD
-  c.textAlign = 'left'; c.font = `${12 * UI}px ${FONT}`; c.letterSpacing = '2px';
-  const deg = (((13 + 31.4 * t) % 360) + 360) % 360;
-  if (showHud()) glyphAt(c, 'ASCII CHRISTMAS', 14, 1250, [150, 160, 190], 0.75);
-  c.letterSpacing = '0px';
-  if (showHud()) glyphAt(c, `rotation ${deg.toFixed(2).padStart(6, '0')}°   lights ${String(lightsOn).padStart(3, '0')}`, 14, 1250 + 22 * UI, [130, 140, 170], 0.7);
   c.textAlign = 'center';
 }
 
@@ -465,28 +549,33 @@ function yearAt(t) {
   return 1984 + 42 * Math.pow(x, 1.6);
 }
 
+const ERA_COL = e => e < 1 ? mix3([205, 205, 200], [90, 255, 130], e) : mix3([90, 255, 130], [255, 214, 150], e - 1);
 function drawTimeline(t, e) {
-  const year = yearAt(t);
-  const col = e < 1 ? mix3([205, 205, 200], [90, 255, 130], e) : mix3([90, 255, 130], [255, 214, 150], e - 1);
-  const x0 = 150, x1 = 930, y = HC - 14 * UI - 10;
+  const year = yearAt(t), col = ERA_COL(e);
+  const x0 = TL.x - TL.w / 2, x1 = TL.x + TL.w / 2, y = TL.y;
   const X = yr => x0 + (yr - 1984) / 42 * (x1 - x0);
-  const xp = X(year);
-  ctx.save();
-  ctx.fillStyle = rgba(col, 0.16); ctx.fillRect(x0, y, x1 - x0, UI > 1.5 ? 2 : 1);
-  ctx.fillStyle = rgba(col, 0.55); ctx.fillRect(x0, y, xp - x0, UI > 1.5 ? 2 : 1);
-  ctx.font = `${11 * UI}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const yr of [1984, 1990, 2000, 2010, 2020, 2026]) {
-    const on = year >= yr - 0.01;
-    ctx.fillStyle = rgba(col, on ? 0.7 : 0.25); ctx.fillRect(X(yr), y - 3 * UI, UI > 1.5 ? 2 : 1, 7 * UI);
-    ctx.fillStyle = rgba(col, on ? 0.65 : 0.28); ctx.fillText(String(yr), X(yr), y + 14 * UI);
+  const xp = X(year), k = DPR / SC;               // draw in CSS px
+  ctx.save(); ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.fillStyle = rgba(col, 0.14); ctx.fillRect(x0, y - 0.5, x1 - x0, 1);
+  const lg = ctx.createLinearGradient(x0, 0, xp, 0);
+  lg.addColorStop(0, rgba(col, 0.05)); lg.addColorStop(1, rgba(col, 0.75));
+  ctx.fillStyle = lg; ctx.fillRect(x0, y - 0.75, xp - x0, 1.5);
+  ctx.font = `10px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const marks = TL.w < 300 ? [1984, 2000, 2026] : [1984, 1990, 2000, 2010, 2020, 2026];
+  for (const yr of marks) {
+    const on = year >= yr - 0.01, x = X(yr);
+    ctx.fillStyle = rgba(col, on ? 0.75 : 0.25); ctx.beginPath(); ctx.arc(x, y, on ? 1.6 : 1.2, 0, 6.283); ctx.fill();
+    if (Math.abs(x - xp) > 22 || yr === 1984 && year < 1985) { ctx.fillStyle = rgba(col, on ? 0.5 : 0.22); ctx.fillText(String(yr), x, y + 15); }
   }
-  const g = ctx.createRadialGradient(xp, y, 0, xp, y, 12 * UI);
-  g.addColorStop(0, rgba(col, 0.8)); g.addColorStop(1, rgba(col, 0));
-  ctx.fillStyle = g; ctx.fillRect(xp - 12 * UI, y - 12 * UI, 24 * UI, 24 * UI);
-  ctx.fillStyle = rgba(col, 1); ctx.beginPath(); ctx.arc(xp, y + 0.5, 2.4 * UI, 0, 6.283); ctx.fill();
-  const fs = 26 * Math.min(UI, 1.8);
-  ctx.font = `bold ${fs}px ${FONT}`; ctx.textAlign = 'right'; ctx.letterSpacing = '3px';
-  ctx.fillStyle = rgba(col, 0.8); ctx.fillText(String(Math.floor(year)), 1056, Math.max(54, fs * 1.6));
+  const g = ctx.createRadialGradient(xp, y, 0, xp, y, 14);
+  g.addColorStop(0, rgba(col, 0.7)); g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g; ctx.fillRect(xp - 14, y - 14, 28, 28);
+  ctx.fillStyle = rgba(col, 1); ctx.beginPath(); ctx.arc(xp, y, 3, 0, 6.283); ctx.fill();
+  // the year rides above the marker
+  ctx.font = `bold 15px ${FONT}`; ctx.letterSpacing = '2px';
+  const lx = clamp(xp, x0 + 18, x1 - 18);
+  ctx.fillStyle = rgba(col, 0.92); ctx.fillText(String(Math.floor(year)), lx + 1, y - 17);
+  ctx.letterSpacing = '0px';
   ctx.restore();
 }
 
@@ -494,19 +583,20 @@ function drawTimeline(t, e) {
  *  frame
  * ------------------------------------------------------------------ */
 const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
-const sweepY = s => -DY - 30 + s * (H + 2 * DY + 60);     // scene coordinates, covers the whole canvas
+const sweepY = s => -DY - 30 + s * (HC + 60);              // scene coordinates, covers the whole canvas
 const BIG = 1e5;
+let ERA = 0;
 
 function withClip(y0, y1, fn) {
-  ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, y1 - y0); ctx.clip(); fn(); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(-DX, y0, WC, y1 - y0); ctx.clip(); fn(); ctx.restore();
 }
 
 function sweepBar(y, col) {
   const g = ctx.createLinearGradient(0, y - 70, 0, y + 6);
   g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 0.28));
-  ctx.fillStyle = g; ctx.fillRect(0, y - 70, W, 76);
-  ctx.fillStyle = rgba(col, 0.9); ctx.fillRect(0, y, W, 2);
-  ctx.fillStyle = rgba(col, 0.25); ctx.fillRect(0, y + 2, W, 10);
+  ctx.fillStyle = g; ctx.fillRect(-DX, y - 70, WC, 76);
+  ctx.fillStyle = rgba(col, 0.9); ctx.fillRect(-DX, y, WC, 2);
+  ctx.fillStyle = rgba(col, 0.25); ctx.fillRect(-DX, y + 2, WC, 10);
 }
 
 function frame(tt) {
@@ -522,10 +612,10 @@ function frame(tt) {
   const cb = e < 1 ? ca : mix3([2, 12, 5], [7, 10, 20], e - 1);
   const bg = ctx.createLinearGradient(0, 0, 0, HC);
   bg.addColorStop(0, rgba(ca, 1)); bg.addColorStop(1, rgba(cb, 1));
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, HC);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, WC, HC);
 
   // the scene is laid out in a 1080x1320 frame, centred vertically in the canvas
-  ctx.save(); ctx.translate(0, DY);
+  ctx.save(); ctx.translate(DX, DY);
 
   // ---- stars: absent in 1984, faint green motes in CRT, full sky in 2026
   const sky = ramp(e, 1.0, 2.0), skyTint = mix3([60, 255, 110], [235, 240, 255], clamp(e - 1));
@@ -561,28 +651,38 @@ function frame(tt) {
     gctx.clearRect(0, 0, gl.width, gl.height);
     gctx.drawImage(cv, 0, 0, gl.width, gl.height);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = bloom;
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(gl, 0, 0, W, HC); ctx.restore();
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(gl, 0, 0, WC, HC); ctx.restore();
   }
 
+  // 2026: a gentle vignette and a warm glow behind the tree, so the wide sky has depth
+  const warm = ramp(e, 1.5, 2);
+  if (warm > 0) {
+    ctx.save(); ctx.globalAlpha = 0.55 * warm; ctx.fillStyle = vig; ctx.fillRect(0, 0, WC, HC);
+    const cx = (CX + DX), cy = (Y0 + HF * 0.55 + DY), gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, 760);
+    gr.addColorStop(0, 'rgba(255,190,110,0.07)'); gr.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.globalAlpha = warm; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(cx - 760, cy - 760, 1520, 1520);
+    ctx.restore();
+  }
   drawTimeline(t, e);
+  ERA = e;
 
   if (crtAmt > 0.02) {
     ctx.save();
-    ctx.globalAlpha = crtAmt; ctx.fillStyle = scanPat; ctx.fillRect(0, 0, W, HC);
-    ctx.globalAlpha = crtAmt * 0.9; ctx.fillStyle = vig; ctx.fillRect(0, 0, W, HC);
+    ctx.globalAlpha = crtAmt; ctx.fillStyle = scanPat; ctx.fillRect(0, 0, WC, HC);
+    ctx.globalAlpha = crtAmt * 0.9; ctx.fillStyle = vig; ctx.fillRect(0, 0, WC, HC);
     // rolling brightness band + random flicker
     const by = ((t * 140) % (HC + 400)) - 200;
     const bgd = ctx.createLinearGradient(0, by - 120, 0, by + 120);
     bgd.addColorStop(0, 'rgba(160,255,190,0)'); bgd.addColorStop(0.5, 'rgba(160,255,190,0.05)'); bgd.addColorStop(1, 'rgba(160,255,190,0)');
-    ctx.globalAlpha = crtAmt; ctx.fillStyle = bgd; ctx.fillRect(0, by - 120, W, 240);
+    ctx.globalAlpha = crtAmt; ctx.fillStyle = bgd; ctx.fillRect(0, by - 120, WC, 240);
     const fl = 0.035 * crtAmt * (0.5 + 0.5 * Math.sin(t * 47) * Math.sin(t * 13.7)) + (hash(Math.floor(t * 30)) > 0.93 ? 0.05 * crtAmt : 0);
-    ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${fl})`; ctx.fillRect(0, 0, W, HC);
+    ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${fl})`; ctx.fillRect(0, 0, WC, HC);
     ctx.restore();
   }
 
   // ---- fade in from black (first 0.8 s only; the finished tree then rotates indefinitely)
   const black = 1 - ramp(t, 0, 0.8);
-  if (black > 0) { ctx.fillStyle = `rgba(0,0,0,${black})`; ctx.fillRect(0, 0, W, HC); }
+  if (black > 0) { ctx.fillStyle = `rgba(0,0,0,${black})`; ctx.fillRect(0, 0, WC, HC); }
 }
 
 /* ------------------------------------------------------------------ *
@@ -852,7 +952,8 @@ function sndStart() {
  *  clock, power-on gate, controls, replay, resize
  * ------------------------------------------------------------------ */
 const btn = document.getElementById('replay'), sndBtn = document.getElementById('snd'),
-      volEl = document.getElementById('vol'), uiEl = document.getElementById('ui');
+      volEl = document.getElementById('vol'), bodyEl = document.body, statusEl = document.getElementById('status'),
+      toastEl = document.getElementById('toast'), srEl = document.getElementById('sr');
 let running = fixedT !== null;                 // browsers only allow audio after a gesture, so we wait for a "power on"
 let t0 = performance.now(), hiddenAt = 0, curT = 0;
 const clockT = () => running ? (performance.now() - t0) / 1000 : 0;
@@ -863,9 +964,10 @@ const save = (k, v) => { try { store && store.setItem(k, v); } catch (e) {} };
 Snd.on = stored('xmas.sound') !== '0';
 Snd.vol = stored('xmas.vol') !== null && !isNaN(parseFloat(stored('xmas.vol'))) ? clamp(parseFloat(stored('xmas.vol'))) : 0.7;
 volEl.value = Math.round(Snd.vol * 100);
+const paintVol = () => volEl.style.setProperty('--v', (Snd.on ? volEl.value : 0) + '%');
 function paintSnd() {
-  sndBtn.textContent = Snd.on ? '♪ Sound on' : '♪ Sound off';
-  sndBtn.setAttribute('aria-pressed', String(Snd.on)); sndBtn.classList.toggle('off', !Snd.on);
+  sndBtn.title = Snd.on ? 'Sound on (M to mute)' : 'Sound off (M to unmute)';
+  sndBtn.setAttribute('aria-pressed', String(Snd.on)); sndBtn.classList.toggle('off', !Snd.on); paintVol();
 }
 paintSnd();
 if (!(window.AudioContext || window.webkitAudioContext)) { Snd.on = false; sndBtn.hidden = true; volEl.hidden = true; }
@@ -875,28 +977,45 @@ function setSound(on) {
 }
 sndBtn.addEventListener('click', () => { setSound(!Snd.on); sndBtn.blur(); });
 volEl.addEventListener('input', () => {
-  Snd.vol = volEl.value / 100; save('xmas.vol', String(Snd.vol));
+  Snd.vol = volEl.value / 100; save('xmas.vol', String(Snd.vol)); paintVol();
   if (Snd.vol > 0 && !Snd.on) setSound(true); else applyVol();
 });
 
-// Mobile play. Store normalized scene coordinates so decorations survive rotation.
-const gift = document.querySelector('#gift'), sendTree = document.querySelector('#sendTree');
+// Play: tap the tree to hang lights (8 per round, each a note of the melody), drag to spin, share the result.
+// Lights are stored in scene coordinates so a shared link looks the same on any screen.
+const gift = document.querySelector('#gift'), giftLbl = document.querySelector('#giftLbl'),
+      pips = [...gift.querySelectorAll('.pips i')], sendTree = document.querySelector('#sendTree');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const palette = ['#ff827b','#8effcf','#ffdb85','#9dcfff','#ffc2ea'];
 const tune = [392,440,392,329.63,392,440,392,329.63];
-let taps=0, lights = [], turn = 0, drag = null, burst = -10;
+let taps=0, lights = [], turn = 0, drag = null, burst = -10, hintTimer = 0, toastTimer = 0;
+function paintGift(){
+  const n = taps % 8, full = taps > 0 && n === 0;
+  pips.forEach((p, i) => p.classList.toggle('on', full || i < n));
+  giftLbl.textContent = full ? 'Merry Xmas' : 'Light up';
+}
 function resetGift(){
   taps=0; lights = []; turn = 0; drag = null; burst = -10;
-  gift.textContent = '✧ Tap to light · 0/8';
+  paintGift();
 }
-function light(x,y){
+function dismissHint(){ clearTimeout(hintTimer); bodyEl.classList.remove('hint'); }
+function toast(msg){
+  dismissHint();
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+}
+function light(x,y,quiet){
   const i = taps++, note = tune[i%8];
   if(lights.length===32) lights.shift();
   lights.push({x,y,t:curT,color:palette[(i+Math.floor(x))%5]});
-  if(Snd.on && Snd.bus && Snd.ctx && Snd.ctx.state==='running')
+  if(!quiet && Snd.on && Snd.bus && Snd.ctx && Snd.ctx.state==='running')
     vBox(Snd.ctx.currentTime+.01,note,.045,.15);
-  if(taps%8===0) burst=curT;
-  gift.textContent = taps%8 ? '✦ Light up · '+taps%8+'/8' : '★ Merry Christmas!';
+  if(taps%8===0){
+    burst=curT;
+    if(!quiet){ gift.classList.remove('done'); void gift.offsetWidth; gift.classList.add('done'); srEl.textContent='All eight lights are on. Merry Christmas!'; }
+  } else if(!quiet) srEl.textContent='Light '+(taps%8)+' of 8';
+  if(!quiet) dismissHint();
+  paintGift();
 }
 function autoLight(){
   const i=taps%8;
@@ -904,6 +1023,7 @@ function autoLight(){
 }
 gift.onclick=autoLight;
 cv.style.touchAction='pinch-zoom';
+const toScene=e=>({x:e.clientX/SC-DX, y:e.clientY/SC-DY});
 cv.onpointerdown=e=>{
   if(!running || !e.isPrimary || e.button!==0){ drag=null; return; }
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:turn,moved:false};
@@ -912,31 +1032,38 @@ cv.onpointerdown=e=>{
 cv.onpointermove=e=>{
   if(!drag || drag.id!==e.pointerId)return;
   const dx=e.clientX-drag.x;
-  if(Math.hypot(dx,e.clientY-drag.y)>8)drag.moved=true;
-  if(drag.moved)turn=drag.a+dx*5/cv.getBoundingClientRect().width;
+  if(Math.hypot(dx,e.clientY-drag.y)>8){ if(!drag.moved) dismissHint(); drag.moved=true; }
+  if(drag.moved)turn=drag.a+dx*5/(W*SC);
 };
 cv.onpointercancel=cv.onlostpointercapture=()=>{drag=null};
 cv.onpointerup=e=>{
   const d=drag; drag=null;
   if(!d || d.id!==e.pointerId || d.moved)return;
-  const b=cv.getBoundingClientRect(), x=(e.clientX-b.left)*W/b.width, y=(e.clientY-b.top)*HC/b.height-DY;
+  const {x,y}=toScene(e);
   if(y<Y0-45 || y>Y1+35 || Math.abs(x-CX)>R*clamp((y-Y0)/HF)+55)autoLight();
   else light(x,y);
 };
 function drawGift(t){
-  ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,DY*DPR);
+  ctx.save(); ctx.setTransform(DPR,0,0,DPR,DX*DPR,DY*DPR);
   ctx.textAlign='center'; ctx.textBaseline='middle';
   for(const p of lights){
-    ctx.fillStyle=ctx.shadowColor=p.color; ctx.shadowBlur=12*DPR;
-    ctx.font=(40+(reduce.matches?0:30*Math.max(0,1-(t-p.t)*2)))+'px monospace';
+    const age=Math.max(0,t-p.t), pop=reduce.matches?0:Math.max(0,1-age*2);
+    const tw=reduce.matches?1:0.82+0.18*Math.sin(t*2.6+p.x*0.05);
+    // a soft halo, then the star itself
+    const hr=34+26*pop, hg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,hr);
+    hg.addColorStop(0,p.color+'55'); hg.addColorStop(1,p.color+'00');
+    ctx.fillStyle=hg; ctx.fillRect(p.x-hr,p.y-hr,hr*2,hr*2);
+    ctx.globalAlpha=tw; ctx.fillStyle=ctx.shadowColor=p.color; ctx.shadowBlur=12*DPR;
+    ctx.font=(42+30*pop)+'px '+FONT;
     ctx.fillText('✦',p.x,p.y);
+    ctx.globalAlpha=1; ctx.shadowBlur=0;
   }
   const f=(t-burst)/2.4;
   if(f>=0 && f<1 && !reduce.matches){
-    ctx.shadowBlur=0; ctx.globalAlpha=1-f*f; ctx.font='32px monospace';
+    ctx.shadowBlur=0; ctx.globalAlpha=1-f*f; ctx.font='30px '+FONT;
     for(let i=0;i<64;i++){
       ctx.fillStyle=palette[i%5];
-      ctx.fillText(i%2?'*':'+',CX+Math.sin(i*17)*f*650,Y0-f*(240+i%7*70)+1300*f*f);
+      ctx.fillText(i%2?'*':'+',CX+Math.sin(i*17)*f*(650+DX*0.6),Y0-f*(240+i%7*70)+1300*f*f);
     }
   }
   ctx.restore();
@@ -949,28 +1076,44 @@ sendTree.onclick=async()=>{
   }catch(e){if(e.name==='AbortError')return}
   try{
     await navigator.clipboard.writeText(url);
-    sendTree.textContent='Copied ✓';
-    setTimeout(()=>sendTree.textContent='↗ Share',1800);
+    toast(lights.length ? 'Link copied · '+lights.length+' light'+(lights.length>1?'s':'')+' included' : 'Link copied');
   }catch{prompt('Copy this Christmas tree link',url)}
 };
 
+// live status line under the title: what the machine of each era would print
+let statusKey = '', accentKey = '';
+function paintChrome(t){
+  const deg = (((13 + 31.4 * t + turn * 57.2958) % 360) + 360) % 360, e = ERA;
+  let txt;
+  if (e < 0.5) txt = t < REVEAL1 ? '64K OK · READY.' : '64K OK · RUN';
+  else if (e < 1.5) txt = `XMAS.EXE  rot=${deg.toFixed(1).padStart(5,'0')}  lights=${String(S1.lightsOn||0).padStart(3,'0')}`;
+  else txt = `${Math.floor(yearAt(t))} · ${deg.toFixed(1).padStart(5,'0')}° · ${String(S2.lightsOn+lights.length).padStart(3,'0')} lights`;
+  if (txt !== statusKey) { statusKey = txt; statusEl.textContent = txt; }
+  const c = ERA_COL(e).map(v => v | 0).join(',');
+  if (c !== accentKey) { accentKey = c; document.documentElement.style.setProperty('--accent', c); }
+  const dock = t >= TB1 - 0.6 || lights.length > 0;
+  if (dock !== bodyEl.classList.contains('dock')) {
+    bodyEl.classList.toggle('dock', dock);
+    if (dock && taps === 0) { bodyEl.classList.add('hint'); clearTimeout(hintTimer); hintTimer = setTimeout(dismissHint, 9000); }
+  }
+}
+
 function powerOn() {
   if (running) return;
-  document.querySelector("#play").hidden=false;
   if(location.hash.startsWith('#lights=')){
     for(const pair of location.hash.slice(8,360).split('.').slice(0,32)){
       if(!/^\d{1,4}-\d{1,4}$/.test(pair))continue;
       const [x,y]=pair.split('-').map(Number);
-      if(x>=0 && x<=W && y>=Y0-45 && y<=Y1+35)light(x,y);
+      if(x>=0 && x<=W && y>=Y0-45 && y<=Y1+35)light(x,y,true);
     }
   }
   running = true; t0 = performance.now();
-  uiEl.classList.add('live');
+  bodyEl.classList.add('live');
   if (Snd.on) sndStart();                      // inside the user's gesture, so the browser lets the audio start
 }
 function replay() {
   resetGift();
-  t0 = performance.now(); btn.classList.remove('on'); btn.blur();
+  t0 = performance.now(); btn.classList.remove('on'); btn.blur(); dismissHint(); bodyEl.classList.remove('dock');
   if (Snd.on) sndStart();                      // picture and music restart together
 }
 btn.addEventListener('click', replay);
@@ -979,7 +1122,7 @@ for (const type of ['click', 'touchend', 'pointerup']) { cv.addEventListener(typ
 addEventListener('keydown', ev => {
   const k = ev.key.toLowerCase();
   if (!running) { if (k === 'm') { setSound(!Snd.on); return; } if (!ev.metaKey && !ev.ctrlKey && !ev.altKey && k.length === 1 || k === 'enter' || k === ' ') powerOn(); return; }
-  if (k === 'r') replay(); else if (k === 'm') setSound(!Snd.on);
+  if (k === 'r') replay(); else if (k === 'm') setSound(!Snd.on); else if (k === 'l' && !ev.metaKey && !ev.ctrlKey) autoLight();
 });
 // don't let the story (or the music) run on while the tab is hidden
 document.addEventListener('visibilitychange', () => {
@@ -990,15 +1133,15 @@ document.addEventListener('visibilitychange', () => {
 // the 1984 "power on" prompt
 function drawGate(now) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, HC);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, WC, HC);
   const fs = 28 * Math.min(UI, 1.7), cy = HC / 2;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `bold ${fs}px ${FONT}`; ctx.fillStyle = rgba(GRAY, 0.92);
-  ctx.fillText('XMAS BASIC 1.0', W / 2, cy - fs * 1.6);
+  ctx.fillText('XMAS BASIC 1.0', WC / 2, cy - fs * 1.6);
   ctx.font = `bold ${fs * 0.7}px ${FONT}`;
-  ctx.fillText('PRESS ANY KEY OR TAP TO POWER ON' + (Math.floor(now / 500) % 2 === 0 ? '█' : ' '), W / 2, cy);
+  ctx.fillText((WC < 1300 && UI > 1.6 ? 'TAP TO POWER ON' : 'PRESS ANY KEY OR TAP TO POWER ON') + (Math.floor(now / 500) % 2 === 0 ? '█' : ' '), WC / 2, cy);
   ctx.font = `${fs * 0.55}px ${FONT}`; ctx.fillStyle = rgba(GRAY, 0.45);
-  if (!sndBtn.hidden) ctx.fillText(Snd.on ? '♪ SOUND ON  ·  M TO MUTE' : '♪ SOUND OFF  ·  M TO UNMUTE', W / 2, cy + fs * 1.5);
+  if (!sndBtn.hidden) ctx.fillText(Snd.on ? '♪ SOUND ON  ·  M TO MUTE' : '♪ SOUND OFF  ·  M TO UNMUTE', WC / 2, cy + fs * 1.5);
 }
 
 addEventListener('resize', () => { setup(); if (running) frame(curT); else drawGate(performance.now()); });   // resizing clears the canvas
@@ -1018,10 +1161,10 @@ function loop(now) {
   const t = fixedT !== null ? parseFloat(fixedT) : (now - t0) / 1000;
   curT = t;
   btn.classList.toggle('on', t >= FINAL_T + 3.2);     // offered once the greeting has finished
-  frame(t); drawGift(t);
+  frame(t); drawGift(t); paintChrome(t);
   if (fixedT === null) { adapt(now, t); requestAnimationFrame(loop); }
 }
-if (fixedT !== null) uiEl.classList.add('live');
+if (fixedT !== null) bodyEl.classList.add('live');
 requestAnimationFrame(loop);
 </script>
 </body>
