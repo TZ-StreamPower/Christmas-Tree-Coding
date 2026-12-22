@@ -108,9 +108,9 @@ def street(C, area, holes=None, circus=True):
     import vehicles
     for x, y, a, tx in () if not circus else ((-4.9, 16.0, 193, 'LOOK RIGHT'), (.2, -4.4, 193, 'LOOK LEFT'), (-19.4, 12.6, 13, 'LOOK LEFT'), (-14.6, -7.0, 13, 'LOOK RIGHT'), (3.2, 12.9, 283, 'LOOK LEFT'), (4.2, 3.6, 103, 'LOOK RIGHT'), (-23.6, -1.0, 103, 'LOOK LEFT'), (-25.8, 7.6, 283, 'LOOK RIGHT')):
         a = math.radians(a - 90); c, s_ = math.cos(a), math.sin(a)
-        for k in range(16):                                    # slide into the carriageway until both lines clear the kerb
+        for k in range(24):                                    # slide into the carriageway until both lines clear the kerb
             q = Polygon([(x + c * u - s_ * v, y + s_ * u + c * v) for u, v in ((-1.0, -.62), (1.0, -.62), (1.0, .42), (-1.0, .42))])
-            if R.buffer(-.12).contains(q): break
+            if R.buffer(-.55).contains(q): break
             x, y = x - s_ * .1, y + c * .1
         else: print('marking still on the kerb', tx, round(x, 1), round(y, 1))
         for i, w in enumerate(tx.split()): vehicles.text(w, .42, 'paint', [[c, -s_, 0, x + s_ * i * .45], [s_, c, 0, y - c * i * .45], [0, 0, 1, z + .002], [0, 0, 0, 1]], C.col)

@@ -90,7 +90,7 @@ def build_selfridges(R=150):
             p = l.interpolate(s_); s_ += rnd.uniform(11, 16); k += 1
             if C.road.distance(p) < .6: p = C.road.boundary.interpolate(C.road.boundary.project(p)); p = Point(p.x, p.y)
             if any(b['g'].distance(p) < 3.2 for b in C.B if b['g'].distance(p) < 9) or any(d.distance(p) < 5 for d in cams): continue
-            if any(math.hypot(p.x - v[0][0], p.y - v[0][1]) < 7 for v in SHOTS.values()): continue      # no crown across the lens
+            if any(math.hypot(p.x - v[0][0], p.y - v[0][1]) < 7 for v in SHOTS.values()) or any(math.hypot(p.x - a, p.y - b) < 4.5 for a, b in C.lamps): continue      # no crown across the lens or a lamp
             a = rnd.uniform(0, 6.28); C.put(('plane', k % 3), lambda: trees.plane(k % 3), (p.x, p.y), np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]))
     people(C, 230, 12, ax=[line], x=()); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
 
@@ -135,6 +135,7 @@ def furniture(C, holes, circus=True):
                     if any(math.hypot(P[0] - a, P[1] - b) < 16 for a, b in lamps): continue
                     lamps.append(tuple(P))
                 C.put(k, fn, P - n * (.1 if i % 3 == 0 else .3), t, n)
+    C.lamps = lamps
     for x, y, a in () if not circus else ((-20.4, 20.6, 100), (-3.2, 23.1, 100), (-14.8, -13.8, 280), (3.0, -11.0, 280), (6.7, 14.7, 10), (8.1, .9, 10), (-28.9, 11.6, 190), (-27.0, -4.0, 190)):
         t = math.radians(a); n = np.array([math.cos(t), math.sin(t)]); C.put('signal', ST.signal, (x, y), (-n[1], n[0]), n)
 

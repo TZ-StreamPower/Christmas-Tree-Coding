@@ -196,7 +196,7 @@ def quadrant_screen(w, v):
     """Piccadilly Hotel section: arcade below, paired giant columns in front of the recessed wall."""
     g = G(); h = w / 2; r = min(2.35, h - .8); _qarch(g, w, v, r, 3.65); zb, zt = Q['f1'] + .3, 17.9; box(g, -h, h, -2.4, .1, Q['f1'], zb, 'stone'); _loggia(g, h, zb, zt, v, (-h + .62, h - .62), single=False); box(g, -h, h, -2.4, .08, zt, Q['top'], 'stone'); sweep(g, STRING(zt + .3, .22, .16), [-h, h], 'stone_plain'); _qtop(g, h, w); return g
 def quadrant_trim(g, u):
-    m = 'stone_plain'; sweep(g, STRING(Q['f1'] - .32, .34, .34), u, m); sweep(g, STRING(Q['l1'][1] + .62, .2, .1), u, m); sweep(g, STRING(Q['top'], .3, .24), u, m); sweep(g, CORNICE(Q['ent'] - .9, .9, 1.3), u, m); sweep(g, [(-.3, Q['ent']), (1.32, Q['ent']), (1.32, Q['ent'] + .04), (-.3, Q['ent'] + .08)], u, 'lead')
+    m = 'stone_plain'; sweep(g, STRING(Q['f1'] - .32, .34, .34), u, m); sweep(g, STRING(Q['top'], .3, .24), u, m); sweep(g, CORNICE(Q['ent'] - .9, .9, 1.3), u, m); sweep(g, [(-.3, Q['ent']), (1.32, Q['ent']), (1.32, Q['ent'] + .04), (-.3, Q['ent'] + .08)], u, 'lead')
 
 # ------------------------------------------------------------------ Selfridges, 1909-28
 # Levels from photograph 8063941003 (bay pitch 6.4 m, lens 1.6 m above the pavement); parapet cross-checks with the mapped 18.2 m total.
