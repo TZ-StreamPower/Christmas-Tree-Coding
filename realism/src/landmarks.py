@@ -1,7 +1,8 @@
 """Landmark elevations, proportioned from photographs (see references/streetview and REFERENCES.md).
 
 Tanner's Oxford Circus quadrants, Blomfield's Quadrant, Selfridges and the Leslie Green tube station.
-Heights are scaled so each parapet meets the surveyed building height; storey ratios come from photos."""
+Footprints are mapped; heights are NOT surveyed. Storey levels are read from photographs, then checked with
+solve_height.py. Only 78 of the 2771 mapped buildings carry a height, and those are cross-checks, not inputs."""
 from functools import lru_cache
 import mapbox_earcut as earcut
 from orders import *
@@ -197,38 +198,44 @@ def quadrant_trim(g, u):
     m = 'stone_plain'; sweep(g, STRING(Q['f1'] - .32, .34, .34), u, m); sweep(g, STRING(Q['l1'][1] + .62, .2, .1), u, m); sweep(g, STRING(Q['top'], .3, .24), u, m); sweep(g, CORNICE(Q['ent'] - .9, .9, 1.3), u, m); sweep(g, [(-.3, Q['ent']), (1.32, Q['ent']), (1.32, Q['ent'] + .04), (-.3, Q['ent'] + .08)], u, 'lead')
 
 # ------------------------------------------------------------------ Selfridges, 1909-28
-SF = dict(shop=5.1, pod=6.9, col=21.0, ent=24.0, par=25.1)
+# Levels from photograph 8063941003 (bay pitch 6.4 m, lens 1.6 m above the pavement); parapet cross-checks with the mapped 18.2 m total.
+SF = dict(shop=3.35, pod=4.75, col=16.1, att=(17.3, 19.0), ent=20.1, par=20.75)
 @lru_cache(None)
 def selfridges_bay(w, v, last=False, entrance=False, end=False):
     """Giant fluted Ionic column per bay before a dark cast-iron window wall; plain piers below."""
-    g = G(); h = w / 2; s = 'stone'; r = .84; pw = .78; o = h - pw; back = -1.55; m = 'stone_plain'
+    g = G(); h = w / 2; s = 'stone'; r = .76; pw = .72; o = h - pw; back = -1.45; m = 'stone_plain'
     for q in (-1, 1):
         a, b = (o, h) if q > 0 else (-h, -o); e0, e1 = (1, 0) if q > 0 else (0, 1); box(g, a, b, -.7, .1, .9, SF['shop'] - .1, s); box(g, a - .05 * e0, b + .05 * e1, -.7, .18, 0, .9, m)
-        for p, z0, z1 in ((.06, 4.1, 4.2), (.04, 4.5, 4.62), (.1, 4.72, 4.86), (.16, 4.86, 5.05)): box(g, a - p * e0, b + p * e1, -.7, .1 + p, z0, z1, m)
-    if not entrance: shop(g, -o, o, SF['shop'] - .05, v if v % 4 != 1 else 0, -.4, frame='bronze', base='granite', transom=4.0)
+        for p, z0, z1 in ((.05, 2.55, 2.64), (.04, 2.90, 3.0), (.1, 3.08, 3.2), (.15, 3.2, 3.33)): box(g, a - p * e0, b + p * e1, -.7, .1 + p, z0, z1, m)
+    if not entrance: shop(g, -o, o, SF['shop'] - .05, v if v % 4 != 1 else 0, -.4, frame='bronze', base='granite', transom=2.75)
     else:
-        room(g, -o, o, 0, SF['shop'], -2.4, 6); [box(g, x - .06, x + .06, -2.5, -2.3, 0, SF['shop'], 'bronze') for x in np.linspace(-o, o, 7)]; box(g, -o, o, -2.5, -2.2, 2.7, 3.0, 'bronze'); panel(g, -o, o, 0, SF['shop'], -2.4, 'shopglass'); [quad(g, [[q * o, 0, 0], [q * o, -2.4, 0], [q * o, -2.4, SF['shop']], [q * o, 0, SF['shop']]], s) for q in (-1, 1)]
+        room(g, -o, o, 0, SF['shop'], -2.4, 6); [box(g, x - .06, x + .06, -2.5, -2.3, 0, SF['shop'], 'bronze') for x in np.linspace(-o, o, 7)]; box(g, -o, o, -2.5, -2.2, 2.45, 2.65, 'bronze'); panel(g, -o, o, 0, SF['shop'], -2.4, 'shopglass'); [quad(g, [[q * o, 0, 0], [q * o, -2.4, 0], [q * o, -2.4, SF['shop']], [q * o, 0, SF['shop']]], s) for q in (-1, 1)]
         canopy(g, w)
     box(g, -h, h, -2.4, .04, SF['shop'], SF['pod'], s)
     if end: selfridges_end(g, h, v); return g
     z0, zt = SF['pod'], SF['col']; b = h - .62; wall(g, -h, h, z0, zt, [(-b, b, z0 + .3, zt - .3)], s, .3, back); fd = back - .1; H = (zt - .6 - z0) / 3; mt = 'bronze_green'; c = b * .52
     for k in range(3):
-        a = z0 + .3 + k * H; q0 = a + (1.25 if k else .1)
+        a = z0 + .3 + k * H; q0 = a + (1.02 if k else .1)
         for i, (x, y) in enumerate(((-b, -c - .13), (-c + .13, c - .13), (c + .13, b))):    # wide centre light between narrow side lights
             framed_window(g, x, y, q0, a + H, fd, (1,), (2.3, 1) if i != 1 else (2.3, 1), mt, .08, .05, .1, blind=(.95 if (v + i + k) % 3 == 0 else blind(v + i, k))); room(g, x, y, a + .2, a + H - .1, back - .8, light=lit(v + i, k))
         for x in (-c, c): cbox(g, x - .13, x + .13, fd - .05, fd + .24, a, a + H, mt); cbox(g, x - .07, x + .07, fd + .2, fd + .3, a + .1, a + H - .1, mt)
         if k:
-            box(g, -b, b, fd - .1, fd + .1, a, a + 1.25, mt); sweep(g, [(fd + .1, a + 1.12), (fd + .3, a + 1.17), (fd + .3, a + 1.25), (fd, a + 1.27)], [-b, b], mt); sweep(g, [(fd + .1, a - .02), (fd + .24, a + .02), (fd + .24, a + .12), (fd + .1, a + .14)], [-b, b], mt)
-            for x, ww in ((-(b + c) / 2, (b - c) / 2 - .24), (0, c - .28), ((b + c) / 2, (b - c) / 2 - .24)): cbox(g, x - ww, x + ww, fd + .1, fd + .16, a + .3, a + .98, mt); boss(g, x, fd + .15, a + .64, [(1, 0), (.8, .05), (.4, .05), (0, .09)], .24, .24, mt)
+            box(g, -b, b, fd - .1, fd + .1, a, a + 1.02, mt); sweep(g, [(fd + .1, a + .9), (fd + .3, a + .95), (fd + .3, a + 1.02), (fd, a + 1.04)], [-b, b], mt); sweep(g, [(fd + .1, a - .02), (fd + .24, a + .02), (fd + .24, a + .12), (fd + .1, a + .14)], [-b, b], mt)
+            for x, ww in ((-(b + c) / 2, (b - c) / 2 - .24), (0, c - .28), ((b + c) / 2, (b - c) / 2 - .24)): cbox(g, x - ww, x + ww, fd + .1, fd + .16, a + .24, a + .80, mt); boss(g, x, fd + .15, a + .52, [(1, 0), (.8, .05), (.4, .05), (0, .09)], .2, .2, mt)
     if entrance: clock(g, z0)
     col = column(round(zt - z0, 2), r); g.merge(col, (-h, -.62, z0)); last and g.merge(col, (h, -.62, z0)); _sftop(g, h, w); return g
 def _sftop(g, h, w):
-    s = 'stone_plain'; dentils(g, -h, h, SF['col'] + 1.55, .22, 0, .42, s); modillions(g, -h, h, SF['col'] + 1.83, .36, .1, 1.0, max(3, round(w / 1.0)), s); balustrade(g, -h + .55, h - .55, SF['ent'] + .02, SF['par'] - SF['ent'], -.3, mat=s); [box(g, q * h - (.55 if q > 0 else 0), q * h + (.55 if q < 0 else 0), -.6, .02, SF['ent'], SF['par'] + .12, 'stone') for q in (-1, 1)]
-    n = max(2, round(w / 1.7))                                  # lion masks and small attic lights in the frieze
-    for i in range(n): boss(g, -h + w * (i + .5) / n, .05, SF['ent'] - .22, [(1, 0), (.8, .09), (.4, .16), (0, .17)], .13, .13, s, 14)
+    """Attic storey over the order: framed centre light, narrow side lights, wreathed oval over every column, mutule cornice, low parapet."""
+    s = 'stone_plain'; z0, z1 = SF['att']; c = min(.8, h * .27); ho = [(-c, c, z0, z1), (-h * .73, -h * .73 + .62, z0, z1), (h * .73 - .62, h * .73, z0, z1)]; wall(g, -h, h, SF['col'] + 1.0, SF['ent'] - .75, ho, 'stone', .28)
+    for i, (a, b, x, y) in enumerate(ho): framed_window(g, a, b, x, y, -.2, (1, 1) if i == 0 else (1,), (1,), 'bronze_green', .06, .04, .08, blind=blind(i * 3, 1)); room(g, a - .1, b + .1, x - .1, y + .1, -.4, 4, lit(i, 3))
+    for q in (-1, 1): box(g, q * c - (.2 if q < 0 else 0), q * c + (.2 if q > 0 else 0), -.02, .1, z0 - .16, z1 + .2, s); cbox(g, q * c - (.13 if q < 0 else -.05), q * c + (.13 if q > 0 else -.05), .1, .15, z0 - .1, z1 + .12, s)
+    box(g, -c, c, -.02, .1, z1, z1 + .2, s); box(g, -c - .25, c + .25, -.02, .2, z0 - .22, z0 - .06, s); n = max(4, round(w / .8)); coffers = [(-h + w * (i + .5) / n) for i in range(n)]
+    for x in coffers: boss(g, x, -.02, SF['col'] + .5, [(1, 0), (.7, .03), (0, .05)], .1, .1, s, 12)
+    cartouche(g, -h, (z0 + z1) / 2 + .02, .04, .50, .70); dentils(g, -h, h, SF['ent'] - .95, .16, 0, .30, s); modillions(g, -h, h, SF['ent'] - .74, .30, .1, .85, max(3, round(w / .72)), s)
+    box(g, -h, h, -.5, -.12, SF['ent'], SF['par'], s); box(g, -h, h, -.56, -.06, SF['par'] - .1, SF['par'], s); [box(g, x - .16, x + .16, .62, .8, SF['ent'] + .02, SF['ent'] + .26, s) for x in np.linspace(-h, h, 5)[:-1] + w / 8]
 def canopy(g, w, dep=3.1):
     """1930s bronze canopy: gilt fringe over a backlit honeycomb soffit."""
-    h = w / 2 + .5; z = 4.55; box(g, -h, h, 0, dep, z + .08, z + .55, 'black'); box(g, -h, h, dep - .03, dep + .03, z - .06, z + .62, 'bronze')
+    h = w / 2 + .5; z = 3.45; box(g, -h, h, 0, dep, z + .08, z + .55, 'black'); box(g, -h, h, dep - .03, dep + .03, z - .06, z + .62, 'bronze')
     for i in range(int(2 * h / .22)): x = -h + .11 + i * .22; g.add([[x - .08, dep + .035, z + .12], [x + .08, dep + .035, z + .12], [x, dep + .09, z - .10], [x, dep + .06, z + .34]], [[0, 2, 1], [0, 1, 3]], 'gold')
     quad(g, [[-h, 0, z + .07], [h, 0, z + .07], [h, dep, z + .07], [-h, dep, z + .07]], 'soffit'); a = .42; dx, dy = 1.5 * a, math.sqrt(3) * a
     for i in range(int(2 * h / dx) + 1):
@@ -236,7 +243,7 @@ def canopy(g, w, dep=3.1):
             cx, cy = -h + i * dx, (j + .5 * (i % 2)) * dy; P = [(cx + a * math.cos(t), cy + a * math.sin(t)) for t in np.arange(4) * math.pi / 3]
             for (x0, y0), (x1, y1) in zip(P, P[1:]):
                 if all(-h < x < h for x in (x0, x1)) and all(0 < y < dep for y in (y0, y1)): tube(g, [(x0, y0, z + .05), ((x0 + x1) / 2, (y0 + y1) / 2, z + .05), (x1, y1, z + .05)], .018, 'black', 4)
-    for q in (-1, 1): tube(g, [(q * h * .8, dep - .2, z + .5), (q * h * .8, 1.6, 6.0), (q * h * .8, .1, 7.3)], .03, 'bronze')
+    for q in (-1, 1): tube(g, [(q * h * .8, dep - .2, z + .5), (q * h * .8, 1.6, 4.4), (q * h * .8, .1, 5.3)], .03, 'bronze')
 def clock(g, z0):
     """The Queen of Time group over the door, simplified to its masses."""
     box(g, -.9, .9, -.9, .5, z0, z0 + .5, 'stone_plain'); lathe(g, [(.42, 0), (.35, .5), (.22, .9), (.2, 1.7), (.3, 2.0), (.34, 2.2), (.12, 3.1), (.1, 3.6), (.13, 3.7), (.1, 3.95), (0, 4.05)], 18, 'bronze', (0, .1, z0 + .5)); boss(g, 0, .3, z0 + 5.1, [(1, 0), (1, .25), (.86, .3), (.84, .24), (0, .24)], .62, .62, 'gold', 32); boss(g, 0, .55, z0 + 5.1, [(1, 0), (0, .01)], .5, .5, 'signcream', 32); box(g, -.12, .12, .1, .34, z0 + 3.6, z0 + 4.55, 'bronze')
@@ -249,7 +256,9 @@ def selfridges_end(g, h, v):
     for k, (a, b, c, e) in enumerate(ho): framed_window(g, a, b, c, e, -.25, (1, 1), (2, 1), 'bronze_green', blind=blind(v, k)); room(g, a - .2, b + .2, c - .2, e + .2); box(g, a - .2, b + .2, 0, .16, c - .18, c, s); pediment(g, a - .25, b + .25, e + .3, .42, 0, .3, s, seg=k == 1)
     _sftop(g, h, 2 * h)
 def selfridges_trim(g, u):
-    m, c = 'stone_plain', SF['col']; p = SF['pod']; sweep(g, STRING(p - .5, .5, .5), u, m); sweep(g, STRING(SF['shop'] + .02, .2, .14), u, m); sweep(g, [(-2.4, c), (.3, c), (.3, c + .42), (.35, c + .44), (.35, c + .80), (.44, c + .90), (.44, c + .97), (.3, c + .99), (.3, c + 1.4), (.0, c + 1.55), (-2.4, c + 1.55)], u, m); sweep(g, CORNICE(SF['ent'] - 1.2, 1.2, 1.45), u, m); sweep(g, [(-.8, SF['ent']), (1.47, SF['ent']), (1.47, SF['ent'] + .04), (-.8, SF['ent'] + .1)], u, 'lead')
+    m, c, p, e = 'stone_plain', SF['col'], SF['pod'], SF['ent']; sweep(g, STRING(p - .34, .34, .42), u, m); sweep(g, STRING(SF['shop'] + .02, .16, .12), u, m)
+    sweep(g, [(-1.9, c), (.26, c), (.26, c + .26), (.31, c + .28), (.31, c + .56), (.36, c + .60), (.44, c + .70), (.5, c + .74), (.5, c + .86), (.1, c + 1.0), (-1.9, c + 1.0)], u, m)
+    sweep(g, CORNICE(e - .95, .95, 1.2), u, m); sweep(g, [(-.8, e), (1.22, e), (1.22, e + .04), (-.8, e + .1)], u, 'lead')
 
 # ------------------------------------------------------------------ Oxford Circus station, Leslie Green 1906, with offices over
 ST = dict(shop=3.9, spr=5.35, cor=8.4, f=(3.7, 3.5, 3.3, 3.1), par=23.2)

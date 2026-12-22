@@ -104,7 +104,7 @@ class City:
             tot = sum(x[1] for x in items); k = L / tot; u = 0
             for key_, w, fn in items: s.put(key_, fn, p + t * (u + w / 2) * k, t, o, sx=k); u += w
         if style == 'selfridges':
-            pv = 6.4; m = L - 2 * pv; c = max(1, round(m / 6.9)); w = round(m / c, 3)
+            pv = 6.4; m = L - 2 * pv; c = max(1, round(m / 6.4)); w = round(m / c, 3)
             for u in (pv / 2, L - pv / 2): s.put(('sfe', pv), lambda: LM.selfridges_bay(pv, 2, end=True), p + t * u, t, o)
             for i in range(c): v = rnd.randrange(8); e = L > 50 and i == c // 2; la = i == c - 1; s.put(('sf', w, v, la, e), lambda: LM.selfridges_bay(w, v, la, e), p + t * (pv + w * (i + .5)), t, o)
             return
