@@ -17,6 +17,8 @@ SHOTS = {  # loc, look, lens, options
  'quadrant': ((263.5, -529.5, 1.68), (392, -588, 11.5), 26, {}),
  'quadrant2': ((432, -590, 1.68), (330, -570, 10.5), 24, {}),
  'quadrant_air': ((470, -690, 70), (360, -565, 5), 32, {}),
+ 'selfridges': ((-676, -141.8, 1.68), (-800, -147, 12.5), 24, {}),
+ 'selfridges2': ((-729, -163.5, 1.68), (-752, -139, 12.5), 22, {}),
  'detail': ((-13, 6, 6.5), (5.5, 30, 15), 60, {}),
 }
 OV = {'95e75445-d7e1': dict(style='tanner', arcs=[((12.9, 23.0), (7.0, 28.8), (-.1, 32.7))]),
@@ -48,6 +50,26 @@ def build_circus(R=215):
         t = math.radians(a); T_ = np.array([math.sin(t), -math.cos(t)]); N_ = np.array([math.cos(t), math.sin(t)]); p = np.array([x, y])
         holes.append(Polygon([p + T_ * u + N_ * d for u, d in ((-1.3, 0), (1.3, 0), (1.3, -7), (-1.3, -7))])); C.put('subway', ST.subway, p, T_, N_)
     H = unary_union(holes); C.holes = H; ST.street(C, area, H); furniture(C, H); traffic(C); people(C); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
+
+def build_selfridges(R=150):
+    """Oxford Street between Duke Street and Orchard Street."""
+    c = np.array([-745., -150]); C = CT.City(center=tuple(c)); t0 = time.time(); area = Point(*c).buffer(R + 35, 32); ox = unary_union([g for r, g in C.roads if r.get('name') == 'Oxford Street'])
+    for b in C.B:
+        if b['g'].distance(Point(*c)) > R: continue
+        rr = random.Random(b['id']); fl = b.get('num_floors')
+        try:
+            if b['id'].startswith('c3680bda'): C.build(b, 'selfridges')
+            elif b['g'].distance(ox) < 15: C.build(b, rr.choice(('regent', 'portland', 'deco', 'warm', 'redbrick', 'modern')), max(4, min(fl or 5, 7)))
+            else: C.build(b, rr.choice(('redbrick', 'stock', 'redbrick', 'warm', 'portland')), max(3, fl or rr.choice((4, 5, 5, 6))))
+        except np.linalg.LinAlgError as e: print('skip', b['id'], e)
+    H = Point(c[0], c[1] + 9999).buffer(1); C.holes = H; ST.street(C, area, None, circus=False); furniture(C, H, circus=False); rnd = random.Random(3); cams = [Point(*v[0][:2]) for v in SHOTS.values() if v[0][2] < 3]
+    line = LineString([(-655, -133), (-700, -142), (-733, -149), (-784, -160), (-824, -169), (-890, -179)])
+    for off, sg in ((1.75, -1), (-1.75, 1)):                    # left-hand running either side of the centre line
+        l = line.offset_curve(off); s_ = 14 if sg > 0 else 22
+        while s_ < l.length - 10:
+            p, q = np.array(l.interpolate(s_).coords[0]), np.array(l.interpolate(s_ + 1).coords[0]); d = (q - p) * -sg; k = rnd.choice(('bus', 'cab', 'bus', 'cab', 'cab'))
+            V.place(C, k, *p, math.degrees(math.atan2(d[1], d[0])), rnd.choice((('98', 'Willesden'), ('390', 'Archway'), ('94', 'Acton Green'), ('139', 'Golders Green'))) if k == 'bus' else None); s_ += rnd.uniform(16, 42)
+    people(C, 230, 12, ax=[line], x=()); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
 
 def build_quadrant(R=170):
     """The Quadrant: Blomfield's curved ranges between Vigo Street and Piccadilly Circus."""
@@ -133,6 +155,6 @@ def render(s, shot, a):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('shots'); p.add_argument('--w', type=int, default=1600); p.add_argument('--h', type=int, default=900); p.add_argument('--spp', type=int, default=96); p.add_argument('--out', default=blend.ROOT + '/renders'); p.add_argument('--rot', type=float, default=98); p.add_argument('--wet', type=float, default=0); p.add_argument('--exp', type=float, default=.35); p.add_argument('--radius', type=float, default=215); p.add_argument('--zone', default=''); p.add_argument('--save'); a = p.parse_args()
     materials.WET['amount'] = a.wet; s = blend.reset(); c = s.cycles; c.samples = a.spp; c.use_denoising = True; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 8, 3, 4, 4, 12; c.sample_clamp_indirect = 6; s.render.use_persistent_data = True
-    (build_quadrant if 'quadrant' in (a.zone or a.shots) else build_circus)(*([] if 'quadrant' in (a.zone or a.shots) else [a.radius])); lookdev(s, a.wet, rot=a.rot, exposure=a.exp)
+    z = a.zone or a.shots; build_quadrant() if 'quadrant' in z else build_selfridges() if 'selfridges' in z else build_circus(a.radius); lookdev(s, a.wet, rot=a.rot, exposure=a.exp)
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=a.save, compress=True)
     for x in a.shots.split(','): render(s, x, a)

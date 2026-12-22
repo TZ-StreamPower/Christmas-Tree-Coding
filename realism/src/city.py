@@ -70,6 +70,7 @@ class City:
         d = F.STYLES.get(style)
         if style == 'tanner': H = F.T['par']; roofk = 3; key = None
         elif style == 'quadrant': H = Q['par']; roofk = 2; key = None
+        elif style == 'selfridges': H = SF['par']; roofk = 4; key = None
         else:
             q = dict(d); w0 = q.pop('w'); roofk = q.pop('roof'); fl = list(q['floors'])
             if floors: k = max(1, min(floors, 9) - 1); fl = (fl + [fl[-1]] * 9)[:k]
@@ -86,7 +87,7 @@ class City:
             if k == 'street':
                 es = (edge_style or {}).get(st, style)
                 if L < 2.2: s.pier(path, i, H, es, key)
-                else: s.run(P[i], t, o, L, es, key, w0 if es not in ('tanner', 'quadrant') else None, rnd, H)
+                else: s.run(P[i], t, o, L, es, key, w0 if es not in ('tanner', 'quadrant', 'selfridges') else None, rnd, H)
             else: s.back(P[i], t, o, L, H, k, rnd)
             i += 1
         s.trim(path, kinds, style, key, H); s.roof(b, path, kinds, H, roofk, style, rnd)
@@ -96,6 +97,11 @@ class City:
         import vehicles; q = np.asarray(p) + np.asarray(o) * d; s.inst += 1
         vehicles.text(name, size, mat, [[t[0], 0, o[0], q[0]], [t[1], 0, o[1], q[1]], [0, 1, 0, z], [0, 0, 0, 1]], s.col)
     def run(s, p, t, o, L, style, key, w0, rnd, H):
+        if style == 'selfridges':
+            pv = 6.4; m = L - 2 * pv; c = max(1, round(m / 6.9)); w = round(m / c, 3)
+            for u in (pv / 2, L - pv / 2): s.put(('sfe', pv), lambda: selfridges_bay(pv, 2, end=True), p + t * u, t, o)
+            for i in range(c): v = rnd.randrange(8); e = L > 50 and i == c // 2; la = i == c - 1; s.put(('sf', w, v, la, e), lambda: selfridges_bay(w, v, la, e), p + t * (pv + w * (i + .5)), t, o)
+            return
         if L > 9 and math.hypot(*(np.asarray(p) + t * L / 2 - s.C)) < 130:
             z = F.T['shop'] + .55 if style == 'tanner' else 5.0 if style == 'quadrant' else dict(key)['shop'] + .36
             if style != 'quadrant':
@@ -120,7 +126,7 @@ class City:
         for i in range(c):
             g = F.tanner_bay(round(w, 3), rnd.randrange(8), True, i == c - 1) if style == 'tanner' else quadrant_bay(round(w, 3), rnd.randrange(8)); m = u0 + w * (i + .5); s.raw(g, 'arcbay', lambda V: path(V + [m, 0, 0]))
     def pier(s, path, i, H, style, key):
-        g = G(); a, b = path.u[i], path.u[i + 1]; F.rusticated(g, a, b, .8, H - 1.2, .06, 'stone_plain' if style in ('tanner', 'quadrant', 'regent', 'portland') else dict(key)['mat']); box(g, a, b, -.5, .1, 0, .8, 'granite'); box(g, a, b, -.4, .05, H - 1.2, H, 'stone_plain'); s.raw(g, 'pier', path)
+        g = G(); a, b = path.u[i], path.u[i + 1]; F.rusticated(g, a, b, .8, H - 1.2, .06, 'stone_plain' if style in ('tanner', 'quadrant', 'selfridges', 'regent', 'portland') else dict(key)['mat']); box(g, a, b, -.5, .1, 0, .8, 'granite'); box(g, a, b, -.4, .05, H - 1.2, H, 'stone_plain'); s.raw(g, 'pier', path)
     def back(s, p, t, o, L, H, kind, rnd):
         g = G(); m = rnd.choice(('brick_yellow', 'brick_yellow', 'brick', 'render')); ho = []
         if kind == 'back' and L > 3: c = int(L / 2.9); w = L / c; ho = [(w * (i + .32), w * (i + .68), z, z + 1.8) for i in range(c) for z in np.arange(1.2, H - 3, 3.5)]
@@ -148,10 +154,11 @@ class City:
                 T = F.T; sweep(g, STRING(T['g1'] - .32, .36, .42), u, m); sweep(g, STRING(T['f1'] - .3, .42, .55), u, m); sweep(g, [(-.5, T['col']), (.12, T['col']), (.12, T['col'] + .28), (.16, T['col'] + .3), (.16, T['col'] + .58), (.24, T['col'] + .66), (.24, T['col'] + .72), (.1, T['col'] + .74), (.1, T['col'] + 1.2), (.0, T['col'] + 1.22)], u, m)
                 sweep(g, CORNICE(T['ent'] - 1.0, 1.0, 1.15), u, m); sweep(g, [(-.3, T['ent'] - .02), (1.17, T['ent'] - .02), (1.17, T['ent'] + .02), (-.3, T['ent'] + .08)], u, 'lead')
             elif style == 'quadrant': quadrant_trim(g, u)
+            elif style == 'selfridges': selfridges_trim(g, u)
             else:
                 d = dict(key); m = d.get('trim', d['mat']); top = F.commercial_top(key)
                 if d.get('cor'): sweep(g, CORNICE(top + .55, .85, .8), u, m); sweep(g, STRING(d['shop'] + .85 + d['floors'][0] - .12, .2, .16), u, m); sweep(g, [(-.3, top + 1.4), (.82, top + 1.4), (.82, top + 1.43), (-.3, top + 1.47)], u, 'lead')
-            w = {'tanner': .1, 'quadrant': .235}.get(style, .1); mt = 'stone_plain' if style in ('tanner', 'quadrant') else dict(key)['mat']
+            w = {'tanner': .1, 'quadrant': .235}.get(style, .1); mt = 'stone_plain' if style in ('tanner', 'quadrant', 'selfridges') else dict(key)['mat']
             for x in range(1, len(q.l)) if not whole else range(len(q.l)):   # solid quoins close every convex corner
                 c = q.t[x - 1][0] * q.t[x][1] - q.t[x - 1][1] * q.t[x][0]
                 if c > .3 and q.l[x] > .5 and q.l[x - 1] > .5:
@@ -167,7 +174,7 @@ class City:
         path = Path(ring, closed=True); kinds = []
         for i in range(len(ring)):                             # simplified edges inherit the frontage they came from
             m = ring[i] + path.t[i] * path.l[i] / 2; q = [LineString([full.q[j], full.q[j + 1]]).distance(Point(m)) + 3 * (1 - full.t[j] @ path.t[i]) for j in range(len(fk))]; kinds.append(fk[int(np.argmin(q))])
-        n = len(kinds); base = H - (1.0 if kind else .9); rise = {0: 0, 1: 2.7, 2: 3.6, 3: 6.4}[kind]; run_ = {0: 0, 1: 1.0, 2: 1.4, 3: 2.6}[kind]
+        n = len(kinds); base = H - (1.0 if kind else .9); rise = {0: 0, 1: 2.7, 2: 3.6, 3: 6.4, 4: 3.4}[kind]; run_ = {0: 0, 1: 1.0, 2: 1.4, 3: 2.6, 4: .25}[kind]; att = kind == 4; si = 3.2 if att else 1.0
         def inset(e):
             out = []
             for i in range(n):
@@ -175,15 +182,15 @@ class City:
                 x = np.linalg.solve(A, [o1, o2]) if abs(np.linalg.det(A)) > .12 else (n1 + n2) / 2 * (o1 + o2) / 2
                 l = np.hypot(*x); x = x * min(1, 7 / max(l, 1e-6)); out.append(path.p[i] + x)
             return np.array(out)
-        st = [k[0] == 'street' for k in kinds]; a = inset([1.0 if q else .3 for q in st]); c = inset([1.0 + run_ if q else .3 for q in st])
+        st = [k[0] == 'street' for k in kinds]; a = inset([si if q else .3 for q in st]); c = inset([si + run_ if q else .3 for q in st])
         if kind and (not Polygon(c).is_valid or Polygon(c).area < .35 * b['g'].area): return s.roof(b, path, kinds, H, 0, style, rnd)
         g = G(); zt = base + rise
         if kind:
             for i in range(n):
                 j = (i + 1) % n; L = path.l[i]; w = G(); e = np.array([[*a[i], base], [*a[j], base], [*c[j], zt], [*c[i], zt]]); t3 = np.r_[path.t[i], 0]
-                quad(w, e, 'slate' if st[i] else 'brick_yellow'); me = blend.to_mesh(w, 'mansard', lambda V: V)
+                quad(w, e, ('stone' if att else 'slate') if st[i] else 'brick_yellow'); me = blend.to_mesh(w, 'mansard', lambda V: V)
                 me.uv_layers[0].data.foreach_set('uv', np.c_[(e - e[0]) @ t3, np.r_[0, 0, 1, 1] * math.hypot(rise, run_)].astype('f').ravel()); blend.link(me, col=s.col)
-                if st[i] and L > 3:
+                if st[i] and L > 3 and not att:
                     dw = 1.75 if kind == 3 else 1.6; m = max(1, round(L / (3.15 if kind == 3 else 2.9)))
                     for r in range(2 if kind == 3 else 1):
                         z = base + (.55 if r == 0 else 3.55); ins = 1.0 + run_ * (z - base) / rise; hh = 2.0 if r == 0 else 1.45; mm = m if r == 0 else max(1, m - 1)
@@ -243,3 +250,34 @@ def quadrant_bay(w, v):
     return g
 def quadrant_trim(g, u):
     m = 'stone_plain'; sweep(g, STRING(Q['f1'] - .34, .4, .5), u, m); sweep(g, STRING(Q['f1'] + 3.62, .28, .16), u, m); sweep(g, STRING(Q['top'], .3, .28), u, m); sweep(g, CORNICE(Q['ent'] - .85, .85, 1.25), u, m); sweep(g, [(-.3, Q['ent']), (1.27, Q['ent']), (1.27, Q['ent'] + .04), (-.3, Q['ent'] + .08)], u, 'lead')
+
+# ---------------------------------------------------------------- Selfridges, 1909-28: giant Ionic order before a metal-framed curtain wall
+SF = dict(shop=5.3, pod=6.9, col=21.0, ent=24.0, par=25.1)
+@lru_cache(None)
+def selfridges_bay(w, v, last=False, entrance=False, end=False):
+    g = G(); h = w / 2; s = 'stone'; r = .86; pw = 1.0; o = h - pw; back = -2.35
+    for q in (-1, 1): a, b = (o, h) if q > 0 else (-h, -o); F.rusticated(g, a, b, .95, SF['shop'] + .5, .1); cbox(g, a, b, -.7, .2, 0, .95, 'granite_grey')
+    if not entrance: F.shop(g, -o, o, SF['shop'], v if v % 4 != 1 else 0, -.45, frame='bronze', base='granite', transom=4.1)
+    else:
+        room(g, -o, o, 0, SF['shop'], -2.4, 6); [box(g, x - .06, x + .06, -2.5, -2.3, 0, SF['shop'], 'bronze') for x in np.linspace(-o, o, 7)]; box(g, -o, o, -2.5, -2.2, 2.7, 3.0, 'bronze'); panel(g, -o, o, 0, SF['shop'], -2.4, 'shopglass'); [quad(g, [[q * o, 0, 0], [q * o, -2.4, 0], [q * o, -2.4, SF['shop']], [q * o, 0, SF['shop']]], s) for q in (-1, 1)]
+        box(g, -o - .4, o + .4, 0, 2.9, 4.45, 4.75, 'bronze'); [box(g, x - .02, x + .02, 0, 2.85, 4.4, 4.45, 'lamp') for x in np.linspace(-o, o, 9)]; [tube(g, [(q * o * .9, 2.7, 4.75), (q * o * .9, .1, 7.2)], .03, 'bronze') for q in (-1, 1)]
+    box(g, -h, h, -2.4, 0, SF['shop'], SF['pod'], s); cbox(g, -o + .2, o - .2, 0, .05, SF['shop'] + .3, SF['pod'] - .6, s)
+    if end:                                                    # solid terminal pavilion with paired window
+        rusticate_top(g, h, v); return g
+    z0, zt = SF['pod'], SF['col']; b = h - .55; wall(g, -h, h, z0, zt, [(-b, b, z0 + .5, zt - .3)], s, .3, back); fd = back - .1; H = (zt - .3 - z0 - .5) / 3
+    for k in range(3):
+        a = z0 + .5 + k * H; framed_window(g, -b, b, a + (1.15 if k else 0), a + H, fd, (1, 1, 1, 1, 1, 1), (2.6, 1), 'bronze_green', .09, .05, .1, blind=F.blind(v, k)); room(g, -b, b, a + .2, a + H - .1, back - .8, light=F.lit(v, k))
+        if k: box(g, -b, b, fd - .1, fd + .06, a, a + 1.15, 'bronze_green'); [cbox(g, x - b / 6 + .12, x + b / 6 - .12, fd + .06, fd + .11, a + .18, a + .97, 'bronze_green') for x in (np.arange(6) - 2.5) * b / 3]; sweep(g, [(fd, a + 1.1), (fd + .18, a + 1.13), (fd + .18, a + 1.2), (fd, a + 1.22)], [-b, b], 'bronze_green')
+        for x in (-b / 3, b / 3): cbox(g, x - .11, x + .11, fd, fd + .2, a, a + H, 'bronze_green')
+    c = column(round(zt - z0, 2), r); g.merge(c, (-h, -.95, z0)); last and g.merge(c, (h, -.95, z0)); rail_z = z0
+    balustrade(g, -h + 1.25, h - 1.25, z0, 1.0, -.35)
+    dentils(g, -h, h, SF['col'] + 1.55, .22, 0, .42, s); modillions(g, -h, h, SF['col'] + 1.83, .36, .1, 1.0, max(3, round(w / 1.0)), s); top_(g, h); return g
+def top_(g, h): balustrade(g, -h + .55, h - .55, SF['ent'] + .02, SF['par'] - SF['ent'], -.3); [cbox(g, q * h - (.55 if q > 0 else 0), q * h + (.55 if q < 0 else 0), -.6, .02, SF['ent'], SF['par'] + .12, 'stone') for q in (-1, 1)]
+def rusticate_top(g, h, v):
+    s = 'stone'; o = 1.35; z = SF['pod']
+    for q in (-1, 1): a, b = (o, h) if q > 0 else (-h, -o); F.rusticated(g, a, b, z, SF['col'], .06, course=.62)
+    H = (SF['col'] - z) / 3; ho = [(-o + .3, o - .3, z + k * H + .8, z + (k + 1) * H - .7) for k in range(3)]; wall(g, -o, o, z, SF['col'], ho, s, .35)
+    for k, (a, b, c, e) in enumerate(ho): framed_window(g, a, b, c, e, -.25, (1, 1), (2, 1), 'bronze_green', blind=F.blind(v, k)); room(g, a - .2, b + .2, c - .2, e + .2); box(g, a - .2, b + .2, 0, .16, c - .18, c, s); pediment(g, a - .25, b + .25, e + .3, .42, 0, .3, s, seg=k == 1)
+    dentils(g, -h, h, SF['col'] + 1.55, .22, 0, .42, s); modillions(g, -h, h, SF['col'] + 1.83, .36, .1, 1.0, 4, s); top_(g, h)
+def selfridges_trim(g, u):
+    m, c = 'stone', SF['col']; sweep(g, STRING(SF['pod'] - .45, .45, .45), u, m); sweep(g, [(-2.4, c), (.0, c), (.0, c + .42), (.05, c + .44), (.05, c + .86), (.14, c + .95), (.14, c + 1.02), (.0, c + 1.04), (.0, c + 1.55), (-2.4, c + 1.55)], u, m); sweep(g, CORNICE(SF['ent'] - 1.2, 1.2, 1.45), u, m); sweep(g, [(-.8, SF['ent']), (1.47, SF['ent']), (1.47, SF['ent'] + .04), (-.8, SF['ent'] + .1)], u, 'lead')
