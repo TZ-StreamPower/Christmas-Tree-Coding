@@ -12,7 +12,7 @@ def get(url, wait=True):
         except urllib.error.HTTPError as e:
             if e.code not in (429, 503): raise
             if not wait: raise Throttled
-            s = max(int(e.headers.get('Retry-After') or 600), 60); print(f'throttled, waiting {s}s', flush=True); time.sleep(s + 5)
+            s = int(e.headers.get('Retry-After') or 600); print(time.strftime('%H:%M'), url.split('/')[2], e.code, f'waiting {s}s as asked', flush=True); time.sleep(s + 2)
 def api(**kw): return json.loads(get(API + urllib.parse.urlencode({'format': 'json', 'formatversion': 2, 'action': 'query', 'maxlag': 5, **kw})))
 def thumb(f, w=3840):
     f = f.replace(' ', '_'); h = hashlib.md5(f.encode()).hexdigest(); q = urllib.parse.quote(f, safe='()_,-.')
@@ -29,7 +29,8 @@ def main(lst, out):
     items = json.load(open(lst)); os.makedirs(out, exist_ok=True)
     pv = f'{out}/provenance.json'; rec = {r['id']: r for r in json.load(open(pv))} if os.path.exists(pv) else {}
     todo = [i for i in items if i['id'] not in rec]
-    meta = info([i['file'] for i in todo]) if todo else {}
+    mf = f'{out}/commons-metadata.json'; meta = json.load(open(mf)) if os.path.exists(mf) else {}      # keep answers, so a restart asks nothing twice
+    if any(i['file'] not in meta for i in todo): meta.update(info([i['file'] for i in todo])); json.dump(meta, open(mf, 'w'), ensure_ascii=False, indent=1); print('metadata for', len(meta), 'files', flush=True)
     for it in todo:
         p = meta[it['file']]
         if 'imageinfo' not in p: print('MISSING', it['id'], it['file'], flush=True); continue

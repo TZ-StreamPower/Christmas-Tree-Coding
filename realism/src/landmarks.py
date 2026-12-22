@@ -2,7 +2,7 @@
 
 Tanner's Oxford Circus quadrants, Blomfield's Quadrant, Selfridges and the Leslie Green tube station.
 Footprints are mapped; heights are NOT surveyed. Storey levels are read from photographs, then checked with
-solve_height.py. Only 78 of the 2771 mapped buildings carry a height, and those are cross-checks, not inputs."""
+height_checks.py. Only 78 of the 2771 mapped buildings carry a height, and those are cross-checks, not inputs."""
 from functools import lru_cache
 import mapbox_earcut as earcut
 from orders import *
@@ -147,14 +147,15 @@ def tanner_trim(g, u):
     z = T['att']; sweep(g, [(-.45, z), (-.12, z), (-.05, z + .06), (.05, z + .12), (.05, z + .2), (-.45, z + .23)], u, 'stone_plain')
 
 # ------------------------------------------------------------------ Blomfield, The Quadrant 1923-28
-Q = dict(shop=4.55, mez=(4.95, 7.45), f1=8.25, l1=(8.95, 11.85), l2=(13.1, 15.2), l3=(16.45, 18.15), top=19.1, ent=20.7, par=21.2)
+# Photograph 7454733862, scaled by people standing at the wall: first string 7.4 m, wall-top string 19.1 m (18.2 to 20.0), bays 8.4 m, piers 1.6 m.
+Q = dict(shop=4.0, mez=(4.4, 6.65), f1=7.4, l1=(8.15, 11.25), l2=(12.85, 15.35), l3=(16.8, 18.7), top=19.1, ent=20.7, par=21.2)
 def _qtop(g, h, w):
     modillions(g, -h, h, Q['ent'] - 1.0, .36, .08, .95, max(3, round(w / .72)), 'stone_plain'); dentils(g, -h, h, Q['ent'] - 1.2, .14, 0, .26, 'stone_plain'); box(g, -h, h, -.5, .06, Q['top'], Q['ent'] - .9, 'stone'); box(g, -h, h, -.4, -.1, Q['ent'], Q['ent'] + .3, 'stone_plain'); rail(g, -h, h, Q['ent'] + .28, -.2, .8, pitch=.2)
 def _white(g, a, b, z0, z1, v, k, rows, d=-.2, cols=(1, 1, 1, 1)): framed_window(g, a, b, z0, z1, d, cols, rows, 'white', .06, .03, .08, blind=blind(v, k)); room(g, a - .2, b + .2, z0 - .2, z1 + .2, d - .3, 4.5, lit(v, k))
 @lru_cache(None)
 def quadrant_bay(w, v):
     """Standard range: plate shopfront, railed triple window, three storeys of plain ashlar."""
-    g = G(); h = w / 2; m = 'stone_plain'; pw = .62; o = h - pw; zc = Q['mez'][1] + .1
+    g = G(); h = w / 2; m = 'stone_plain'; pw = .8; o = h - pw; zc = Q['mez'][1] + .1
     for q in (-1, 1): a, b = (o, h) if q > 0 else (-h, -o); rusticated(g, a, b, .5, zc, .2, course=.5, gap=.05); box(g, a, b, -.7, .24, 0, .5, 'granite_grey')
     shop(g, -o, o, Q['shop'], v, -.35); box(g, -o, o, -.5, -.1, Q['shop'], Q['mez'][0], 'bronze'); t = (2 * o - .5) / 3
     for i in range(3): a = -o + i * (t + .25); _white(g, a, a + t, *Q['mez'], v + i, 0, (1, 1, 1, 1), -.25); i and box(g, a - .25, a, -.4, -.02, Q['mez'][0], zc, m)
@@ -188,12 +189,12 @@ def _loggia(g, a, zb, zt, v, cols, dep=2.3, single=True):
 @lru_cache(None)
 def quadrant_pavilion(w, v):
     """Terminal pavilion: great arch below, two columns in antis above."""
-    g = G(); h = w / 2; r = min(2.75, h - 1.15); _qarch(g, w, v, r, 4.35); zb, zt = Q['f1'] + .95, 17.9; a = r - .05
+    g = G(); h = w / 2; r = min(2.75, h - 1.15); _qarch(g, w, v, r, 3.5); zb, zt = Q['f1'] + .95, 17.9; a = r - .05
     for q in (-1, 1): x, y = (a, h) if q > 0 else (-h, -a); rusticated(g, x, y, Q['f1'], Q['top'], .14, course=.5, gap=.045)
     box(g, -a, a, -2.4, .1, Q['f1'], zb, 'stone'); _loggia(g, a, zb, zt, v, (-a * .42, a * .42)); box(g, -a, a, -2.4, .08, zt, Q['top'], 'stone'); sweep(g, STRING(zt + .3, .22, .16), [-a, a], 'stone_plain'); _qtop(g, h, w); return g
 def quadrant_screen(w, v):
     """Piccadilly Hotel section: arcade below, paired giant columns in front of the recessed wall."""
-    g = G(); h = w / 2; r = min(2.35, h - .8); _qarch(g, w, v, r, 4.5); zb, zt = Q['f1'] + .3, 17.9; box(g, -h, h, -2.4, .1, Q['f1'], zb, 'stone'); _loggia(g, h, zb, zt, v, (-h + .62, h - .62), single=False); box(g, -h, h, -2.4, .08, zt, Q['top'], 'stone'); sweep(g, STRING(zt + .3, .22, .16), [-h, h], 'stone_plain'); _qtop(g, h, w); return g
+    g = G(); h = w / 2; r = min(2.35, h - .8); _qarch(g, w, v, r, 3.65); zb, zt = Q['f1'] + .3, 17.9; box(g, -h, h, -2.4, .1, Q['f1'], zb, 'stone'); _loggia(g, h, zb, zt, v, (-h + .62, h - .62), single=False); box(g, -h, h, -2.4, .08, zt, Q['top'], 'stone'); sweep(g, STRING(zt + .3, .22, .16), [-h, h], 'stone_plain'); _qtop(g, h, w); return g
 def quadrant_trim(g, u):
     m = 'stone_plain'; sweep(g, STRING(Q['f1'] - .32, .34, .34), u, m); sweep(g, STRING(Q['l1'][1] + .62, .2, .1), u, m); sweep(g, STRING(Q['top'], .3, .24), u, m); sweep(g, CORNICE(Q['ent'] - .9, .9, 1.3), u, m); sweep(g, [(-.3, Q['ent']), (1.32, Q['ent']), (1.32, Q['ent'] + .04), (-.3, Q['ent'] + .08)], u, 'lead')
 

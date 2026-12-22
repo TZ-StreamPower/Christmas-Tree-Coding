@@ -128,7 +128,7 @@ class City:
             if L > 9: s.sign(p + t * L / 2, t, o, LM.ST['shop'] + .52, .62, 'OXFORD CIRCUS STATION' if L > 14 else 'OXFORD CIRCUS', .06, 'gold')
             return
         if style == 'quadrant':
-            it = []; pv = 8.4; two = L > 32; one = L > 15 and not two; m = L - pv * (2 if two else 1 if one else 0); c = max(1, round(m / 6.6)); w = snap(m / c); pav = (('qp', 1), pv, lambda: LM.quadrant_pavilion(pv, 1))
+            it = []; pv = 8.4; two = L > 32; one = L > 15 and not two; m = L - pv * (2 if two else 1 if one else 0); c = max(1, round(m / 8.3)); w = snap(m / c); pav = (('qp', 1), pv, lambda: LM.quadrant_pavilion(pv, 1))
             if two or one: it.append(pav)
             for i in range(c): v = rnd.randrange(8); it.append((('q', w, v), w, (lambda v=v: LM.quadrant_bay(w, v))))
             if two: it.append(pav)
@@ -139,7 +139,7 @@ class City:
         L = u1 - u0
         if style == 'tanner': c = max(1, round(L / 5.4)); B = [(L / c, (lambda w, v, i=i: LM.tanner_arc(w, v, i == 0, i == c - 1))) for i in range(c)]
         else:                                                   # Quadrant ranges: arched pavilions, plain bays, and one long column screen
-            pv, w0 = 8.4, 6.6; q_, pav = (lambda w, v: LM.quadrant_bay(w, v)), (lambda w, v: LM.quadrant_pavilion(w, v)); n = max(1, round((L - 2 * pv) / w0))
+            pv, w0 = 8.4, 8.3; q_, pav = (lambda w, v: LM.quadrant_bay(w, v)), (lambda w, v: LM.quadrant_pavilion(w, v)); n = max(1, round((L - 2 * pv) / w0))
             B = [(w0, q_)] * max(1, round(L / w0)) if L < 34 else [(pv, pav)] + [(w0, q_)] * n + [(pv, pav)]
             if L > 95: k = 7; r_ = max(2, round((L - 2 * pv - k * 6.2) / w0)); a = r_ // 2; B = [(w0, q_)] * a + [(pv, pav)] + [(6.2, LM.quadrant_screen)] * k + [(pv, pav)] + [(w0, q_)] * (r_ - a)
         k = L / sum(b[0] for b in B); u = u0

@@ -21,6 +21,7 @@ SHOTS = {  # loc, look, lens, options
  'selfridges': ((-676, -141.8, 1.68), (-800, -147, 12.5), 24, {}),
  'selfridges2': ((-729, -163.5, 1.68), (-752, -139, 12.5), 22, {}),
  'match_nw': ((12.07, -31.56, 2.6), (12.07 - 57.04, -31.56 + 82.13, 2.6 + 15.42), 35.9, {'tilt': 1}),   # solved from photo 1413465713
+ 'match_sf': ((-799.86, -154.29, 1.6), (-715.23, -109.59, 30.58), 29.1, {'tilt': 1}),   # solved from photo 8063941003
  'detail': ((-13, 6, 6.5), (5.5, 30, 15), 60, {}),
 }
 OV = {'95e75445-d7e1': dict(style='tanner', arcs=[((12.9, 23.0), (7.0, 28.8), (-.1, 32.7))]),
@@ -89,6 +90,7 @@ def build_selfridges(R=150):
             p = l.interpolate(s_); s_ += rnd.uniform(11, 16); k += 1
             if C.road.distance(p) < .6: p = C.road.boundary.interpolate(C.road.boundary.project(p)); p = Point(p.x, p.y)
             if any(b['g'].distance(p) < 3.2 for b in C.B if b['g'].distance(p) < 9) or any(d.distance(p) < 5 for d in cams): continue
+            if any(math.hypot(p.x - v[0][0], p.y - v[0][1]) < 7 for v in SHOTS.values()): continue      # no crown across the lens
             a = rnd.uniform(0, 6.28); C.put(('plane', k % 3), lambda: trees.plane(k % 3), (p.x, p.y), np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]))
     people(C, 230, 12, ax=[line], x=()); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
 
