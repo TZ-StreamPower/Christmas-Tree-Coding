@@ -8,12 +8,15 @@ from shapely.ops import unary_union
 from geom import *; import blend, materials, facades as F, city as CT, street as ST, vehicles as V
 
 SHOTS = {  # loc, look, lens, options
- 'hero': ((-24.8, -12.6, 1.62), (4.0, 28, 9.4), 22, {}),
+ 'hero': ((-21.6, -10.4, 1.62), (4.6, 28, 9.8), 21, {}),
  'east': ((-17, 12.5, 1.7), (60, 27, 6.5), 26, {}),
- 'west': ((24, 8.5, 1.7), (-60, -9, 7.5), 28, {}),
- 'south': ((-9.5, 27, 1.7), (6, -60, 7.5), 28, {}),
+ 'west': ((6.2, 8.75, 1.68), (-60, -8, 8.5), 26, {}),
+ 'south': ((-12.75, 19.6, 1.68), (5.5, -60, 7.5), 26, {}),
  'aerial': ((-72, -78, 62), (8, 14, 5), 30, {}),
  'plan': ((-6, -30, 150), (-6, 3, 0), 32, {}),
+ 'quadrant': ((263.5, -529.5, 1.68), (392, -588, 11.5), 26, {}),
+ 'quadrant2': ((432, -590, 1.68), (330, -570, 10.5), 24, {}),
+ 'quadrant_air': ((470, -690, 70), (360, -565, 5), 32, {}),
  'detail': ((-13, 6, 6.5), (5.5, 30, 15), 60, {}),
 }
 OV = {'95e75445-d7e1': dict(style='tanner', arcs=[((12.9, 23.0), (7.0, 28.8), (-.1, 32.7))]),
@@ -46,9 +49,30 @@ def build_circus(R=215):
         holes.append(Polygon([p + T_ * u + N_ * d for u, d in ((-1.3, 0), (1.3, 0), (1.3, -7), (-1.3, -7))])); C.put('subway', ST.subway, p, T_, N_)
     H = unary_union(holes); C.holes = H; ST.street(C, area, H); furniture(C, H); traffic(C); people(C); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
 
-def furniture(C, holes):
+def build_quadrant(R=170):
+    """The Quadrant: Blomfield's curved ranges between Vigo Street and Piccadilly Circus."""
+    c = np.array([365., -560]); C = CT.City(center=tuple(c)); t0 = time.time(); area = Point(*c).buffer(R + 35, 32); rs = unary_union([g for r, g in C.roads if r.get('name') == 'Regent Street' and r['class'] == 'primary'])
+    for b in C.B:
+        if b['g'].distance(Point(*c)) > R: continue
+        m = b['g'].centroid; rr = random.Random(b['id']); fl = b.get('num_floors')
+        try:
+            if b['g'].distance(rs) < 13 and m.y < -520 and m.x > 255: C.build(b, 'quadrant', curve=True)
+            elif b['g'].distance(rs) < 15: C.build(b, rr.choice(('regent', 'portland')), 5)
+            else: C.build(b, rr.choice(('redbrick', 'stock', 'render', 'warm', 'portland')), max(3, fl or rr.choice((4, 5, 5, 6))))
+        except np.linalg.LinAlgError as e: print('skip', b['id'], e)
+    H = Point(c[0], c[1] + 9999).buffer(1); C.holes = H; ST.street(C, area, None, circus=False); furniture(C, H, circus=False)
+    ax = [g for r, g in C.roads if r.get('name') == 'Regent Street' and r['class'] == 'primary' and g.intersects(area) and g.length > 20]; cams = [Point(*v[0][:2]) for v in SHOTS.values() if v[0][2] < 3]; rnd = random.Random(8); pos = []
+    for g in ax:                                               # traffic follows the mapped one-way lines
+        s_ = rnd.uniform(4, 16)
+        while s_ < g.length - 8:
+            p, q = np.array(g.interpolate(s_).coords[0]), np.array(g.interpolate(s_ + 2).coords[0]); k = rnd.choice(('bus', 'cab', 'cab', 'cab', 'bus', 'van', 'car1', 'car2', 'car4')); P = Point(p)
+            if P.within(area.buffer(-25)) and all(d.distance(P) > 9 for d in cams) and all(math.hypot(*(p - o)) > 11 for o in pos): pos.append(p); V.place(C, k, *p, math.degrees(math.atan2(*(q - p)[::-1])), rnd.choice((('159', 'Streatham'), ('12', 'Dulwich'), ('88', 'Camden Town'), ('453', 'Deptford'))) if k == 'bus' else None)
+            s_ += rnd.uniform(13, 34)
+    people(C, 210, 6, ax=ax, x=()); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
+
+def furniture(C, holes, circus=True):
     """Lamps, bins, bollards and signals set out along the real kerb line, clear of doors and stairs."""
-    rnd = random.Random(9); edge = C.road.buffer(.95).boundary; bl = unary_union([b['g'] for b in C.B if b['g'].distance(Point(-5, 4)) < 260]).buffer(.7)
+    rnd = random.Random(9); lamps = []; cams = [Point(*v[0][:2]) for v in SHOTS.values() if v[0][2] < 3]; edge = C.road.buffer(.95).boundary; bl = unary_union([b['g'] for b in C.B if b['g'].distance(Point(*C.C)) < 260]).buffer(.7)
     for nm, sp in (('Regent Street', 27), ('Oxford Street', 27)):
         c = unary_union([g for r, g in C.roads if r.get('name') == nm and r['class'] in ('primary', 'pedestrian')]).buffer(11)
         for l in getattr(edge.intersection(c), 'geoms', [edge.intersection(c)]):
@@ -60,8 +84,13 @@ def furniture(C, holes):
                 if bl.contains(p) or holes.distance(p) < 1.5 or C.road.distance(p) < .5: continue
                 fn = (ST.lamp_regent, ST.bin_, ST.bench)[i % 3]; k = fn.__name__
                 if fn is ST.bench and rnd.random() < .5: continue
+                if cams and min(c.distance(p) for c in cams) < 7.5: continue
+                if fn is ST.lamp_regent:
+                    if math.hypot(P[0] + 21.6, P[1] + 10.4) < 13: continue
+                    if any(math.hypot(P[0] - a, P[1] - b) < 16 for a, b in lamps): continue
+                    lamps.append(tuple(P))
                 C.put(k, fn, P - n * (.1 if i % 3 == 0 else .3), t, n)
-    for x, y, a in ((-20.4, 20.6, 100), (-3.2, 23.1, 100), (-14.8, -13.8, 280), (3.0, -11.0, 280), (6.7, 14.7, 10), (8.1, .9, 10), (-28.9, 11.6, 190), (-27.0, -4.0, 190)):
+    for x, y, a in () if not circus else ((-20.4, 20.6, 100), (-3.2, 23.1, 100), (-14.8, -13.8, 280), (3.0, -11.0, 280), (6.7, 14.7, 10), (8.1, .9, 10), (-28.9, 11.6, 190), (-27.0, -4.0, 190)):
         t = math.radians(a); n = np.array([math.cos(t), math.sin(t)]); C.put('signal', ST.signal, (x, y), (-n[1], n[0]), n)
 
 def traffic(C):
@@ -69,19 +98,19 @@ def traffic(C):
     for k, x, y, h, b in (('bus', -10.6, 31.2, 283, ('159', 'Streatham')), ('cab', -13.9, 41.5, 283, 0), ('bus', -15.2, 53.5, 283, ('88', 'Clapham Common')), ('cab', -9.7, 40.6, 283, 0), ('bus', -9.3, -20.2, 102.5, ('453', 'Marylebone')), ('cab', -7.2, -30.6, 102.5, 0), ('bus', -4.3, -42.5, 102.5, ('12', 'Oxford Circus')),
         ('bus', 14.9, 6.6, 193.5, ('98', 'Willesden')), ('cab', 25.4, 9.6, 193.5, 0), ('cab', 32.0, 11.2, 193.5, 0), ('bus', 47, 15.0, 193.5, ('390', 'Archway')), ('cab', -33.2, 4.8, 13.5, 0), ('bus', -44.5, 2.2, 13.5, ('55', 'Walthamstow')), ('cab', -21.5, 42, 103, 0), ('bus', -31.5, 88, 105, ('6', 'Willesden')), ('cab', 4.8, -34, 282, 0), ('bus', 12.5, -66, 284, ('94', 'Piccadilly Circus')), ('van', -62, -6.5, 193.5, 0), ('cab', 60, 23.5, 13.5, 0), ('bus', 84, 28.0, 13.5, ('73', 'Stoke Newington')), ('cab', -72, -4.5, 13.5, 0)): V.place(C, k, x, y, h, b or None)
 
-def people(C, n=230, seed=4, clear=()):
+def people(C, n=230, seed=4, ax=None, x=None):
     """Pedestrians on the scramble crossing and pavements; kept clear of walls, stairs, traffic and the lens."""
     d = np.load(blend.ROOT + '/assets/people.npz'); rnd = random.Random(seed); K = len([k for k in d.files if k[0] == 'v'])
     def mk(k): g = G(); f = d[f'f{k}']; g.V, g.F, g.M, g.S, g.n = [d[f'v{k}']], [f], list(d[f'm{k}']), [True] * len(f), len(d[f'v{k}']); return g
-    bl = unary_union([b['g'] for b in C.B if b['g'].distance(Point(-5, 4)) < 160]).buffer(.75); no = unary_union([bl, C.holes.buffer(.6), C.island.buffer(.3)]); cams = [Point(*v[0][:2]) for v in SHOTS.values() if v[0][2] < 3]; pos = []
+    bl = unary_union([b['g'] for b in C.B if b['g'].distance(Point(*C.C)) < 190]).buffer(.75); no = unary_union([bl, C.holes.buffer(.6), C.island.buffer(.3)]); cams = [Point(*v[0][:2]) for v in SHOTS.values() if v[0][2] < 3]; pos = []
     def put(x, y, h, z):
         if any(math.hypot(x - a, y - b) < .75 for a, b in pos) or any(c.distance(Point(x, y)) < 8.5 for c in cams): return
         pos.append((x, y)); k = rnd.randrange(K); a = math.radians(h + 90); c, s = math.cos(a), math.sin(a); blend.link(C.mesh(('person', k), lambda: mk(k)), m=[[c, -s, 0, x], [s, c, 0, y], [0, 0, 1, z], [0, 0, 0, 1]], col=C.col)
     X = [((-18.5, -6.6), (.3, 13.2)), ((-20.7, 11.6), (1.6, -3.6)), ((-18.9, 16.8), (-4.5, 19.6)), ((-13.9, -10.5), (1.4, -7.1)), ((4.8, 14.4), (5.4, 1.6)), ((-23.2, -2.6), (-26.3, 8.8))]
-    for a, b in X:
+    for a, b in X if x is None else x:
         a, b = np.array(a), np.array(b); t = (b - a) / np.hypot(*(b - a)); h = math.degrees(math.atan2(t[1], t[0]))
         for _ in range(11): q = a + (b - a) * rnd.random() + np.array([-t[1], t[0]]) * rnd.uniform(-1.7, 1.7); put(*q, h + (180 if rnd.random() < .5 else 0) + rnd.uniform(-12, 12), 0 if not C.road.contains(Point(q)) else ST.ROAD_Z)
-    ax = [LineString([(-8, 14), (-27, 90)]), LineString([(-6, -6), (24, -118)]), LineString([(2, 6), (130, 36)]), LineString([(-20, 2), (-150, -29)])]
+    ax = ax or [LineString([(-8, 14), (-27, 90)]), LineString([(-6, -6), (24, -118)]), LineString([(2, 6), (130, 36)]), LineString([(-20, 2), (-150, -29)])]
     for _ in range(4000):
         if len(pos) > n: break
         l = rnd.choice(ax); s = l.length * rnd.random() ** 1.5; p = np.array(l.interpolate(s).coords[0]); q = np.array(l.interpolate(s + 1).coords[0]) if s < l.length - 1 else p; t = q - p; L = np.hypot(*t)
@@ -102,8 +131,8 @@ def render(s, shot, a):
     r = s.render; r.resolution_x, r.resolution_y = a.w, a.h; r.image_settings.file_format = 'PNG'; r.filepath = f'{a.out}/{shot}.png'; t = time.time(); bpy.ops.render.render(write_still=True); print(f'{shot} rendered in {time.time()-t:.0f}s', flush=True)
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('shots'); p.add_argument('--w', type=int, default=1600); p.add_argument('--h', type=int, default=900); p.add_argument('--spp', type=int, default=96); p.add_argument('--out', default=blend.ROOT + '/renders'); p.add_argument('--rot', type=float, default=0); p.add_argument('--wet', type=float, default=0); p.add_argument('--exp', type=float, default=0); p.add_argument('--radius', type=float, default=215); p.add_argument('--save'); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('shots'); p.add_argument('--w', type=int, default=1600); p.add_argument('--h', type=int, default=900); p.add_argument('--spp', type=int, default=96); p.add_argument('--out', default=blend.ROOT + '/renders'); p.add_argument('--rot', type=float, default=98); p.add_argument('--wet', type=float, default=0); p.add_argument('--exp', type=float, default=.35); p.add_argument('--radius', type=float, default=215); p.add_argument('--zone', default=''); p.add_argument('--save'); a = p.parse_args()
     materials.WET['amount'] = a.wet; s = blend.reset(); c = s.cycles; c.samples = a.spp; c.use_denoising = True; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 8, 3, 4, 4, 12; c.sample_clamp_indirect = 6; s.render.use_persistent_data = True
-    build_circus(a.radius); lookdev(s, a.wet, rot=a.rot, exposure=a.exp)
+    (build_quadrant if 'quadrant' in (a.zone or a.shots) else build_circus)(*([] if 'quadrant' in (a.zone or a.shots) else [a.radius])); lookdev(s, a.wet, rot=a.rot, exposure=a.exp)
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=a.save, compress=True)
     for x in a.shots.split(','): render(s, x, a)

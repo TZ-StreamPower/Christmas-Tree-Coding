@@ -46,7 +46,7 @@ def rusticated(g, u0, u1, z0, z1, d, mat='stone_plain', course=.45, gap=.035, ba
 
 BL = [None, .25, .5, None, .15, None, .4, .1]
 def blind(v, k): return BL[(v * 3 + k * 5) % 8]
-def lit(v, k): return (v * 5 + k * 3) % 7 < 3
+def lit(v, k): return (v * 5 + k * 3) % 7 < 2
 
 # ---------------------------------------------------------------- Tanner, Oxford Circus 1912-28
 T = dict(shop=4.7, g1=5.75, f1=10.1, col=18.6, ent=21.1, par=22.2)
@@ -62,9 +62,9 @@ def tanner_bay(w, v, columns=False, last=False):
     zz, zt = T['f1'] + .12, T['col']; b = h - (.72 if columns else .6); zm = (zz + zt) / 2
     back = -.75 if columns else -.12
     wall(g, -h, h, zz - .12, zt, [(-b, b, zz + .3, zt - .35)], s, .3, back)
-    fd = back - .22; framed_window(g, -b, b, zz + .3, zt - .35, fd, (1, 1.9, 1), (3.1, 1.15, 2.9), blind=None)
+    fd = back - .22; framed_window(g, -b, b, zz + .3, zt - .35, fd, (1, .95, .95, 1), (1.55, 1.55, 1.15, 1.45, 1.45), blind=None, m=.04)
     box(g, -b, b, fd - .05, fd + .05, zm - .55, zm + .45, 'bronze')                 # cast spandrel
-    for q in (-b * .485, b * .485): cbox(g, q - .1, q + .1, fd, fd + .16, zz + .3, zt - .35, 'bronze'); box(g, q - .14, q + .14, fd, fd + .2, zt - .62, zt - .35, 'bronze')
+    for q in (-b * .487, b * .487): cbox(g, q - .1, q + .1, fd, fd + .16, zz + .3, zt - .35, 'bronze'); box(g, q - .14, q + .14, fd, fd + .2, zt - .62, zt - .35, 'bronze')
     for i in (-1, 0, 1): cbox(g, i * b * .97 * .66 - b * (.27 if i == 0 else .13), i * b * .97 * .66 + b * (.27 if i == 0 else .13), fd + .05, fd + .075, zm - .4, zm + .3, 'bronze', .01)
     room(g, -b, b, zz + .1, zm - .3, back - .5, light=lit(v, 1)); room(g, -b, b, zm + .1, zt - .1, back - .5, light=lit(v, 2))
     for zz_, k in ((zz + .4, 1), (zm + .5, 2)):
@@ -108,12 +108,15 @@ def rail_side(g, u, z, d0, d1, h, mat='black'):
     for i in range(5): a = d0 + (d1 - d0) * i / 4; box(g, u - .008, u + .008, a - .008, a + .008, z, z + h, mat)
 
 # ---------------------------------------------------------------- general commercial classicism / brick / modern
+def n_(P): return int(sum(dict(P)['floors']) * 10)
 @lru_cache(None)
 def commercial_bay(w, v, P):
     """P: hashable parameter tuple -> dict(stone, frame, floors=[heights], shop, win, pil, cor, arch, spandrel)."""
     p = dict(P); g = G(); h = w / 2; s, f = p['mat'], p['frame']; tr = p.get('trim', s); sh = p['shop']; pw = p.get('pw', .5); z = sh + .85
     for q in (-1, 1): cbox(g, q * h - (pw if q > 0 else 0), q * h + (pw if q < 0 else 0), -.6, .08, 0, sh, p.get('shopmat', 'granite'))
     shop(g, -h + pw, h - pw, sh, v, frame=f); box(g, -h, h, -.6, .06, sh, z - .1, p.get('fascia', tr)); sweep(g, STRING(z - .22, .24, .28), [-h, h], tr, caps=False)
+    if v in (3, 6) and p['win'] != 'strip':                    # retractable canvas awning
+        a, c = h - pw - .05, 'awning_green' if n_(P) % 2 else 'awning_navy'; sweep(g, [(.02, sh - .12), (1.55, sh - 1.05), (1.55, sh - 1.3), (1.535, sh - 1.3), (1.535, sh - 1.06), (.02, sh - .15)], [-a, a], c); [tube(g, [(q * a * .97, 0, sh - 1.5), (q * a * .97, 1.5, sh - 1.07)], .014, 'black') for q in (-1, 1)]
     n = len(p['floors']); top = z + sum(p['floors']); wt = p['win']
     for k, H in enumerate(p['floors']):
         a = h - pw - p.get('marg', .12); z0, z1 = z + p.get('sill', .7), z + H - p.get('head', .45); rows = (2, 1) if wt != 'sash' else (1,)

@@ -37,7 +37,7 @@ def walk(ph, amp=1.0, stand=False, rnd=random):
     for sd, k in (('L', 1), ('R', -1)):
         leg = 24 * s * k; knee = max(4, 34 * max(0, -c * k) + 9) if not stand else 3
         e[f'upperleg01.{sd}'] = q((Z, -k * 6.5), (X, -leg - knee * .3)); e[f'lowerleg01.{sd}'] = q((X, knee)); e[f'foot.{sd}'] = q((Z, k * 5), (X, leg * .55 - knee * .35 + (14 if leg < -10 else 0)))
-        arm = 24 * s * k; e[f'upperarm01.{sd}'] = q((Z, -k * 38), (X, arm)); e[f'lowerarm01.{sd}'] = q((X, -14 - 10 * max(0, -s * k)), (Z, -k * 6)); e[f'clavicle.{sd}'] = q((Z, -k * 3))
+        arm = 24 * s * k; e[f'upperarm01.{sd}'] = q((Z, -k * 41), (X, arm * .8)); e[f'lowerarm01.{sd}'] = q((X, -5 - 12 * max(0, -s * k)), (Z, -k * 10)); e[f'clavicle.{sd}'] = q((Z, -k * 3))
     e['spine03'] = q((Y, -5 * s), (X, 2)); e['neck01'] = q((X, 4), (Y, rnd.uniform(-14, 14))); return e
 
 def normals(V, F):
@@ -72,7 +72,7 @@ def bake(D):
         hair = np.unique(G['helper-hair']); hair = hair[hair >= 0]; long = sex == 'female'
         Q = pose(T, rig, W, walk(ph, rnd.uniform(.8, 1.1), st, rnd))
         parts, mats = [], []; tone = {'caucasian': 'skin1', 'asian': 'skin2', 'african': 'skin3'}[race]; hc = 'hair_grey' if age == 'old' else rnd.choice(('hair1', 'hair2')) if race == 'caucasian' else 'hair1'
-        up, lo = rnd.choice(('p_navy', 'p_black', 'p_camel', 'p_grey', 'p_olive', 'p_burg', 'p_cream', 'p_black')), rnd.choice(('p_denim', 'p_black', 'p_navy', 'p_grey', 'p_denim'))
+        up, lo = rnd.choice(('p_navy', 'p_black', 'p_camel', 'p_grey', 'p_olive', 'p_black', 'p_cream', 'p_navy', 'p_grey', 'p_black', 'p_burg')), rnd.choice(('p_denim', 'p_black', 'p_navy', 'p_grey', 'p_black'))
         def put(F, mask, mat):
             keep = np.array([all(mask[i] for i in f if i >= 0) for f in F]); parts.append(F[keep]); mats.extend([mat] * keep.sum())
         any_ = lambda F, mask: np.array([any(mask[i] for i in f if i >= 0) for f in F])

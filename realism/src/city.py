@@ -33,19 +33,32 @@ class City:
     def put(s, key, fn, p, t, n, z=0): s.inst += 1; return blend.link(s.mesh(key, fn), m=blend.frame_matrix(p, t, n, z), col=s.col)
     def raw(s, g, name, path=None): return blend.link(blend.to_mesh(g, name, path), col=s.col)
 
-    def outline(s, b, arcs=()):
+    def outline(s, b, arcs=(), curve=False):
         """Simplified CCW outline; `arcs` = [(start,mid,end)] plan points replaced by true curves."""
         P = np.array(b['g'].exterior.coords)[:-1, :2]; tags = {}
         for a, m, e in arcs:
             i, j = [int(np.argmin(((P - q) ** 2).sum(1))) for q in (a, e)]; i, j = (j, i) if (j - i) % len(P) > len(P) / 2 else (i, j); c, o, r = arc_pts(P[i], m, P[j]); P = np.roll(P, -i, 0); j = (j - i) % len(P); P = np.r_[c, P[j + 1:]]; tags[tuple(c[0].round(3))] = c
+        if curve:                                              # gently turning frontage -> one smooth spline
+            from scipy.interpolate import CubicSpline
+            Pp = [P[0]]
+            for q in P[1:]:
+                if np.hypot(*(q - Pp[-1])) > 1.2: Pp.append(q)
+            P = np.array(Pp); n = len(P); e = np.roll(P, -1, 0) - P; l = np.hypot(*e.T); a = np.arctan2(e[:, 1], e[:, 0]); turn = np.abs((a - np.roll(a, 1) + np.pi) % (2 * np.pi) - np.pi)
+            soft = [turn[i] < math.radians(17) and l[i] > 3.5 and l[i - 1] > 3.5 for i in range(n)]; best = None
+            for i in range(n):
+                k = 0
+                while k < n and soft[(i + k) % n]: k += 1
+                if k and (best is None or k > best[1]): best = (i, k)
+            if best:
+                i, k = best; idx = [(i - 1 + m) % n for m in range(k + 2)]; Q_ = P[idx]; u = np.r_[0, np.cumsum(np.hypot(*np.diff(Q_, axis=0).T))]; c = CubicSpline(u, Q_, bc_type='natural')(np.linspace(0, u[-1], int(u[-1] / .8) + 2)); P = np.r_[c, P[[(idx[-1] + 1 + m) % n for m in range(n - k - 2)]].reshape(-1, 2)]; tags[tuple(c[0].round(3))] = c
         keep = []; fixed = {tuple(q.round(3)) for c in tags.values() for q in c}
         for i in range(len(P)):
             a, q, e = P[i - 1], P[i], P[(i + 1) % len(P)]; u, v = q - a, e - q; x = u[0] * v[1] - u[1] * v[0]; dv = abs(math.atan2(x, u @ v))
             if tuple(q.round(3)) in fixed or (dv > .035 and np.hypot(*u) > .25): keep.append(q)
         return np.array(keep), fixed
 
-    def build(s, b, style, floors=None, arcs=(), top=None, roof=None, edge_style=None, seed=None):
-        rnd = random.Random(seed if seed is not None else b['id']); P, arcset = s.outline(b, arcs); n = len(P)
+    def build(s, b, style, floors=None, arcs=(), roof=None, edge_style=None, seed=None, curve=False):
+        rnd = random.Random(seed if seed is not None else b['id']); P, arcset = s.outline(b, arcs, curve); n = len(P)
         path = Path(P, closed=True); kinds = []
         for i in range(n):
             m = P[i] + path.t[i] * path.l[i] / 2; o = path.n[i]
@@ -78,7 +91,16 @@ class City:
             i += 1
         s.trim(path, kinds, style, key, H); s.roof(b, path, kinds, H, roofk, style, rnd)
 
+    NAMES = ['HANOVER & SONS', 'ARGYLL HOUSE', 'MARLBOROUGH', 'CAVENDISH', 'THE LINEN COMPANY', 'PRINCES & CO', 'HAREWOOD', 'MADDOX TAILORING', 'CONDUIT', 'KINGLY', 'MARGARET & BELL', 'BEAK STREET BOOKS', 'FOUBERTS', 'GREAT CASTLE COFFEE', 'WINSLEY', 'NEWBURGH']
+    def sign(s, p, t, o, z, size, name, d=.1, mat='signcream'):
+        import vehicles; q = np.asarray(p) + np.asarray(o) * d; s.inst += 1
+        vehicles.text(name, size, mat, [[t[0], 0, o[0], q[0]], [t[1], 0, o[1], q[1]], [0, 1, 0, z], [0, 0, 0, 1]], s.col)
     def run(s, p, t, o, L, style, key, w0, rnd, H):
+        if L > 9 and math.hypot(*(np.asarray(p) + t * L / 2 - s.C)) < 130:
+            z = F.T['shop'] + .55 if style == 'tanner' else 5.0 if style == 'quadrant' else dict(key)['shop'] + .36
+            if style != 'quadrant':
+                k = max(1, round(L / 24)); bays = max(1, round(L / w0)) if w0 else None
+                for i in range(k): s.sign(p + t * (L * (i + .5) / k), t, o, z, .40, rnd.choice(s.NAMES), .05 if style == 'tanner' else .09, rnd.choice(('signcream', 'gold', 'signwhite')))
         if style == 'tanner':
             pv = 5.4; pav = int(L > 20); m = L - (2 * pv if pav else 0); c = max(1, round(m / 6.3)); w = round(m / c, 3); u = 0; seq = [('p', pv)] * pav + [('b', w)] * c + [('p', pv)] * pav
             for a, x in seq:
@@ -129,6 +151,15 @@ class City:
             else:
                 d = dict(key); m = d.get('trim', d['mat']); top = F.commercial_top(key)
                 if d.get('cor'): sweep(g, CORNICE(top + .55, .85, .8), u, m); sweep(g, STRING(d['shop'] + .85 + d['floors'][0] - .12, .2, .16), u, m); sweep(g, [(-.3, top + 1.4), (.82, top + 1.4), (.82, top + 1.43), (-.3, top + 1.47)], u, 'lead')
+            w = {'tanner': .1, 'quadrant': .235}.get(style, .1); mt = 'stone_plain' if style in ('tanner', 'quadrant') else dict(key)['mat']
+            for x in range(1, len(q.l)) if not whole else range(len(q.l)):   # solid quoins close every convex corner
+                c = q.t[x - 1][0] * q.t[x][1] - q.t[x - 1][1] * q.t[x][0]
+                if c > .3 and q.l[x] > .5 and q.l[x - 1] > .5:
+                    for z0, z1, dd in ((0, .8, w + .03), (.8, (Q['arch'] + .15) if style == 'quadrant' else H - 2.6, w)) + (((Q['arch'] + .15, Q['f1'] - .3, .2), (Q['f1'], Q['top'], .015)) if style == 'quadrant' else ()):
+                        k = G(); r_ = min(.3, q.l[x] * .4, q.l[x - 1] * .4); st_ = [q.u[x] - r_, q.u[x], q.u[x] + r_] if x else [0, r_]
+                        n_c = max(1, round((z1 - z0) / .45)); hh = (z1 - z0) / n_c
+                        for m_ in range(n_c): sweep(k, [(-.3, z0 + m_ * hh + .015), (dd, z0 + m_ * hh + .015), (dd, z0 + (m_ + 1) * hh - .015), (-.3, z0 + (m_ + 1) * hh - .015)], st_, 'granite' if z0 == 0 else mt)
+                        s.raw(k, 'quoin', q)
             if g.n: s.raw(g, 'trim', q)
     def roof(s, b, path, kinds, H, kind, style, rnd):
         """kind 0 flat, 1 single mansard, 2 tall mansard, 3 double attic."""

@@ -40,7 +40,7 @@ class N:
         b = s('BsdfPrincipled', i); s.t.links.new(b, s.out.inputs[0]); return s.m
     def surface(s, sh): s.t.links.new(sh, s.out.inputs[0]); return s.m
 
-def stone(name, base=(.60, .55, .465), joints=True, soot=.5, course=.42, block=1.05, warm=0.0):
+def stone(name, base=(.62, .555, .455), joints=True, soot=.5, course=.42, block=1.05, warm=0.0):
     n = N(name); uv, p = n.uv(), n.pos()
     big, mid = n.noise(p, .22, 3), n.noise(p, 2.2, 6, .65); fine = n.img('beige_wall_001', 'disp', n.scale(uv, (.7, .7, .7)))
     c = n.mix(n.ramp(big, .35, .65), tuple(x * .9 for x in base), tuple(min(1, x * 1.07) for x in base)); c = n.mix(n.ramp(mid, .3, .75, 0, .22), c, tuple(x * .72 for x in base))
@@ -78,6 +78,7 @@ def pbr(name, tex, scale, tint=(1, 1, 1), sat=1.0, val=1.0, rough=(0, 1), bump=.
     return n.bsdf(c, r, nrm)
 
 def road_wear(n, p, c, r):
+    f = n.noise(p, 55, 3, .75); c = n.mix(n.ramp(f, .35, .7), n.mix(1.0, c, (.62, .62, .63), 'MULTIPLY'), n.mix(1.0, c, (1.5, 1.47, 1.42), 'MULTIPLY'))
     a = n.ramp(n.noise(p, .09, 5, .6), .35, .7, 0, .5); c = n.mix(a, c, n.mix(1.0, c, (1.5, 1.45, 1.38), 'MULTIPLY')); s = n.ramp(n.noise(p, .55, 6, .7), .56, .72, 0, .55); c = n.mix(s, c, n.mix(1.0, c, (.55, .55, .56), 'MULTIPLY')); return c, r
 
 def paving(name, w=.9, h=.6, base=(.36, .345, .32), wet=True, joint=.006):
@@ -99,22 +100,23 @@ def make(name):
         'stone': lambda: stone('stone'), 'stone_plain': lambda: stone('stone_plain', joints=False), 'stone_old': lambda: stone('stone_old', (.50, .455, .38), soot=.85),
         'stone_warm': lambda: stone('stone_warm', (.62, .53, .41), soot=.55), 'stone_white': lambda: stone('stone_white', (.68, .655, .60), soot=.35),
         'granite': lambda: tinted('granite', (.075, .075, .08), .28, var=.35, scale=70), 'granite_grey': lambda: tinted('granite_grey', (.30, .29, .28), .5, var=.3, scale=60),
-        'bronze': lambda: tinted('bronze', (.115, .085, .055), .42, .75, scale=9), 'bronze_green': lambda: tinted('bronze_green', (.075, .10, .085), .5, .5, scale=9), 'black': lambda: tinted('black', (.012, .012, .013), .32, scale=8), 'white': lambda: tinted('white', (.74, .73, .69), .42, var=.06),
+        'bronze': lambda: tinted('bronze', (.052, .041, .030), .42, .6, var=.18, scale=4), 'bronze_green': lambda: tinted('bronze_green', (.075, .10, .085), .5, .5, scale=9), 'black': lambda: tinted('black', (.012, .012, .013), .32, scale=8), 'white': lambda: tinted('white', (.74, .73, .69), .42, var=.06),
         'steel': lambda: tinted('steel', (.55, .55, .56), .3, 1.0, var=.08), 'gold': lambda: tinted('gold', (.75, .5, .16), .28, 1.0, var=.1), 'lead': lambda: tinted('lead', (.22, .235, .25), .55, .35, scale=3, bump=.006),
         'slate': lambda: pbr('slate', 'grey_roof_tiles_02', .4, (.62, .64, .70), .6, .8, (.35, .85), .012), 'brick': lambda: pbr('brick', 'red_brick_03', .55, (.92, .88, .85), .85, .95, bump=.008), 'brick_yellow': lambda: pbr('brick_yellow', 'red_brick_03', .55, (1.0, 1.15, 1.0), .35, 1.15, bump=.008),
-        'asphalt': lambda: pbr('asphalt', 'clean_asphalt', .33, (.80, .79, .77), .7, .95, (.45, 1.0), .006, True, 'pos', road_wear), 'bitumen': lambda: pbr('bitumen', 'bitumen', .25, (1, 1, 1), .4, 1.5, uvmode='pos'),
+        'asphalt': lambda: pbr('asphalt', 'clean_asphalt', .33, (.80, .79, .77), .7, .95, (.45, 1.0), .006, True, 'pos', road_wear), 'asphalt_patch': lambda: pbr('asphalt_patch', 'clean_asphalt', .33, (.5, .5, .5), .7, .8, (.5, 1.0), .008, True, 'pos'), 'bitumen': lambda: pbr('bitumen', 'clean_asphalt', .2, (1.25, 1.27, 1.3), .5, 1.2, (.6, 1), uvmode='pos', extra=road_wear),
         'paving': lambda: paving('paving'), 'setts': lambda: paving('setts', .2, .1, (.27, .265, .26), joint=.012), 'kerb': lambda: tinted('kerb', (.33, .325, .32), .6, var=.25, scale=55, bump=.001),
         'paint': lambda: tinted('paint', (.62, .62, .60), .5, var=.3, scale=14), 'paint_yellow': lambda: tinted('paint_yellow', (.62, .42, .05), .5, var=.2, scale=14), 'paint_red': lambda: tinted('paint_red', (.35, .02, .015), .3, var=.08),
         'oxblood': lambda: tinted('oxblood', (.17, .012, .010), .09, var=.35, scale=14, bump=.002, Coat_Weight=.8, Coat_Roughness=.04), 'terracotta': lambda: tinted('terracotta', (.40, .20, .11), .8), 'terracotta_buff': lambda: stone('terracotta_buff', (.52, .39, .27), soot=.5),
         'glass': lambda: glass('glass'), 'shopglass': lambda: glass('shopglass', (.95, .97, .96), .0004), 'blind': lambda: tinted('blind', (.62, .59, .52), .85, var=.08), 'room': lambda: tinted('room', (.40, .38, .35), .9, var=.1), 'roomfloor': lambda: tinted('roomfloor', (.16, .12, .09), .5, var=.2),
-        'lamp': lambda: emit('lamp', (1, .86, .68), 9), 'shoplamp': lambda: emit('shoplamp', (1, .90, .76), 22), 'shopwall': lambda: tinted('shopwall', (.62, .60, .56), .7, var=.05), 'signred': lambda: emit('signred', (.75, .02, .015), 1.1), 'signblue': lambda: emit('signblue', (.01, .035, .32), 1.1), 'signwhite': lambda: emit('signwhite', (1, .98, .94), 1.5),
+        'lamp': lambda: emit('lamp', (1, .84, .64), 5), 'shoplamp': lambda: emit('shoplamp', (1, .90, .76), 22), 'shopwall': lambda: tinted('shopwall', (.62, .60, .56), .7, var=.05), 'signred': lambda: emit('signred', (.75, .02, .015), 1.1), 'signblue': lambda: emit('signblue', (.01, .035, .32), 1.1), 'signwhite': lambda: emit('signwhite', (1, .98, .94), 1.5),
         **{f'skin{i+1}': (lambda c=c, i=i: tinted(f'skin{i+1}', c, .5, var=.08, scale=25, Subsurface_Weight=.12, Subsurface_Radius=(.012, .005, .003))) for i, c in enumerate(((.55, .33, .24), (.50, .32, .20), (.10, .052, .032)))},
         **{k: (lambda k=k, c=c: tinted(k, c, .55, var=.35, scale=45)) for k, c in dict(hair1=(.018, .012, .009), hair2=(.10, .055, .028), hair_grey=(.38, .37, .35)).items()},
-        **{k: (lambda k=k, c=c: tinted(k, c, .88, var=.16, scale=30, bump=.002, Sheen_Weight=.25)) for k, c in dict(p_navy=(.018, .024, .05), p_black=(.014, .014, .015), p_camel=(.34, .215, .115), p_grey=(.14, .14, .145), p_olive=(.075, .075, .042), p_burg=(.12, .016, .02), p_cream=(.52, .47, .38), p_denim=(.045, .075, .14), p_shoe=(.02, .017, .015)).items()},
+        **{k: (lambda k=k, c=c: tinted(k, c, .88, var=.16, scale=30, bump=.002, Sheen_Weight=.25)) for k, c in dict(p_navy=(.018, .024, .05), p_black=(.014, .014, .015), p_camel=(.25, .165, .095), p_grey=(.14, .14, .145), p_olive=(.075, .075, .042), p_burg=(.07, .014, .017), p_cream=(.52, .47, .38), p_denim=(.03, .042, .075), p_shoe=(.02, .017, .015)).items()},
         **{k: (lambda k=k, c=c, m=m: tinted(k, c, .22, m, var=.04, scale=3, Coat_Weight=1.0, Coat_Roughness=.03)) for k, (c, m) in dict(bus_red=((.42, .008, .008), 0), cab_black=((.006, .006, .007), 0), car_black=((.01, .01, .012), .3), car_grey=((.13, .135, .14), .6), car_white=((.62, .62, .61), 0), car_blue=((.02, .04, .09), .5)).items()},
         'tyre': lambda: tinted('tyre', (.013, .013, .013), .85), 'bus_grey': lambda: tinted('bus_grey', (.05, .05, .055), .5), 'bus_floor': lambda: tinted('bus_floor', (.06, .05, .045), .7), 'bus_cream': lambda: tinted('bus_cream', (.55, .50, .40), .6), 'seat': lambda: tinted('seat', (.09, .035, .035), .9),
         'busglass': lambda: glass('busglass', (.52, .56, .55), .0003), 'busglass_o': lambda: glass('busglass_o', (.3, .33, .33), .0003), 'carglass': lambda: tinted('carglass', (.008, .01, .011), .03, var=.02, Specular_IOR_Level=.7),
         'headlamp': lambda: tinted('headlamp', (.8, .8, .8), .08, .6, var=.02, Emission_Color=(1, .95, .85, 1), Emission_Strength=1.6), 'tail': lambda: tinted('tail', (.3, .006, .006), .12, Emission_Color=(1, .03, .02, 1), Emission_Strength=1.2), 'indicator': lambda: tinted('indicator', (.5, .16, .01), .15), 'taxi': lambda: emit('taxi', (1, .5, .08), 3), 'blindtext': lambda: emit('blindtext', (1, .93, .8), 3.2),
+        'signcream': lambda: tinted('signcream', (.80, .76, .66), .45, var=.03), 'awning_green': lambda: tinted('awning_green', (.02, .055, .035), .85, var=.12), 'awning_navy': lambda: tinted('awning_navy', (.012, .02, .05), .85, var=.12), 'iron': lambda: tinted('iron', (.09, .085, .08), .45, .8, var=.3, scale=30),
         'opal': lambda: tinted('opal', (.85, .84, .8), .25, var=.03, Emission_Color=(1, .9, .75, 1), Emission_Strength=.25), 'lens': lambda: tinted('lens', (.02, .02, .022), .12), 'sig_red': lambda: emit('sig_red', (1, .03, .01), 14), 'sig_green': lambda: emit('sig_green', (.02, 1, .45), 9),
         'copper': lambda: tinted('copper', (.24, .40, .33), .7, scale=3), 'timber': lambda: tinted('timber', (.055, .038, .026), .6, var=.35, scale=5), 'render': lambda: stone('render', (.62, .60, .55), joints=False, soot=.45), 'concrete': lambda: stone('concrete', (.42, .40, .37), joints=False, soot=.6),
         'cloth1': lambda: tinted('cloth1', (.12, .13, .17), .9), 'cloth2': lambda: tinted('cloth2', (.42, .33, .24), .9), 'cloth3': lambda: tinted('cloth3', (.32, .06, .05), .9), 'cloth4': lambda: tinted('cloth4', (.55, .53, .48), .9),

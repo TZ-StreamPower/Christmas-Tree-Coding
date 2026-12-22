@@ -51,15 +51,25 @@ def offline(g, ls, d, w, z, mat, dash=None):
             if seg.length > .05: poly(g, seg.buffer(w / 2, cap_style='flat'), z, mat)
             s += on + off
 
-def street(C, area, holes=None):
+def offline_mid(L, R):
+    """Dashed marking midway between opposing Regent Street lanes."""
+    out = []
+    for a in L:
+        for s in np.arange(0, a.length, 6):
+            p = np.array(a.interpolate(s).coords[0]); q = np.array(a.interpolate(min(a.length, s + 2)).coords[0]); t = q - p; k = np.hypot(*t)
+            if k < 1: continue
+            n = np.array([-t[1], t[0]]) / k; l = LineString([p + n * 3.3, q + n * 3.3]).buffer(.05, cap_style='flat')
+            if R.buffer(-2.5).contains(l) and all(l.distance(o) > .8 for o in L) and all(l.distance(o) > 1.5 for o in out): out.append(l)
+    return MultiPolygon(out)
+def street(C, area, holes=None, circus=True):
     g = G(); road = carriageway(C, area); isl = []
-    for a, b, w in ISLANDS: isl.append(LineString([a, b]).buffer(w / 2, cap_style='round'))
+    for a, b, w in ISLANDS if circus else (): isl.append(LineString([a, b]).buffer(w / 2, cap_style='round'))
     isl = unary_union(isl).intersection(road.buffer(-1.2)); R = road.difference(isl)
     poly(g, R.buffer(.02), ROAD_Z, 'asphalt'); K = R.buffer(.3, join_style='round'); pav = area.difference(K).buffer(.004); poly(g, pav.difference(holes) if holes is not None else pav, 0, 'paving')
     C.raw(g, 'ground', lambda V: V); add = lambda g_, n, q: C.raw(g_, n, q); kerbs(add, R)
     m = G(); z = ROAD_Z + .004
     # studded crossings: lines joining refuges; the 2009 scheme marks routes with studs, not zebra bars
-    X = [((-18.9, 15.4), (-4.2, 18.0)), ((-19.3, 18.3), (-4.9, 21.2)), ((-13.2, -12.2), (1.9, -8.9)), ((-14.6, -8.8), (1.0, -5.4)), ((3.6, 14.4), (6.3, 1.6)), ((.8, 13.6), (3.4, 1.5)), ((-22.0, -2.1), (-24.5, 9.4)), ((-25.6, -3.2), (-28.1, 8.3)),
+    X = [] if not circus else [((-18.9, 15.4), (-4.2, 18.0)), ((-19.3, 18.3), (-4.9, 21.2)), ((-13.2, -12.2), (1.9, -8.9)), ((-14.6, -8.8), (1.0, -5.4)), ((3.6, 14.4), (6.3, 1.6)), ((.8, 13.6), (3.4, 1.5)), ((-22.0, -2.1), (-24.5, 9.4)), ((-25.6, -3.2), (-28.1, 8.3)),
          ((-18.5, -6.6), (.3, 13.2)), ((-20.8, -4.2), (-2.2, 15.4)), ((-20.7, 11.6), (1.6, -3.6)), ((-18.5, 14.4), (3.6, -.6))]
     for a, b in X:
         a, b = np.array(a), np.array(b); L = np.hypot(*(b - a)); n = int(L / .52)
@@ -68,9 +78,24 @@ def street(C, area, holes=None):
             if R.contains(Point(q)): lathe(m, [(.055, 0), (.055, .006), (.035, .012), (0, .013)], 10, 'steel', (*q, ROAD_Z))
     RS = [shape(r['geometry']) for r, _ in C.roads if r.get('name') == 'Regent Street' and r['class'] == 'primary']
     # stop lines and approach markings
-    for a, b in (((-12.0, 23.0), (-6.0, 24.2)), ((-13.9, -14.0), (-7.4, -12.6)), ((8.2, 2.3), (6.9, 7.3)), ((-29.9, 9.0), (-28.9, 4.0))): line(m, a, b, .3, z, 'paint')
+    for a, b in () if not circus else (((-12.0, 23.0), (-6.0, 24.2)), ((-13.9, -14.0), (-7.4, -12.6)), ((8.2, 2.3), (6.9, 7.3)), ((-29.9, 9.0), (-28.9, 4.0))): line(m, a, b, .3, z, 'paint')
+    for a, b, dash in () if not circus else (((-13.4, 30.5), (-26.5, 86), None), ((-3.4, -21.5), (13.6, -90), None), ((16.8, 11.2), (118, 35.5), None), ((-36.5, -1.2), (-150, -28.5), None), ((-10.2, 24.0), (-17.0, 52), (2, 4)), ((-9.4, -13.8), (-4.0, -40), (2, 4))): line(m, a, b, .1, z, 'paint', dash)
+    rnd = random.Random(3)
+    cx, cy = area.centroid.coords[0]
+    if not circus:                                             # centre line follows the curve
+        L_ = [g_ for r, g_ in C.roads if r.get('name') == 'Regent Street' and r['class'] == 'primary' and g_.intersects(area)]
+        poly(m, offline_mid(L_, R), z, 'paint')
+    for _ in range(46 if circus else 90):                      # covers, gullies and utility reinstatements
+        x, y = cx + rnd.uniform(-75, 75), cy + rnd.uniform(-85, 85); P = Point(x, y)
+        if not R.buffer(-1).contains(P): continue
+        k = rnd.random(); a = math.radians(13.5); c, s_ = math.cos(a), math.sin(a); w, h = (.6, .6) if k < .35 else (.9, .6) if k < .55 else (rnd.uniform(1.2, 5), rnd.uniform(.7, 1.3)); mt = 'iron' if k < .55 else 'asphalt_patch'
+        quad(m, [[x + u * c - v * s_, y + u * s_ + v * c, z - .001] for u, v in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))], mt)
+    import vehicles
+    for x, y, a, tx in () if not circus else ((-4.9, 16.0, 193, 'LOOK RIGHT'), (.2, -4.4, 193, 'LOOK LEFT'), (-19.4, 12.6, 13, 'LOOK LEFT'), (-14.6, -7.0, 13, 'LOOK RIGHT'), (3.2, 12.9, 283, 'LOOK LEFT'), (4.2, 3.6, 103, 'LOOK RIGHT'), (-23.6, -1.0, 103, 'LOOK LEFT'), (-25.8, 7.6, 283, 'LOOK RIGHT')):
+        a = math.radians(a - 90); c, s_ = math.cos(a), math.sin(a)
+        for i, w in enumerate(tx.split()): vehicles.text(w, .42, 'paint', [[c, -s_, 0, x + s_ * i * .45], [s_, c, 0, y - c * i * .45], [0, 0, 1, z - .002], [0, 0, 0, 1]], C.col)
     C.raw(m, 'marks', lambda V: V); m = G()
-    core = LineString([(-5, 4), (-5.1, 4)]).buffer(24)
+    core = Point(-5, 4).buffer(24 if circus else .1)
     b = R.buffer(-.28).boundary.difference(core)                 # double yellow lines hug the kerb
     for off, in ((.0,), (.17,)):
         l = R.buffer(-.28 - off).boundary.difference(core).intersection(area.buffer(-1)); poly(m, l.buffer(.04, cap_style='flat'), z, 'paint_yellow')
