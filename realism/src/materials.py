@@ -79,7 +79,7 @@ def pbr(name, tex, scale, tint=(1, 1, 1), sat=1.0, val=1.0, rough=(0, 1), bump=.
 
 def road_wear(n, p, c, r):
     # polished, stained asphalt: oil drips, sealed cracks and faded overlays
-    dr = n.ramp(n.noise(p, 1.9, 2, .5), .62, .70, 0, .5); c = n.mix(dr, c, n.mix(1.0, c, (.45, .45, .46), 'MULTIPLY')); vo = n('TexVoronoi', {'Vector': n('VectorMath', {0: p, 1: n.scale(n('TexNoise', {'Vector': p, 'Scale': .7, 'Detail': 6}, 1), (2.4,) * 3)}, operation='ADD'), 'Scale': .10}, 0, feature='DISTANCE_TO_EDGE'); c = n.mix(n.ramp(vo, .0042, .0026, 0, .7), c, (.012, .012, .013))
+    dr = n.ramp(n.noise(p, 1.9, 2, .5), .62, .70, 0, .5); c = n.mix(dr, c, n.mix(1.0, c, (.45, .45, .46), 'MULTIPLY'))
     f = n.noise(p, 55, 3, .75); c = n.mix(n.ramp(f, .35, .7), n.mix(1.0, c, (.62, .62, .63), 'MULTIPLY'), n.mix(1.0, c, (1.5, 1.47, 1.42), 'MULTIPLY'))
     a = n.ramp(n.noise(p, .09, 5, .6), .35, .7, 0, .5); c = n.mix(a, c, n.mix(1.0, c, (1.5, 1.45, 1.38), 'MULTIPLY')); s = n.ramp(n.noise(p, .55, 6, .7), .56, .72, 0, .55); c = n.mix(s, c, n.mix(1.0, c, (.55, .55, .56), 'MULTIPLY')); return c, r
 

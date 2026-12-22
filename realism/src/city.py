@@ -233,9 +233,11 @@ class City:
         cen = Polygon(c)
         if cen.is_valid and cen.area > 120:                    # plant and rooflights
             x0, y0, x1, y1 = cen.bounds
-            for _ in range(int(min(9, cen.area / 110))):
-                q = Point(rnd.uniform(x0, x1), rnd.uniform(y0, y1)); sx, sy = rnd.uniform(.8, 2.6), rnd.uniform(.8, 2)
-                if cen.buffer(-2.6).contains(q): box(g, q.x - sx, q.x + sx, q.y - sy, q.y + sy, zt, zt + rnd.uniform(.9, 2.2), rnd.choice(('steel', 'lead', 'concrete', 'white')))
+            for _ in range(int(min(30, cen.area / 50))):
+                q = Point(rnd.uniform(x0, x1), rnd.uniform(y0, y1)); kd = rnd.random(); sx, sy = (rnd.uniform(1.2, 3.2), rnd.uniform(1, 2.4)) if kd < .35 else (rnd.uniform(.4, .9), rnd.uniform(.4, .9)) if kd < .7 else (rnd.uniform(1.5, 4), .8)
+                if not cen.buffer(-3.4).contains(q): continue
+                if kd < .7: h_ = rnd.uniform(1.4, 2.8) if kd < .35 else rnd.uniform(.7, 1.3); box(g, q.x - sx, q.x + sx, q.y - sy, q.y + sy, zt + .15, zt + h_, rnd.choice(('steel', 'lead', 'concrete'))); [box(g, q.x - sx + .1, q.x + sx - .1, q.y - sy - .02, q.y + sy + .02, zt + .3 + i * .18, zt + .36 + i * .18, 'black') for i in range(int((h_ - .3) / .18) - 1)]
+                else: [quad(g, [[q.x - sx, q.y, zt + .75], [q.x + sx, q.y, zt + .75], [q.x + sx, q.y + e * sy, zt + .2], [q.x - sx, q.y + e * sy, zt + .2]], 'carglass') for e in (-1, 1)]; box(g, q.x - sx - .05, q.x + sx + .05, q.y - sy - .05, q.y + sy + .05, zt, zt + .2, 'white')
         s.raw(g, 'roof', lambda V: V)
 
 def roof_ring(P, short):

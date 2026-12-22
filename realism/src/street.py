@@ -104,11 +104,11 @@ def street(C, area, holes=None, circus=True):
         x, y = cx + rnd.uniform(-75, 75), cy + rnd.uniform(-85, 85); P = Point(x, y)
         if not R.buffer(-1).contains(P): continue
         k = rnd.random(); a = math.radians(13.5); c, s_ = math.cos(a), math.sin(a); w, h = (.6, .6) if k < .35 else (.9, .6) if k < .55 else (rnd.uniform(1.2, 5), rnd.uniform(.7, 1.3)); mt = 'iron' if k < .55 else 'asphalt_patch'
-        quad(m, [[x + u * c - v * s_, y + u * s_ + v * c, z - .001] for u, v in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))], mt)
+        quad(m, [[x + u * c - v * s_, y + u * s_ + v * c, ROAD_Z + (.0052 if mt == 'iron' else .0012)] for u, v in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))], mt)
     import vehicles
     for x, y, a, tx in () if not circus else ((-4.9, 16.0, 193, 'LOOK RIGHT'), (.2, -4.4, 193, 'LOOK LEFT'), (-19.4, 12.6, 13, 'LOOK LEFT'), (-14.6, -7.0, 13, 'LOOK RIGHT'), (3.2, 12.9, 283, 'LOOK LEFT'), (4.2, 3.6, 103, 'LOOK RIGHT'), (-23.6, -1.0, 103, 'LOOK LEFT'), (-25.8, 7.6, 283, 'LOOK RIGHT')):
         a = math.radians(a - 90); c, s_ = math.cos(a), math.sin(a)
-        for i, w in enumerate(tx.split()): vehicles.text(w, .42, 'paint', [[c, -s_, 0, x + s_ * i * .45], [s_, c, 0, y - c * i * .45], [0, 0, 1, z - .002], [0, 0, 0, 1]], C.col)
+        for i, w in enumerate(tx.split()): vehicles.text(w, .42, 'paint', [[c, -s_, 0, x + s_ * i * .45], [s_, c, 0, y - c * i * .45], [0, 0, 1, z + .002], [0, 0, 0, 1]], C.col)
     C.raw(m, 'marks', lambda V: V); m = G()
     core = Point(-5, 4).buffer(24 if circus else .1)
     b = R.buffer(-.28).boundary.difference(core)                 # double yellow lines hug the kerb

@@ -24,7 +24,7 @@ def shop(g, u0, u1, z1, v, d=-.35, frame='bronze', depth=7.0, base='granite', tr
         else: panel(g, a, a + s, .38, T, d - .02, 'shopglass')
         panel(g, a, a + s, T, z1, d - .02, 'shopglass')
     if not room_: return
-    import random; R = random.Random(v * 7 + int(w * 100)); b = d - depth; wl = ('shopwall', 'shopwall', 'shopdark', 'shopwarm', 'shopwall', 'shopdark', 'shopwarm', 'shopwall')[v % 8]
+    import random; R = random.Random(v * 7 + int(w * 100)); b = d - depth; wl = ('shopwall', 'shopwarm', 'shopdark', 'shopwall', 'shopwall', 'shopwarm', 'shopwarm', 'shopwall')[v % 8]
     quad(g, [[u0, b, 0], [u1, b, 0], [u1, b, z1], [u0, b, z1]], wl); quad(g, [[u0, d - .15, .04], [u1, d - .15, .04], [u1, b, .04], [u0, b, .04]], 'roomfloor'); quad(g, [[u0, d - .15, z1], [u1, d - .15, z1], [u1, b, z1], [u0, b, z1]], 'shopdark' if wl == 'shopdark' else 'shopwall')
     for q in (u0, u1): quad(g, [[q, d - .15, 0], [q, b, 0], [q, b, z1], [q, d - .15, z1]], wl)
     for i in range(int(w / .9)): lathe(g, [(.05, z1 - .04), (.05, z1 - .2), (.035, z1 - .21)], 10, 'black', (u0 + .45 + i * .9, d - .7, 0)); boss_ = [(u0 + .45 + i * .9 + .035 * math.cos(x), d - .7 + .035 * math.sin(x), z1 - .212) for x in np.arange(6) * math.pi / 3]; g.add(boss_, [[0, 1, 2, 3], [0, 3, 4, 5]], 'shoplamp')
@@ -39,6 +39,10 @@ def shop(g, u0, u1, z1, v, d=-.35, frame='bronze', depth=7.0, base='granite', tr
         else:
             for i in range(max(2, int(w / .85))):
                 x, y, hh, ww = u0 + .55 + i * .85 + R.uniform(-.08, .08), d - .75 - R.uniform(-.15, .3), R.choice((.35, .6, .95, 1.25)), R.uniform(.22, .32); cbox(g, x - ww, x + ww, y - ww, y + ww, .4, .4 + hh, 'white'); m_ = f'cloth{R.randrange(1, 5)}'; cbox(g, x - .17, x + .17, y - .08, y + .08, .4 + hh, .4 + hh + .25, m_, .03); t_ = np.linspace(0, math.pi, 9); tube(g, [(x - .1 * math.cos(a_), y, .4 + hh + .24 + .16 * math.sin(a_)) for a_ in t_], .012, m_, 5)
+    else:
+        for i in range(n):
+            if i == k: continue
+            x0, x1 = u0 + s * i + .1, u0 + s * (i + 1) - .1; box(g, x0, x1, d - 1.3, d - .2, .04, .4, wl); box(g, x0 + .1, x1 - .1, d - 1.42, d - 1.36, .4, T - .3, f'poster{1 + (v + i) % 6}'); figure(g, (x0 + x1) / 2 + R.uniform(-.2, .2), d - .75, .4, R.randrange(16))
     for i in range(int(w / 1.6)):
         for q in (d - 2.9 - R.random() * .6, d - 4.6 - R.random() * .6):
             a = u0 + .4 + i * 1.6 + R.uniform(-.1, .2); tube(g, [(a, q, 1.45), (a + 1.1, q, 1.45)], .015, 'steel'); [box(g, a + .04 + j * .1, a + .1 + j * .1, q - .25, q + .2, .55 + .1 * (j % 2), 1.42, f'cloth{1 + (j // 3 + i + v) % 4}') for j in range(11)]
