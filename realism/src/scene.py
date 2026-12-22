@@ -152,7 +152,7 @@ def people(C, n=230, seed=4, ax=None, x=None):
     X = [((-18.5, -6.6), (.3, 13.2)), ((-20.7, 11.6), (1.6, -3.6)), ((-18.9, 16.8), (-4.5, 19.6)), ((-13.9, -10.5), (1.4, -7.1)), ((4.8, 14.4), (5.4, 1.6)), ((-23.2, -2.6), (-26.3, 8.8))]
     for a, b in X if x is None else x:
         a, b = np.array(a), np.array(b); t = (b - a) / np.hypot(*(b - a)); h = math.degrees(math.atan2(t[1], t[0]))
-        for _ in range(11): q = a + (b - a) * rnd.random() + np.array([-t[1], t[0]]) * rnd.uniform(-1.7, 1.7); put(*q, h + (180 if rnd.random() < .5 else 0) + rnd.uniform(-12, 12), 0 if not C.road.contains(Point(q)) else ST.ROAD_Z)
+        for _ in range(20): q = a + (b - a) * rnd.random() + np.array([-t[1], t[0]]) * rnd.uniform(-1.7, 1.7); put(*q, h + (180 if rnd.random() < .5 else 0) + rnd.uniform(-12, 12), 0 if not C.road.contains(Point(q)) else ST.ROAD_Z)
     ax = ax or [LineString([(-8, 14), (-27, 90)]), LineString([(-6, -6), (24, -118)]), LineString([(2, 6), (130, 36)]), LineString([(-20, 2), (-150, -29)])]
     for _ in range(4000):
         if len(pos) > n: break
