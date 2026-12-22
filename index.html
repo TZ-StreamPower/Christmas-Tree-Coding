@@ -636,6 +636,39 @@ function vGlide(when, dur, f0, f1, g, duty) {            // 8-bit rising glide
   o.connect(a); out(a, 0.05); o.start(when); o.stop(when + dur + 0.05);
 }
 
+function vBoom(when, g) {                                // firework: a soft thump, then crackle
+  const c = Snd.ctx, s = c.createBufferSource(), lp = c.createBiquadFilter(), a = c.createGain();
+  s.buffer = Snd.noise; s.loop = true; lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(700, when); lp.frequency.exponentialRampToValueAtTime(80, when + 0.6);
+  a.gain.setValueAtTime(0.0001, when); a.gain.exponentialRampToValueAtTime(g, when + 0.012); a.gain.exponentialRampToValueAtTime(0.0001, when + 1);
+  s.connect(lp); lp.connect(a); out(a, 0.4); s.start(when); s.stop(when + 1.05);
+  for (let i = 0; i < 16; i++) vHat(when + 0.22 + Math.random() * 1.2, g * 0.22 * (0.3 + Math.random()));
+}
+function vCheer(when, dur, g) {                          // a crowd far off: ragged band-passed noise and a few "woo"s
+  const c = Snd.ctx, s = c.createBufferSource(), b1 = c.createBiquadFilter(), b2 = c.createBiquadFilter(), a = c.createGain(), tr = c.createGain();
+  const lfo = c.createOscillator(), dep = c.createGain();
+  s.buffer = Snd.noise; s.loop = true;
+  b1.type = 'bandpass'; b1.frequency.value = 1000; b1.Q.value = 0.8; b2.type = 'bandpass'; b2.frequency.value = 2500; b2.Q.value = 1.6;
+  a.gain.setValueAtTime(0.0001, when); a.gain.linearRampToValueAtTime(g, when + 0.4);
+  a.gain.linearRampToValueAtTime(g * 0.6, when + dur * 0.6); a.gain.linearRampToValueAtTime(0.0001, when + dur);
+  lfo.frequency.value = 7 + Math.random() * 4; dep.gain.value = 0.35; tr.gain.value = 0.65; lfo.connect(dep); dep.connect(tr.gain);
+  s.connect(b1); s.connect(b2); b1.connect(tr); b2.connect(tr); tr.connect(a); out(a, 0.5);
+  s.start(when); s.stop(when + dur + 0.05); lfo.start(when); lfo.stop(when + dur + 0.05);
+  for (let i = 0; i < 5; i++) {
+    const w = when + 0.1 + Math.random() * dur * 0.45, f0 = 300 + Math.random() * 300, o = c.createOscillator(), bp = c.createBiquadFilter(), e = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(f0, w); o.frequency.exponentialRampToValueAtTime(f0 * 1.6, w + 0.35); o.frequency.exponentialRampToValueAtTime(f0 * 1.1, w + 0.9);
+    bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 1.2;
+    e.gain.setValueAtTime(0.0001, w); e.gain.linearRampToValueAtTime(g * 0.5, w + 0.12); e.gain.exponentialRampToValueAtTime(0.0001, w + 0.95);
+    o.connect(bp); bp.connect(e); out(e, 0.6); o.start(w); o.stop(w + 1);
+  }
+}
+function vJingle(when, dur, g) {                         // sleigh bells passing
+  for (let k = 0; k < dur * 8; k++) {
+    const w = when + k / 8 + Math.random() * 0.03, sw = Math.sin(k / (dur * 8) * Math.PI);
+    vBell(w, 2400 + Math.random() * 700, g * sw * (0.5 + 0.5 * Math.random()), 0.35); vHat(w, g * 0.8 * sw);
+  }
+}
+
 function play(ev, when) {
   const f = mtof(ev.m);
   switch (ev.v) {
@@ -956,6 +989,7 @@ function screenMorse(t, lt, rot) {
   const c = ctx;
   c.fillStyle = '#070706'; c.fillRect(-DX, -DY, WC, HC);
   morseShift = Math.floor(t * 7);
+  backdropMorse(c, t);
   const reveal = Y0 - 60 + (Y1 + 330 - Y0) * ramp(lt, 0.05, 1.3);   // rows are keyed in from the top
   const tiers = 5, step0 = 0.64, RR = R * 0.9, spin = rot * 0.5;
   for (let row = Math.floor(Y0 / MC.ch); row * MC.ch < Y1; row++) {
@@ -1124,6 +1158,85 @@ function tube(v) {
   return (0xff000000 | (clamp(f(b) - 8, 0, 255) << 16) | (f(g) << 8) | clamp(f(r) + 8, 0, 255)) >>> 0;
 }
 const PSTAR = ['...Y...', '..YYY..', 'YYYWYYY', '.YYYYY.', '..YYY..', '.YY.YY.', 'Y.....Y'];
+/* ------------------------------------------------------------------ *
+ *  Pixel: a parade of little game characters in Santa hats, drawn
+ *  here pixel by pixel (all original), strolling along the top of the
+ *  window, and a pixel sleigh over the sky. Each one has its own sound.
+ * ------------------------------------------------------------------ */
+const PK = { R: 'red', W: 'white', K: 'black', G: 'grey', L: 'ltgrey', C: 'cyan', g: 'green', l: 'leaf', O: 'orange', Y: 'yellow', B: 'brown', T: 'tan', P: 'purple', M: 'magenta', D: 'dkgrey', b: 'blue' };
+const HAT = ['....RRW', '...RRR.', '..RRRR.', '.WWWWWW'];
+const WALKERS = [
+  { name: 'robot', hat: [1, -3], speed: 26, frames: [
+    ['..DDDDDD..', '.DLLLLLLD.', '.DCKCCKCD.', '.DCCCCCCD.', '.DLLLLLLD.', '..DDDDDD..', '.DGRGGYGD.', 'DLGGGGGGLD', 'L.DGGGGD.L', '..DD..DD..', '..KK..KK..'],
+    ['..DDDDDD..', '.DLLLLLLD.', '.DCKCCKCD.', '.DCCCCCCD.', '.DLLLLLLD.', '..DDDDDD..', '.DGYGGRGD.', 'DLGGGGGGLD', 'L.DGGGGD.L', '...DDDD...', '...KKKK...']] },
+  { name: 'slime', hat: [1, -3], speed: 20, hop: true, frames: [
+    ['...gggg...', '..glllggg.', '.glgggggg.', 'ggWKggWKgg', 'gggggggggg', 'gggKggKggg', 'ggggKKgggg', '.gggggggg.'],
+    ['..........', '...gggg...', '.gglllggg.', 'gglggggggg', 'ggWKggWKgg', 'gggKKKKggg', 'gggggggggg', 'gggggggggg']] },
+  { name: 'cat', hat: [7, -3], speed: 34, frames: [
+    ['O.........O.O', '.O........OOO', '.O.OOOOOOOKOK', '..OOOOOOOOOOW', '..OOWOOOWOOO.', '..O.O...O.O..'],
+    ['O.........O.O', '.O........OOO', '.O.OOOOOOOKOK', '..OOOOOOOOOOW', '..OOWOOOWOOO.', '...O.O.O.O...']] },
+  { name: 'penguin', hat: [0, -3], speed: 16, frames: [
+    ['..KKKK..', '.KWKKWK.', '.KKOOKK.', 'KKWWWWKK', 'KWWWWWWK', 'KWWWWWWK', '.KWWWWK.', '..OO.OO.'],
+    ['..KKKK..', '.KWKKWK.', '.KKOOKK.', 'KKWWWWKK', 'KWWWWWWK', 'KWWWWWWK', '.KWWWWK.', '.OO..OO.']] },
+];
+const PSLEIGH = [
+  '..B.B......B.B..........R.....',
+  '...B........B..........RRW....',
+  'BBBB.....BBBB.........RRRR....',
+  '.BBBB.....BBBB.......WWWWWW..R',
+  '.BBBBKKKKKBBBBKKKKKRRRRRRRRRRR',
+  '.B..B.....B..B.....RRRRRRRRRR.',
+  '...................YYYYYYYYYYY',
+];
+const PARADE = 6.5;                                        // a new walker every 6.5 s
+function paradeAt(n, t) {
+  if (n < 0) return null;
+  const k = Math.floor(hash(n, 81) * WALKERS.length), w = WALKERS[k], dir = hash(n, 82) < 0.5 ? 1 : -1, t0n = n * PARADE + 1.2;
+  const span = (WIN.y0 - WIN.tb - 1 - MB >= 26 ? WIN.x1 - WIN.x0 : pW) + 60, age = t - t0n;
+  if (age < 0 || age * w.speed > span) return null;
+  return { w, k, dir, age, x: WIN.y0 - WIN.tb - 1 - MB >= 26 ? (dir > 0 ? WIN.x0 - 30 + age * w.speed : WIN.x1 + 30 - age * w.speed) : (dir > 0 ? -30 + age * w.speed : pW + 30 - age * w.speed), t0n };
+}
+function sprite(rows, x, y, flip, inWin, s = 2) {           // y is the bottom row; drawn at s x s pixels per cell
+  const h = rows.length;
+  rows.forEach((row, yy) => { const n = row.length; for (let xx = 0; xx < n; xx++) { const ch = row[flip ? n - 1 - xx : xx]; if (ch === '.') continue;
+    for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) { const px = x + xx * s + a, py = y - (h - yy) * s + b; if (inWin(px, py)) pset(px, py, PC[PK[ch]]); } } });
+}
+function pixelParade(t, inWin) {
+  // walkers stroll along the top of the window's title bar when there is desktop above it (phones);
+  // on wide screens they cross the desktop behind the window instead
+  const bar = WIN.y0 - WIN.tb - 1 - MB >= 26;
+  const onBar = bar ? (x, y) => x >= WIN.x0 - 1 && x <= WIN.x1 && y > MB + 1
+                    : (x, y) => y > MB + 1 && !(x >= WIN.x0 - 2 && x <= WIN.x1 + 3 && y >= WIN.y0 - WIN.tb - 2 && y <= WIN.y1 + 3);
+  // the sleigh: once every 26 s, across the top of the sky
+  const sl = sleighAt(t);
+  if (sl) {
+    const flip = false, x = Math.round(PX(sl.x) - 40), y = PY(sl.y) + 12 + (Math.sin(t * 6) > 0 ? 1 : 0);
+    sprite(PSLEIGH, x, y, flip, inWin);
+    if (Math.floor(t * 8) % 2) for (let i = 0; i < 4; i++) { const sx = x + 62 + i * 4 + Math.floor(hash(i, Math.floor(t * 8)) * 4); if (inWin(sx, y - 3)) pset(sx, y - 3 + (i & 1) * 2, PC.yellow); }
+  }
+  for (let n = Math.floor(t / PARADE) - 6; n <= Math.floor(t / PARADE); n++) {
+    const p = paradeAt(n, t); if (!p) continue;
+    const w = p.w, fr = w.frames[Math.floor(p.age * (w.hop ? 3 : 6)) % 2], x = Math.round(p.x), flip = p.dir < 0;
+    const hop = w.hop ? Math.round(Math.abs(Math.sin(p.age * 3 * Math.PI / 2)) * 9) : 0;
+    const base = (bar ? WIN.y0 - WIN.tb - 2 : Math.round(lerp(MB + 60, pH * 0.8, hash(n, 83)))) - hop;
+    sprite(fr, x, base, flip, onBar);
+    const hw = HAT[0].length, hx = flip ? x + (fr[0].length - w.hat[0] - hw) * 2 : x + w.hat[0] * 2;
+    sprite(flip ? HAT.map(r => [...r].reverse().join('')) : HAT, hx, base - fr.length * 2 + 2, false, onBar);
+  }
+}
+function pixelSfx(last, t, now) {
+  for (let n = Math.floor(t / PARADE) - 1; n <= Math.floor(t / PARADE); n++) {
+    const p = paradeAt(n, t); if (!p || !(p.t0n + 0.6 > last && p.t0n + 0.6 <= t)) continue;
+    const g = 0.05;
+    if (p.w.name === 'robot') [880, 1319, 1760].forEach((f, i) => vPulse(now + i * 0.08, f, 0.06, g, 0.125, 0.1));
+    else if (p.w.name === 'slime') { vGlide(now, 0.16, 170, 620, g, 0.5); vGlide(now + 0.22, 0.16, 170, 620, g * 0.7, 0.5); }
+    else if (p.w.name === 'cat') { vGlide(now, 0.12, 700, 1100, g * 0.8, 0.25); vGlide(now + 0.13, 0.22, 1100, 650, g * 0.8, 0.25); }
+    else { vPulse(now, 1175, 0.05, g, 0.25, 0.1); vPulse(now + 0.12, 1397, 0.05, g, 0.25, 0.1); vPulse(now + 0.24, 1175, 0.05, g, 0.25, 0.1); }
+  }
+  const sl = SLEIGH, k = Math.floor((t - sl.off) / sl.per), start = sl.off + k * sl.per + sl.dur * 0.12;
+  if (k >= 0 && start > last && start <= t) [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => vPulse(now + i * 0.1, f, 0.07, 0.035, 0.5, 0.15));
+}
+
 function screenPixel(t, lt, rot) {
   if (pKey !== WC + 'x' + HC + ':' + SC) pixelBase();
   pbuf.set(pbase);
@@ -1147,6 +1260,7 @@ function screenPixel(t, lt, rot) {
       const x = x0 + Math.floor(hash(i, 31) * (x1 - x0)), y = y0 + Math.floor(hash(i, 32) * (y1 - y0) * 0.6);
       if (Math.sin(t * 2 + i) > 0.6) { pset(x, y, PC.white); pset(x - 1, y, PC.cyan); pset(x + 1, y, PC.cyan); pset(x, y - 1, PC.cyan); pset(x, y + 1, PC.cyan); }
     }
+    pixelParade(t, inWin);
     // the tree: seven tiers, shaded by its own rotation, with a garland that winds round as it turns
     const ty0 = PY(Y0), ty1 = PY(Y1), tiers = 7, step0 = 0.7;
     for (let py = ty0; py < ty1; py++) {
@@ -1387,6 +1501,262 @@ function sweepBar(y, col) {
   ctx.fillStyle = rgba(col, 0.9); ctx.fillRect(0, y, WC, 2);
   ctx.fillStyle = rgba(col, 0.25); ctx.fillRect(0, y + 2, WC, 10);
 }
+/* ------------------------------------------------------------------ *
+ *  Backdrop: London on Christmas night behind the tree. A skyline with
+ *  Big Ben and the Eye, a cheering crowd in the street, fireworks, and
+ *  Santa's sleigh crossing the moon through the clouds. ASCII shows it
+ *  as silhouettes; Morse prints the same shapes in 1s and 0s; Pixel has
+ *  a parade of its own (below). Everything is a function of time, so
+ *  a poster or a screenshot shows the same moment the screen did.
+ * ------------------------------------------------------------------ */
+const GB = 992;                                            // street level
+const MOON = { x: 846, y: 112, r: 44 };
+const SIL = 'rgb(3,4,10)';
+const skyCv = document.createElement('canvas'); let skyKey = '';
+// the skyline, without the Eye (which turns, so it is drawn live)
+function skyline(c, lit) {
+  const xa = -DX - 20, xb = W + DX + 20, P0 = new Path2D(), win = [];
+  const box = (x, y, w, h) => { P0.rect(x, y, w, h); if (lit) for (let yy = y + 8; yy < y + h - 6; yy += 13) for (let xx = x + 5; xx < x + w - 6; xx += 10) if (hash(xx, yy) < 0.2) win.push([xx, yy]); };
+  const tri = (x0, y0, x1, y1, x2, y2) => { P0.moveTo(x0, y0); P0.lineTo(x1, y1); P0.lineTo(x2, y2); P0.closePath(); };
+  // ordinary buildings all along the street
+  for (let x = xa, i = 0; x < xb; i++) {
+    const w = 30 + hash(i, 41) * 58, h = 36 + hash(i, 42) * 104 * (0.55 + 0.45 * ramp(Math.abs(x - CX), 200, 700));
+    box(x, GB - h, w, h + 40);
+    const roof = hash(i, 43);
+    if (roof < 0.25) tri(x, GB - h, x + w / 2, GB - h - 16, x + w, GB - h);
+    else if (roof < 0.4) P0.rect(x + w * 0.3, GB - h - 12, w * 0.4, 12);
+    else if (roof < 0.48) P0.rect(x + w * 0.45, GB - h - 26, 3, 26);    // an aerial
+    x += w + (hash(i, 44) < 0.3 ? 6 : 0);
+  }
+  // Big Ben and the Houses of Parliament
+  const bx = 112;
+  P0.rect(bx - 15, GB - 200, 30, 210); P0.rect(bx - 20, GB - 232, 40, 40); P0.rect(bx - 15, GB - 260, 30, 28);
+  tri(bx - 16, GB - 260, bx, GB - 322, bx + 16, GB - 260); P0.rect(bx - 1.5, GB - 336, 3, 16);
+  P0.rect(bx + 15, GB - 58, 175, 70);
+  for (let x = bx + 22; x < bx + 186; x += 14) tri(x - 4, GB - 58, x, GB - 74, x + 4, GB - 58);
+  P0.rect(bx + 150, GB - 110, 26, 60); tri(bx + 148, GB - 110, bx + 163, GB - 138, bx + 178, GB - 110);
+  // wide screens: Tower Bridge on the left, St Paul's on the right
+  if (DX > 180) {
+    const tx = -DX * 0.55 - 40;
+    for (const s of [-1, 1]) { const x = tx + s * 78; P0.rect(x - 15, GB - 168, 30, 178); for (const o of [-13, 13]) tri(x + o - 4, GB - 168, x + o, GB - 190, x + o + 4, GB - 168); tri(x - 9, GB - 168, x, GB - 196, x + 9, GB - 168); }
+    P0.rect(tx - 64, GB - 140, 128, 8); P0.rect(tx - 64, GB - 126, 128, 5); P0.rect(tx - 200, GB - 46, 400, 9);
+    const sx = W + DX * 0.5 + 30;
+    box(sx - 70, GB - 66, 140, 76); P0.rect(sx - 34, GB - 100, 68, 36);
+    P0.moveTo(sx - 38, GB - 98); P0.ellipse(sx, GB - 98, 38, 44, 0, Math.PI, 0); P0.closePath();
+    P0.rect(sx - 6, GB - 162, 12, 22); P0.rect(sx - 1.5, GB - 178, 3, 18); P0.rect(sx - 6, GB - 172, 12, 3);
+    for (const o of [-60, 60]) { P0.rect(sx + o - 9, GB - 104, 18, 40); tri(sx + o - 9, GB - 104, sx + o, GB - 124, sx + o + 9, GB - 104); }
+  }
+  c.fillStyle = SIL; c.fill(P0);
+  if (lit) {
+    c.fillStyle = 'rgba(255,196,120,0.42)'; for (const [x, y] of win) c.fillRect(x, y, 3, 4);
+    const g = c.createRadialGradient(bx, GB - 212, 0, bx, GB - 212, 26);            // the clock face
+    g.addColorStop(0, 'rgba(255,226,160,0.85)'); g.addColorStop(0.5, 'rgba(255,214,140,0.5)'); g.addColorStop(1, 'rgba(255,214,140,0)');
+    c.fillStyle = g; c.fillRect(bx - 26, GB - 238, 52, 52);
+    c.strokeStyle = SIL; c.lineWidth = 1.6; c.beginPath(); c.moveTo(bx, GB - 212); c.lineTo(bx + 2, GB - 222); c.moveTo(bx, GB - 212); c.lineTo(bx + 6, GB - 210); c.stroke();
+  }
+}
+const EYE = { x: 958, r: 118 };
+function eye(c, t, lit, k = 1) {
+  const ex = EYE.x, ey = GB - EYE.r - 22, a0 = t * 0.025;
+  c.strokeStyle = SIL; c.lineWidth = 5 * k;
+  c.beginPath(); c.moveTo(ex - 48, GB + 4); c.lineTo(ex, ey); c.lineTo(ex + 48, GB + 4); c.stroke();
+  c.lineWidth = 4 * k; c.beginPath(); c.arc(ex, ey, EYE.r, 0, 6.283); c.stroke();
+  c.lineWidth = 1.2 * k; c.beginPath();
+  for (let i = 0; i < 16; i++) { const a = a0 + i * Math.PI / 8; c.moveTo(ex, ey); c.lineTo(ex + Math.cos(a) * EYE.r, ey + Math.sin(a) * EYE.r); }
+  c.stroke();
+  for (let i = 0; i < 32; i++) {                                   // capsules, lit in a slow wave of colour
+    const a = a0 + i * Math.PI / 16, x = ex + Math.cos(a) * (EYE.r + 4), y = ey + Math.sin(a) * (EYE.r + 4);
+    c.fillStyle = lit ? (Math.sin(t * 1.5 + i * 0.4) > 0 ? 'rgba(255,120,190,0.75)' : 'rgba(120,170,255,0.75)') : SIL;
+    c.fillRect(x - 2.5, y - 2.5, 5, 5);
+  }
+}
+// the crowd: two rows of people; some wave all the time, everyone cheers after a big burst
+let cheerAt = -99;
+function crowd(c, t, still) {
+  const xa = -DX - 10, xb = W + DX + 10, P1 = new Path2D(), arms = new Path2D();
+  const hype = still ? 0 : clamp(1 - (t - cheerAt) / 3.2);
+  for (const [row, sc, base] of [[0, 0.82, GB - 6], [1, 1, GB + 8]]) {
+    for (let x = xa + row * 9, i = 0; x < xb; i++) {
+      const n = hash(i, 51 + row), s = sc * (0.85 + 0.3 * n), ph = hash(i, 53 + row) * 6.28;
+      const waver = hash(i, 55 + row) < 0.28, up = still ? (waver ? 0.6 : 0) : clamp((waver ? 0.55 + 0.45 * Math.sin(t * 3 + ph) : 0) + hype * (0.6 + 0.4 * Math.sin(t * 7 + ph)));
+      const bob = still ? 0 : -Math.abs(Math.sin(t * 5 + ph)) * 3 * hype, y = base + bob;
+      P1.moveTo(x - 10 * s, y + 8); P1.quadraticCurveTo(x - 10 * s, y - 24 * s, x, y - 24 * s); P1.quadraticCurveTo(x + 10 * s, y - 24 * s, x + 10 * s, y + 8); P1.closePath();
+      P1.moveTo(x + 6.5 * s, y - 31 * s); P1.arc(x, y - 31 * s, 6.5 * s, 0, 6.283);
+      if (up > 0.05) for (const sd of [-1, 1]) {
+        if (sd === 1 && n < 0.35 && hype < 0.3) continue;            // some wave with one hand
+        arms.moveTo(x + sd * 7 * s, y - 20 * s);
+        arms.lineTo(x + sd * (9 + 6 * up + 2 * Math.sin(t * 6 + ph)) * s, y - (20 + 22 * up) * s);
+      }
+      x += (15 + 9 * hash(i, 57 + row)) * sc;
+    }
+  }
+  c.fillStyle = 'rgb(1,1,4)'; c.fill(P1);
+  c.strokeStyle = 'rgb(1,1,4)'; c.lineWidth = 3.4; c.lineCap = 'round'; c.stroke(arms); c.lineCap = 'butt';
+}
+// Santa and eight... well, four reindeer: a single path, legs galloping
+const SLEIGH = { per: 26, dur: 13, off: 3.5 };
+function sleighAt(t) {
+  const u = ((t - SLEIGH.off) % SLEIGH.per + SLEIGH.per) % SLEIGH.per / SLEIGH.dur;
+  if (t < SLEIGH.off || u > 1) return null;
+  return { u, x: lerp(W + DX + 260, -DX - 430, u), y: 150 - 56 * u + 12 * Math.sin(t * 2.1), s: 0.62 };
+}
+function sleighPath(t, sl) {
+  const p = new Path2D(), L = new Path2D(), m = new DOMMatrix().translate(sl.x, sl.y).scale(sl.s);
+  // sleigh body and runner
+  p.moveTo(6, 26); p.lineTo(100, 26); p.lineTo(118, -4); p.lineTo(100, -8); p.lineTo(86, 8); p.lineTo(24, 8); p.lineTo(8, -10); p.lineTo(-2, -2); p.closePath();
+  L.moveTo(-14, 30); L.quadraticCurveTo(-18, 40, -2, 40); L.lineTo(112, 40); L.moveTo(20, 26); L.lineTo(20, 40); L.moveTo(90, 26); L.lineTo(90, 40);
+  // Santa, sack and hat
+  p.moveTo(76, -6); p.arc(60, -6, 16, 0, 6.283); p.moveTo(70, -28); p.arc(62, -28, 8, 0, 6.283);
+  p.moveTo(54, -32); p.lineTo(70, -33); p.lineTo(82, -46); p.closePath(); p.moveTo(86, -46); p.arc(83, -46, 3.4, 0, 6.283);
+  p.moveTo(110, -6); p.arc(94, -8, 16, 0, 6.283);
+  L.moveTo(50, -12); L.lineTo(38, -30);                            // waving arm
+  // reindeer
+  const heads = [];
+  for (let i = 0; i < 4; i++) {
+    const bx = -52 - i * 58, by = -6 + Math.sin(t * 9 + i * 1.1) * 3, g = t * 9 + i * 1.1;
+    p.moveTo(bx + 20, by); p.ellipse(bx, by, 20, 8, 0, 0, 6.283);
+    p.moveTo(bx - 14, by - 4); p.lineTo(bx - 24, by - 18); p.lineTo(bx - 18, by - 20); p.lineTo(bx - 6, by - 6); p.closePath();
+    p.moveTo(bx - 21, by - 21); p.ellipse(bx - 26, by - 21, 8, 4.4, -0.2, 0, 6.283);
+    heads.push([bx - 26, by - 21]);
+    L.moveTo(bx - 22, by - 24); L.lineTo(bx - 18, by - 40); L.lineTo(bx - 10, by - 46); L.moveTo(bx - 18, by - 34); L.lineTo(bx - 26, by - 42);
+    L.moveTo(bx - 18, by - 40); L.lineTo(bx - 14, by - 50);
+    for (const [lx, ph] of [[-12, 0], [-6, 0.6], [10, 3.1], [16, 3.7]]) {
+      const a = Math.sin(g + ph) * 0.7 + (lx < 0 ? -0.35 : 0.35);
+      L.moveTo(bx + lx, by + 4); L.lineTo(bx + lx + Math.sin(a) * 18, by + 4 + Math.cos(a) * 18);
+    }
+    L.moveTo(bx + 19, by - 3); L.lineTo(bx + 26, by - 9);           // tail
+  }
+  L.moveTo(48, -14); for (const [hx, hy] of heads) L.lineTo(hx + 4, hy + 4);   // the reins
+  const P = new Path2D(); P.addPath(p, m);
+  const Q = new Path2D(); Q.addPath(L, m);
+  return [P, Q];
+}
+function drawSleigh(c, t, sl, rim, fill) {
+  const [P, Q] = sleighPath(t, sl);
+  if (rim) { c.strokeStyle = rim; c.lineWidth = 5; c.stroke(P); c.lineWidth = 6; c.stroke(Q); }
+  c.fillStyle = fill; c.fill(P); c.strokeStyle = fill; c.lineWidth = 2.6; c.stroke(Q);
+}
+// clouds: a few soft puffs, cached once, drifting slowly to the right
+const cloudCv = document.createElement('canvas');
+{ cloudCv.width = 420; cloudCv.height = 130; const g = cloudCv.getContext('2d');
+  for (let i = 0; i < 16; i++) {
+    const x = 60 + hash(i, 61) * 300, y = 58 + (hash(i, 62) - 0.5) * 36, r = 26 + hash(i, 63) * 34;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(150,160,200,0.30)'); gr.addColorStop(1, 'rgba(150,160,200,0)');
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  } }
+function clouds(c, t, front) {
+  const span = W + 2 * DX + 700;
+  for (let i = front ? 3 : 0; i < (front ? 6 : 3); i++) {
+    const x = -DX - 420 + ((hash(i, 64) * span + t * (6 + 5 * hash(i, 65))) % span), y = 50 + hash(i, 66) * 170, s = 0.9 + hash(i, 67) * 0.7;
+    c.globalAlpha = front ? 0.75 : 0.9; c.drawImage(cloudCv, x, y - 65 * s, 420 * s, 130 * s);
+  }
+  c.globalAlpha = 1;
+}
+// fireworks: one slot every 1.9 s; most slots launch a rocket from the street beside the tree
+const FWP = 1.9;
+function fwAt(n) {
+  if (n < 1 || hash(n, 71) > 0.72) return null;
+  const left = hash(n, 72) < 0.5, x = left ? lerp(-DX * 0.85 + 50, 250, hash(n, 73)) : lerp(830, W + DX * 0.85 - 50, hash(n, 73));
+  const c1 = LIGHT_COLS[Math.floor(hash(n, 75) * 5)], c2 = LIGHT_COLS[Math.floor(hash(n, 76) * 5)];
+  return { n, ts: n * FWP + hash(n, 74) * 0.7, x, y: lerp(170, 500, hash(n, 77)), c1, c2, big: hash(n, 78) < 0.3, cheer: hash(n, 79) < 0.45 };
+}
+const RISE = 0.85;
+function fireworks(c, t, m) {
+  for (let n = Math.floor(t / FWP) - 2; n <= Math.floor(t / FWP); n++) {
+    const f = fwAt(n); if (!f) continue;
+    const a = t - f.ts - RISE;
+    if (a < -RISE || a > 2.4) continue;
+    if (a < 0) {                                                    // the rocket climbing, with a spark trail
+      const k = 1 - Math.pow(1 - (a + RISE) / RISE, 2), y = lerp(GB - 30, f.y, k), x = f.x + Math.sin(k * 6) * 3;
+      for (let j = 0; j < 5; j++) {
+        const yy = y + j * 12;
+        if (m === 0) mark(c, j ? '.' : '|', x, yy, 0.5 - j * 0.09); else { c.fillStyle = rgba([255, 220, 170], 0.8 - j * 0.15); c.fillText(j ? '.' : '|', x, yy); }
+      }
+      continue;
+    }
+    const N = f.big ? 54 : 38, sp = f.big ? 210 : 160, fade = Math.pow(clamp(1 - a / 2.4), 1.4);
+    if (a < 0.2 && m !== 0) {
+      const g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, 110);
+      g.addColorStop(0, rgba(f.c1, 0.28 * (1 - a / 0.2))); g.addColorStop(1, rgba(f.c1, 0));
+      c.fillStyle = g; c.fillRect(f.x - 110, f.y - 110, 220, 220);
+    }
+    const ch = a < 0.45 ? '*' : a < 1.3 ? '+' : '.';
+    for (let i = 0; i < N; i++) {
+      const an = i / N * 6.283 + hash(i, f.n) * 0.15, v = sp * (i % 3 ? 0.85 + 0.25 * hash(f.n, i) : 0.4 + 0.3 * hash(f.n, i));
+      for (const [lag, al] of [[0, 1], [0.12, 0.45]]) {
+        const aa = Math.max(0, a - lag), d = v * (1 - Math.exp(-aa * 2.4)) / 2.4;
+        const x = f.x + Math.cos(an) * d, y = f.y + Math.sin(an) * d + 34 * aa * aa;
+        const flick = 0.75 + 0.25 * Math.sin(t * 30 + i);
+        if (m === 0) mark(c, lag ? '.' : (i % 3 ? '.' : '-'), x, y, fade * al * flick * 0.85);
+        else { c.fillStyle = rgba(i % 2 ? f.c1 : f.c2, fade * al * flick); c.fillText(lag ? '.' : ch, x, y); }
+      }
+    }
+  }
+}
+function backdropAscii(c, t) {
+  // moon and the glow of the city on the low sky
+  const mg = c.createRadialGradient(MOON.x, MOON.y, MOON.r * 0.6, MOON.x, MOON.y, MOON.r * 4);
+  mg.addColorStop(0, 'rgba(210,220,255,0.16)'); mg.addColorStop(1, 'rgba(210,220,255,0)');
+  c.fillStyle = mg; c.fillRect(MOON.x - MOON.r * 4, MOON.y - MOON.r * 4, MOON.r * 8, MOON.r * 8);
+  c.fillStyle = 'rgb(226,230,244)'; c.beginPath(); c.arc(MOON.x, MOON.y, MOON.r, 0, 6.283); c.fill();
+  c.fillStyle = 'rgba(160,168,196,0.35)';
+  for (const [dx, dy, r] of [[-14, -8, 9], [12, 10, 7], [6, -18, 5], [-6, 16, 4]]) { c.beginPath(); c.arc(MOON.x + dx, MOON.y + dy, r, 0, 6.283); c.fill(); }
+  const hg = c.createLinearGradient(0, GB - 340, 0, GB);
+  hg.addColorStop(0, 'rgba(120,60,140,0)'); hg.addColorStop(0.6, 'rgba(150,70,110,0.10)'); hg.addColorStop(1, 'rgba(255,140,80,0.20)');
+  c.fillStyle = hg; c.fillRect(-DX, GB - 340, WC, 340);
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 17px ' + FONT;
+  clouds(c, t, false);
+  fireworks(c, t, 2);
+  const sl = sleighAt(t);
+  if (sl) drawSleigh(c, t, sl, 'rgba(170,190,240,0.22)', 'rgb(4,5,12)');
+  clouds(c, t, true);
+  // skyline (cached), the Eye, then a warm haze at street level and the crowd in front of it
+  const key = WC + ':' + DPR;
+  if (skyKey !== key) {
+    skyKey = key; skyCv.width = Math.round(WC * DPR); skyCv.height = Math.round(420 * DPR);
+    const g = skyCv.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, DX * DPR, -(GB - 380) * DPR); skyline(g, true);
+  }
+  c.drawImage(skyCv, -DX, GB - 380, WC, 420);
+  eye(c, t, true);
+  const sg = c.createLinearGradient(0, GB - 70, 0, GB + 30);
+  sg.addColorStop(0, 'rgba(255,160,90,0)'); sg.addColorStop(1, 'rgba(255,160,90,0.16)');
+  c.fillStyle = sg; c.fillRect(-DX, GB - 70, WC, 100);
+  crowd(c, t, false);
+}
+// Morse: the same city printed in 1s and 0s, dim, behind the tree; the sleigh keys itself across in 1s
+const mskyCv = document.createElement('canvas'); let mskyKey = '';
+const maskCv = document.createElement('canvas'), maskC = maskCv.getContext('2d', { willReadFrequently: true });
+function bitsFromMask(draw, x0, y0, w, h, cw, chh) {
+  const gw = Math.ceil(w / cw), gh = Math.ceil(h / chh);
+  maskCv.width = gw; maskCv.height = gh;
+  maskC.setTransform(1 / cw, 0, 0, 1 / chh, -x0 / cw, -y0 / chh); maskC.clearRect(x0, y0, w, h);
+  draw(maskC);
+  const d = maskC.getImageData(0, 0, gw, gh).data, out = [];
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (d[(j * gw + i) * 4 + 3] > 90) out.push([x0 + (i + 0.5) * cw, y0 + (j + 0.5) * chh, i, j]);
+  return out;
+}
+function backdropMorse(c, t) {
+  const key = WC + ':' + DPR;
+  if (mskyKey !== key) {
+    mskyKey = key; mskyCv.width = Math.round(WC * DPR); mskyCv.height = Math.round(420 * DPR);
+    const g = mskyCv.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, DX * DPR, -(GB - 380) * DPR);
+    g.font = 'bold 10px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const cells = bitsFromMask(m => { m.fillStyle = '#fff'; m.strokeStyle = '#fff'; skyline(m, false); eye(m, 0, false, 2.5); crowd(m, 0, true); }, -DX, GB - 380, WC, 420, 9, 12);
+    for (const [x, y, i, j] of cells) { if (hash(i, j + 3) < 0.3) continue; g.fillStyle = rgba(PHOS, 0.07 + 0.08 * hash(i, j)); g.fillText(hash(i, j + 7) < 0.5 ? '0' : '1', x, y); }
+  }
+  c.drawImage(mskyCv, -DX, GB - 380, WC, 420);
+  // the moon as a ring of dots
+  for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; mark(c, '.', MOON.x + Math.cos(a) * MOON.r, MOON.y + Math.sin(a) * MOON.r, 0.35); }
+  fireworks(c, t, 0);
+  const sl = sleighAt(t);
+  if (sl) {
+    const x0 = sl.x - 200 * sl.s - 40, y0 = sl.y - 60 * sl.s - 10;
+    c.font = 'bold 11px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const cells = bitsFromMask(m => drawSleigh(m, t, sl, '#fff', '#fff'), x0, y0, 400 * sl.s + 80, 110 * sl.s + 20, 7, 9);
+    for (const [x, y, i, j] of cells) { c.fillStyle = rgba(PHOS, 0.55 + 0.3 * hash(i + Math.floor(t * 8), j)); c.fillText(hash(i, j) < 0.6 ? '1' : '0', x, y); }
+  }
+}
+
 function screenAscii(t, lt, rot) {
   const c = ctx;
   const bg = c.createLinearGradient(0, -DY, 0, HC - DY);
@@ -1397,6 +1767,7 @@ function screenAscii(t, lt, rot) {
     c.fillStyle = rgba([235, 240, 255], 0.25 + 0.7 * tw * (s.y > 930 ? 0.5 : 1));
     c.beginPath(); c.arc(s.x, s.y, s.r, 0, 6.283); c.fill();
   }
+  backdropAscii(c, t);
   layer2(c, TB1 - 0.25 + lt, rot);                         // on arrival the lights catch with the melody, then the star
   c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0);
   c.globalAlpha = 0.55; c.fillStyle = vig; c.fillRect(0, 0, WC, HC);
@@ -1496,6 +1867,7 @@ function light(x,y,quiet,orn){
   if(!quiet) chime(note);
   if(taps%8===0){
     burst=curT;
+    if(mode===2){ cheerAt=curT; if(!quiet && Snd.on && Snd.bus && Snd.ctx && Snd.ctx.state==='running') vCheer(Snd.ctx.currentTime+.05, 2.8, .06); }
     if(!quiet){ gift.classList.remove('done'); void gift.offsetWidth; gift.classList.add('done'); srEl.textContent='Eight ornaments on the tree. Merry Christmas!'; }
   } else if(!quiet) srEl.textContent=ORN[orn.k].name+' hung, '+(taps%8)+' of 8';
   if(!quiet) dismissHint();
@@ -1811,6 +2183,21 @@ function drawGate(now) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, WC, HC);
   const fs = 28 * Math.min(UI, 1.7), cy = HC / 2;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  // gentle snow, and the greeting typed in above the prompt
+  for (let i = 0; i < 70; i++) {
+    const x = (hash(i, 91) * WC + Math.sin(now / 1400 + i) * 14) % WC, y = (hash(i, 92) * HC + now / 1000 * (14 + 22 * hash(i, 93))) % HC;
+    ctx.fillStyle = rgba(GRAY, 0.12 + 0.25 * hash(i, 94)); ctx.fillRect(x, y, 1.5 + hash(i, 95) * 1.5, 1.5 + hash(i, 95) * 1.5);
+  }
+  const greet = 'MERRY CHRISTMAS', shown = Math.min(greet.length, Math.floor(now / 90));
+  let big = fs * 2.1;
+  ctx.font = `bold ${big}px ${FONT}`; ctx.letterSpacing = Math.round(big * 0.18) + 'px';
+  const gw = ctx.measureText(greet).width; if (gw > WC * 0.86) { big *= WC * 0.86 / gw; ctx.font = `bold ${big}px ${FONT}`; ctx.letterSpacing = Math.round(big * 0.18) + 'px'; }
+  const span = Math.min(gw, WC * 0.86);
+  ctx.shadowColor = 'rgba(255,200,110,0.55)'; ctx.shadowBlur = big * 0.5; ctx.fillStyle = '#ffe2a8';
+  ctx.fillText(greet.slice(0, shown) + ' '.repeat(greet.length - shown), WC / 2 + Math.round(big * 0.09), cy - fs * 4);
+  ctx.shadowBlur = 0; ctx.letterSpacing = '0px';
+  for (let i = 0; i < 5; i++) { const on = Math.sin(now / 300 + i * 1.9) > 0.3; if (!on) continue; const x = WC / 2 + (i - 2) * span * 0.24, y = cy - fs * 4 - big * (0.95 + 0.3 * (i % 2));
+    ctx.fillStyle = 'rgba(255,226,160,.9)'; ctx.fillText('*', x, y); }
   ctx.font = `bold ${fs}px ${FONT}`; ctx.fillStyle = rgba(GRAY, 0.92);
   ctx.fillText('XMAS BASIC 1.0', WC / 2, cy - fs * 1.6);
   ctx.font = `bold ${fs * 0.7}px ${FONT}`;
@@ -1831,11 +2218,27 @@ function adapt(now, t) {
     lastAdapt = now; DPR_CAP = Math.max(1, DPR * 0.8); ema = 16; setup(); frame(curT);
   }
 }
+// one-off sounds that belong to the picture: fireworks, the crowd, sleigh bells, the Pixel parade
+let sfxT = -1;
+function sfxTick(t) {
+  const last = sfxT; sfxT = t;
+  if (last < 0 || t - last > 0.5 || t < last) return;                 // after a pause or seek, don't replay a backlog
+  if (!(Snd.on && Snd.bus && Snd.ctx && Snd.ctx.state === 'running') || document.hidden) return;
+  const now = Snd.ctx.currentTime + 0.02, crossed = x => x > last && x <= t;
+  if (mode === 1) { pixelSfx(last, t, now); return; }
+  for (let n = Math.floor(t / FWP) - 1; n <= Math.floor(t / FWP); n++) {
+    const f = fwAt(n); if (!f || !crossed(f.ts + RISE)) continue;
+    if (mode === 2) { vBoom(now, f.big ? 0.22 : 0.15); if (f.cheer) { cheerAt = t; vCheer(now + 0.15, 2.6, 0.05); } }
+    else { vPulse(now, 196, 0.08, 0.06, 0.125, 0.2); vPulse(now + 0.09, 147, 0.1, 0.04, 0.125, 0.2); }
+  }
+  const sl = SLEIGH, k = Math.floor((t - sl.off) / sl.per), start = sl.off + k * sl.per + sl.dur * 0.12;
+  if (k >= 0 && crossed(start)) { if (mode === 2) vJingle(now, sl.dur * 0.55, 0.035); else for (let i = 0; i < 6; i++) vPulse(now + i * 0.11, i % 2 ? 1568 : 2093, 0.05, 0.03, 0.5, 0.1); }
+}
 function loop(now) {
   if (!running) { drawGate(now); requestAnimationFrame(loop); return; }
   const t = fixedT !== null ? parseFloat(fixedT) : (now - t0) / 1000;
   curT = t;
-  frame(t); paintChrome(t);
+  frame(t); paintChrome(t); sfxTick(t);
   if (fixedT === null) { adapt(now, t); requestAnimationFrame(loop); }
 }
 if (fixedT !== null) { bodyEl.classList.add('live'); modeT = 0; }
