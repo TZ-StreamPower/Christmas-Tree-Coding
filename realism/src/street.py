@@ -71,6 +71,9 @@ def street(C, area, holes=None, circus=True):
     # studded crossings: lines joining refuges; the 2009 scheme marks routes with studs, not zebra bars
     X = [] if not circus else [((-18.9, 15.4), (-4.2, 18.0)), ((-19.3, 18.3), (-4.9, 21.2)), ((-13.2, -12.2), (1.9, -8.9)), ((-14.6, -8.8), (1.0, -5.4)), ((3.6, 14.4), (6.3, 1.6)), ((.8, 13.6), (3.4, 1.5)), ((-22.0, -2.1), (-24.5, 9.4)), ((-25.6, -3.2), (-28.1, 8.3)),
          ((-18.5, -6.6), (.3, 13.2)), ((-20.8, -4.2), (-2.2, 15.4)), ((-20.7, 11.6), (1.6, -3.6)), ((-18.5, 14.4), (3.6, -.6))]
+    for (a, b), (c, d) in zip(X[::2], X[1::2]):                 # buff anti-skid surfacing between each pair of stud lines
+        band = MultiPolygon([Polygon([a, b, d, c]).convex_hull]).buffer(.18, join_style='mitre').intersection(R); poly(m, band, ROAD_Z + .0025, 'buff')
+        for e in ((a, b), (c, d)): poly(m, LineString(e).buffer(.17, cap_style='flat').intersection(R), ROAD_Z + .0035, 'asphalt_patch')
     for a, b in X:
         a, b = np.array(a), np.array(b); L = np.hypot(*(b - a)); n = int(L / .52)
         for i in range(n + 1):
@@ -110,6 +113,7 @@ def lamp_regent():
     for q in (-1, 1):
         t = np.linspace(0, 1, 16); tube(g, [(q * (.06 + .85 * a), 0, 6.55 + .55 * math.sin(a * math.pi * .62)) for a in t], .026, m); th = np.linspace(0, 4 * math.pi, 40); tube(g, [(q * (.34 + .16 * (1 - x / 14) * math.cos(x)), 0, 6.72 + .16 * (1 - x / 14) * math.sin(x)) for x in th], .012, m, 6)
         x = q * .91; lathe(g, [(.03, 7.08), (.05, 6.98), (.2, 6.86), (.24, 6.8)], 20, m, (x, 0, 0)); lathe(g, [(.21, 6.8), (.23, 6.6), (.17, 6.38), (.05, 6.28), (0, 6.27)], 20, 'opal', (x, 0, 0)); lathe(g, [(.05, 6.3), (.03, 6.2), (0, 6.15)], 12, m, (x, 0, 0))
+    lathe(g, [(.05, 7.6), (.17, 7.7), (.23, 7.92), (.21, 8.12)], 20, 'opal'); lathe(g, [(.24, 8.12), (.2, 8.2), (.05, 8.32), (.03, 8.42), (.05, 8.47), (0, 8.55)], 20, m)
     return g
 @lru_cache(None)
 def signal():
@@ -155,4 +159,8 @@ def subway(L=7.0, w=2.6):
     for i in range(n): box(g, -h + .11, h - .11, -L + .15 + (n - 1 - i) * (L - .3) / n, -L + .15 + (n - i) * (L - .3) / n, -.155 * i - .4, -.155 * (i + 1) + .155 - .01, st)
     for q in (-1, 1): quad(g, [[q * (h - .1), -L, -3.2], [q * (h - .1), 0, -3.2], [q * (h - .1), 0, 0], [q * (h - .1), -L, 0]], 'white')
     quad(g, [[-h, -L + .1, -3.2], [h, -L + .1, -3.2], [h, -L + .1, 0], [-h, -L + .1, 0]], 'white'); box(g, -h + .3, h - .3, -L + .3, -L + .5, -.75, -.7, 'lamp')
-    lathe(g, [(.05, 0), (.045, 3.3), (0, 3.35)], 14, 'black', (h, .1, 0)); roundel(g, h, .1, 3.0, .36); box(g, h - .55, h + .55, .07, .13, 2.32, 2.52, 'signblue'); return g
+    for q in (-1, 1):                                          # stone piers, posts with lanterns, and the name beam between them
+        x = q * (h + .06); cbox(g, x - .3, x + .3, -.3, .3, 0, 1.0, 'stone_plain', .03); cbox(g, x - .36, x + .36, -.36, .36, 1.0, 1.16, 'stone_plain', .03); cbox(g, x - .34, x + .34, -.34, .34, 0, .22, 'stone_plain', .03)
+        lathe(g, [(.12, 1.16), (.12, 1.24), (.075, 1.3), (.065, 3.3), (.1, 3.34), (.16, 3.42), (.16, 3.46)], 16, 'black', (x, 0, 0)); lathe(g, [(.12, 3.46), (.135, 3.9)], 16, 'opal', (x, 0, 0)); lathe(g, [(.18, 3.9), (.16, 3.95), (.09, 4.08), (.05, 4.12), (.08, 4.2), (.03, 4.28), (0, 4.3)], 16, 'black', (x, 0, 0))
+    box(g, -h, h, -.07, .07, 2.86, 3.24, 'black'); box(g, -h + .06, h - .06, -.078, .078, 2.90, 3.20, 'signblue')
+    lathe(g, [(.045, 0), (.04, 3.3), (0, 3.35)], 14, 'black', (h + 1.0, .5, 0)); roundel(g, h + 1.0, .5, 3.0, .34); return g

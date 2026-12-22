@@ -26,7 +26,7 @@ OV = {'95e75445-d7e1': dict(style='tanner', arcs=[((12.9, 23.0), (7.0, 28.8), (-
       '89a1485e-cc47': dict(style='tanner', arcs=[((-29.5, -9.8), (-23.1, -17.1), (-17.3, -19.8))]),
       '64c3601c-ea8a': dict(style='tanner', arcs=[((8.3, -12.6), (14.0, -6.5), (17.1, 1.1))]),
       'c395b6a1-cd94': dict(style='tanner'), 'e66f091c-e7b4': dict(style='tanner'), 'fda8c878-aabb': dict(style='modern', floors=6), 'a0122ecc-ad0e': dict(style='portland'), '882a8dfd-7c6d': dict(style='regent'), '94615429-53dd': dict(style='deco'),
-      '44f94e3c-e709': dict(style='portland'), 'a7d322fb-1900': dict(style='deco'), 'df584e9c-f6af': dict(style='regent'), '9d1d9c96-666e': dict(style='regent'), '1a342e09-abb1': dict(style='warm', floors=6), '6c13064d-16de': dict(style='warm', floors=5)}
+      '44f94e3c-e709': dict(style='portland'), 'a7d322fb-1900': dict(style='deco'), 'df584e9c-f6af': dict(style='regent'), '9d1d9c96-666e': dict(style='regent'), '1a342e09-abb1': dict(style='station'), '6c13064d-16de': dict(style='warm', floors=5)}
 STAIRS = [  # x, y, heading of the entrance end (deg from +x)
  (22.5, 21.2, 13), (-25.2, 34.5, 102), (-36.5, -9.0, 193), (6.3, -24.5, 282)]
 
@@ -48,7 +48,7 @@ def build_circus(R=310):
     holes = []
     for x, y, a in STAIRS:
         t = math.radians(a); T_ = np.array([math.sin(t), -math.cos(t)]); N_ = np.array([math.cos(t), math.sin(t)]); p = np.array([x, y])
-        holes.append(Polygon([p + T_ * u + N_ * d for u, d in ((-1.3, 0), (1.3, 0), (1.3, -7), (-1.3, -7))])); C.put('subway', ST.subway, p, T_, N_)
+        holes.append(Polygon([p + T_ * u + N_ * d for u, d in ((-1.3, 0), (1.3, 0), (1.3, -7), (-1.3, -7))])); C.put('subway', ST.subway, p, T_, N_); [C.sign(p, T_ * k, N_ * k, 2.99, .19, 'OXFORD CIRCUS STATION', .085, 'signwhite') for k in (1, -1)]
     H = unary_union(holes); C.holes = H; ST.street(C, area, H); furniture(C, H); traffic(C); people(C); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
 
 def build_selfridges(R=150):
@@ -69,6 +69,14 @@ def build_selfridges(R=150):
         while s_ < l.length - 10:
             p, q = np.array(l.interpolate(s_).coords[0]), np.array(l.interpolate(s_ + 1).coords[0]); d = (q - p) * -sg; k = rnd.choice(('bus', 'cab', 'bus', 'cab', 'cab'))
             V.place(C, k, *p, math.degrees(math.atan2(d[1], d[0])), rnd.choice((('98', 'Willesden'), ('390', 'Archway'), ('94', 'Acton Green'), ('139', 'Golders Green'))) if k == 'bus' else None); s_ += rnd.uniform(16, 42)
+    import trees; k = 0
+    for off in (7.6, -7.6):                                    # plane trees at the kerb, as in the reference photographs
+        l = line.offset_curve(off); s_ = 6
+        while s_ < l.length - 4:
+            p = l.interpolate(s_); s_ += rnd.uniform(11, 16); k += 1
+            if C.road.distance(p) < .6: p = C.road.boundary.interpolate(C.road.boundary.project(p)); p = Point(p.x, p.y)
+            if any(b['g'].distance(p) < 3.2 for b in C.B if b['g'].distance(p) < 9) or any(d.distance(p) < 5 for d in cams): continue
+            a = rnd.uniform(0, 6.28); C.put(('plane', k % 3), lambda: trees.plane(k % 3), (p.x, p.y), np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]))
     people(C, 230, 12, ax=[line], x=()); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
 
 def build_quadrant(R=170):

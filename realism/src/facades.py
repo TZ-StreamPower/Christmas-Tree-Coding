@@ -48,56 +48,6 @@ BL = [None, .25, .5, None, .15, None, .4, .1]
 def blind(v, k): return BL[(v * 3 + k * 5) % 8]
 def lit(v, k): return (v * 5 + k * 3) % 7 < 2
 
-# ---------------------------------------------------------------- Tanner, Oxford Circus 1912-28
-T = dict(shop=4.7, g1=5.75, f1=10.1, col=18.6, ent=21.1, par=22.2)
-@lru_cache(None)
-def tanner_bay(w, v, columns=False, last=False):
-    """Oxford Circus quadrants: shop, first floor, then a two-storey bronze window between giant order."""
-    g = G(); h = w / 2; p = .62; s, o1 = 'stone', h - p
-    for q in (-1, 1): cbox(g, q * h - (p if q > 0 else 0), q * h + (p if q < 0 else 0), -.7, .06, 0, T['shop'] + .1, 'stone'); box(g, q * h - (p + .03 if q > 0 else 0), q * h + (p + .03 if q < 0 else 0), -.7, .1, 0, .75, 'granite')
-    shop(g, -o1, o1, T['shop'], v); box(g, -h, h, -.7, 0, T['shop'], T['g1'], s); box(g, -o1 + .15, o1 - .15, 0, .03, T['shop'] + .14, T['g1'] - .34, 'granite')
-    z0, z1 = T['g1'] + .45, T['f1'] - .55; a = o1 - .15
-    wall(g, -h, h, T['g1'], T['f1'], [(-a, a, z0, z1)], s, .32); framed_window(g, -a, a, z0, z1, -.24, (1, 2.1, 1), (2.2, 1), blind=blind(v, 0)); room(g, -a - .2, a + .2, z0 - .3, z1 + .2, light=lit(v, 0)); box(g, -a - .12, a + .12, 0, .1, z0 - .16, z0, s)
-    for q in (-a * .49, a * .49): cbox(g, q - .11, q + .11, -.24, -.04, z0, z1, 'bronze')
-    zz, zt = T['f1'] + .12, T['col']; b = h - (.72 if columns else .6); zm = (zz + zt) / 2
-    back = -.75 if columns else -.12
-    wall(g, -h, h, zz - .12, zt, [(-b, b, zz + .3, zt - .35)], s, .3, back)
-    fd = back - .22; framed_window(g, -b, b, zz + .3, zt - .35, fd, (1, .95, .95, 1), (1.55, 1.55, 1.15, 1.45, 1.45), blind=None, m=.04)
-    box(g, -b, b, fd - .05, fd + .05, zm - .55, zm + .45, 'bronze')                 # cast spandrel
-    for q in (-b * .487, b * .487): cbox(g, q - .1, q + .1, fd, fd + .16, zz + .3, zt - .35, 'bronze'); box(g, q - .14, q + .14, fd, fd + .2, zt - .62, zt - .35, 'bronze')
-    for i in (-1, 0, 1): cbox(g, i * b * .97 * .66 - b * (.27 if i == 0 else .13), i * b * .97 * .66 + b * (.27 if i == 0 else .13), fd + .05, fd + .075, zm - .4, zm + .3, 'bronze', .01)
-    room(g, -b, b, zz + .1, zm - .3, back - .5, light=lit(v, 1)); room(g, -b, b, zm + .1, zt - .1, back - .5, light=lit(v, 2))
-    for zz_, k in ((zz + .4, 1), (zm + .5, 2)):
-        if blind(v, k): panel(g, -b + .08, b - .08, (zm - .55 if k == 1 else zt - .42) - 3 * blind(v, k), zm - .55 if k == 1 else zt - .42, back - .45, 'blind')
-    if columns:
-        c = column(round(T['col'] - T['f1'], 2), .47)
-        g.merge(c, (-h, -.02, T['f1']))
-        if last: g.merge(c, (h, -.02, T['f1']))
-    else:
-        for q in (-1, 1):
-            e = (q * h - (.5 if q > 0 else 0), q * h + (.5 if q < 0 else 0)); cbox(g, *e, -.12, .1, T['f1'], zt - .62, s); box(g, e[0] - .04 * (q > 0), e[1] + .04 * (q < 0), -.12, .16, zt - .62, zt - .42, s); box(g, e[0] - .08 * (q > 0), e[1] + .08 * (q < 0), -.12, .22, zt - .16, zt, s); box(g, *e, -.12, .12, zt - .42, zt - .16, s)
-    dentils(g, -h, h, T['col'] + 1.22, .17, .0, .42, s); modillions(g, -h, h, T['col'] + 1.42, .3, .1, .82, max(2, round(w / .85)), s)
-    balustrade(g, -h + .4, h - .4, T['ent'] + .02, T['par'] - T['ent'], -.1); [box(g, q * h - (.4 if q > 0 else 0), q * h + (.4 if q < 0 else 0), -.33, .13, T['ent'], T['par'] + .06, s) for q in (-1, 1)]
-    return g
-
-@lru_cache(None)
-def tanner_pavilion(w, v):
-    """Projecting rusticated pavilion that closes each quadrant."""
-    g = G(); h = w / 2; s = 'stone_plain'; o = min(1.55, h - .8); D = .35
-    for q in (-1, 1): a, b = (o, h) if q > 0 else (-h, -o); rusticated(g, a, b, .8, T['shop'], D); box(g, a, b, -.7, D + .05, 0, .8, 'granite')
-    shop(g, -o, o, T['shop'], v, 0, room_=True); box(g, -h, h, -.7, D, T['shop'], T['g1'], 'stone')
-    zt = T['f1'] - .55; z0 = T['g1'] + .45
-    for q in (-1, 1): a, b = (o, h) if q > 0 else (-h, -o); rusticated(g, a, b, T['g1'], T['col'], D)
-    wall(g, -o, o, T['g1'], T['f1'], [(-o + .25, o - .25, z0, zt)], 'stone', .35, D - .05); framed_window(g, -o + .25, o - .25, z0, zt, D - .3, (1, 1), (2.2, 1), blind=blind(v, 3)); room(g, -o, o, z0 - .2, zt + .2)
-    # aedicule on second floor, plain window on third, with a stone balcony between brackets
-    z2, z3 = T['f1'] + .75, T['f1'] + 4.35; wall(g, -o, o, T['f1'], T['col'], [(-o + .45, o - .45, z2, z3), (-o + .45, o - .45, z3 + 1.25, T['col'] - .6)], 'stone', .35, D - .05)
-    for a, b, k in ((z2, z3, 1), (z3 + 1.25, T['col'] - .6, 2)): framed_window(g, -o + .45, o - .45, a, b, D - .3, (1, 1), (2, 1), blind=blind(v, k)); room(g, -o, o, a - .1, b + .1, light=lit(v, k))
-    pediment(g, -o + .1, o - .1, z3 + .42, .5, D - .1, D + .38, 'stone', seg=True); box(g, -o + .15, o - .15, D - .1, D + .12, z3, z3 + .28, 'stone')
-    for q in (-1, 1): cbox(g, q * (o - .32) - .13, q * (o - .32) + .13, D - .1, D + .16, z2, z3 + .05, 'stone'); sweep(g, [(D, z2 - .65), (D + .2, z2 - .6), (D + .5, z2 - .28), (D + .5, z2 - .12), (D, z2 - .12)], [q * (o - .35) - .14, q * (o - .35) + .14], 'stone')
-    box(g, -o + .05, o - .05, D - .1, D + .62, z2 - .14, z2, 'stone'); rail(g, -o + .1, o - .1, z2, D + .56, .85); [rail_side(g, q * (o - .1), z2, D, D + .56, .85) for q in (-1, 1)]
-    dentils(g, -h, h, T['col'] + 1.22, .17, .0, .42 + D, 'stone'); modillions(g, -h, h, T['col'] + 1.42, .3, .1, .82 + D, max(2, round(w / .85)), 'stone'); box(g, -h, h, -.4, D - .1, T['ent'], T['par'] + .3, 'stone'); cbox(g, -h - .05, h + .05, -.45, D - .02, T['par'] + .3, T['par'] + .48, 'stone')
-    cbox(g, -o * .8, o * .8, D - .12, D - .04, T['ent'] + .4, T['par'] + .1, 'stone'); return g
-
 def rail(g, u0, u1, z, d, h=.95, mat='black', pitch=.13):
     n = max(2, int((u1 - u0) / pitch)); box(g, u0, u1, d - .02, d + .02, z + h - .03, z + h, mat); box(g, u0, u1, d - .015, d + .015, z + .08, z + .1, mat)
     for i in range(n + 1): a = u0 + (u1 - u0) * i / n; box(g, a - .008, a + .008, d - .008, d + .008, z, z + h, mat)
