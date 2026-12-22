@@ -10,8 +10,12 @@
   "source": "http://www.flickr.com/photos/72107934@N08/8162204006/",
   "longitude": -0.141762,
   "latitude": 51.51508,
-  "sha1": "a049a30f9b968fb57dac7f264abf02f789a6c707",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "e166ca025bfff4ed7795225032171bd48628b9a7",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 233953
  },
  {
   "path": "oxford-circus/facades/1413465713.jpg",
@@ -24,8 +28,12 @@
   "source": "http://www.flickr.com/photos/73293249@N00/1413465713/",
   "longitude": -0.142027,
   "latitude": 51.515532,
-  "sha1": "ccf9baf75ae435202b4a47b4e122abd6ef9729fc",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "479c50b8cfb8adb8b27fb3b7d35a8649855430cb",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 219311
  },
  {
   "path": "oxford-circus/facades/1091504592.jpg",
@@ -39,7 +47,11 @@
   "longitude": -0.142124,
   "latitude": 51.515312,
   "sha1": "7c52ce31b2ca25c71514ae8bb18e4dace2333d80",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "via": "YFCC100M (Multimedia Commons, 500 px)",
+  "stored": "500 px",
+  "width": 500,
+  "height": 375,
+  "bytes": 118155
  },
  {
   "path": "oxford-circus/facades/1090642349.jpg",
@@ -53,7 +65,11 @@
   "longitude": -0.142124,
   "latitude": 51.515312,
   "sha1": "c0eb5a8f5a7a84cc11a897ef1107423420ed9be6",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "via": "YFCC100M (Multimedia Commons, 500 px)",
+  "stored": "500 px",
+  "width": 375,
+  "height": 500,
+  "bytes": 106064
  },
  {
   "path": "oxford-circus/facades/6492707291.jpg",
@@ -66,8 +82,12 @@
   "source": "http://www.flickr.com/photos/57519914@N00/6492707291/",
   "longitude": -0.142259,
   "latitude": 51.515299,
-  "sha1": "19bba1406e40faa2b6022126d325d77872e7b9d2",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "d5c19bbeadb5178fb5e6437e3c78f3e12633a7fa",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 684,
+  "bytes": 204369
  },
  {
   "path": "oxford-circus/facades/8124505095.jpg",
@@ -80,8 +100,12 @@
   "source": "http://www.flickr.com/photos/72107934@N08/8124505095/",
   "longitude": -0.142128,
   "latitude": 51.51515,
-  "sha1": "2486f49c080fe66741bc06bfcace5eeae9b87cf8",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "60f347525d664dda1e44fab1c1a6ecfbdada54f4",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 768,
+  "height": 1024,
+  "bytes": 244272
  },
  {
   "path": "oxford-circus/facades/5562231596.jpg",
@@ -94,8 +118,12 @@
   "source": "http://www.flickr.com/photos/24311648@N00/5562231596/",
   "longitude": -0.141561,
   "latitude": 51.515392,
-  "sha1": "137c624db485f9bfcf153954fd547d52df2dbbad",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "46867ad8bca71af8798f8bb8bf4a202276ddd699",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 201734
  },
  {
   "path": "oxford-circus/junction/4068770774.jpg",
@@ -108,8 +136,12 @@
   "source": "http://www.flickr.com/photos/76842350@N00/4068770774/",
   "longitude": -0.141984,
   "latitude": 51.515048,
-  "sha1": "5f97a6894bfeafcaf3b2cdfab5abc1cdc30b3795",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "eb739c2c77f94fb4b19ef41d2df0b0ff7ee5acb7",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 236151
  },
  {
   "path": "oxford-circus/junction/8018636929.jpg",
@@ -122,8 +154,12 @@
   "source": "http://www.flickr.com/photos/72107934@N08/8018636929/",
   "longitude": -0.141681,
   "latitude": 51.515258,
-  "sha1": "447cbe6f07a42b5ae87d6ca21c7aba16271cf284",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "6cea8a057e1a861d4f5d6e8b65ef90708d2d1f01",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 768,
+  "height": 1024,
+  "bytes": 314519
  },
  {
   "path": "oxford-circus/junction/6492719267.jpg",
@@ -136,8 +172,12 @@
   "source": "http://www.flickr.com/photos/57519914@N00/6492719267/",
   "longitude": -0.142259,
   "latitude": 51.515299,
-  "sha1": "b74d26550d2b45c9597913808d68ea8c67a07228",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "9d25aa61c8595f32c4076d1159077abba05e42fe",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 684,
+  "bytes": 207075
  },
  {
   "path": "oxford-circus/junction/433867128.jpg",
@@ -150,8 +190,12 @@
   "source": "http://www.flickr.com/photos/62752875@N00/433867128/",
   "longitude": -0.141706,
   "latitude": 51.514965,
-  "sha1": "0feff2bc80a109596d7fd80a2785c343287d559e",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "ec1b24858792bc81c63d1be919f8c00807812d1f",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 203872
  },
  {
   "path": "oxford-circus/junction/8496729343.jpg",
@@ -164,8 +208,12 @@
   "source": "http://www.flickr.com/photos/48783556@N08/8496729343/",
   "longitude": -0.141599,
   "latitude": 51.515286,
-  "sha1": "6129f9af78c7ada143a387e7a4bfe7cc453d6eaf",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "daf7370904337f136537a3ca452c38d881083660",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 612,
+  "height": 612,
+  "bytes": 108633
  },
  {
   "path": "oxford-circus/station/4574618403.jpg",
@@ -178,8 +226,12 @@
   "source": "http://www.flickr.com/photos/55935853@N00/4574618403/",
   "longitude": -0.141438,
   "latitude": 51.515292,
-  "sha1": "6c3ec382d4df2941ac2673f38317c5837644bca0",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "2fc88f46066e9e17311c3d8dd4e8325357a9ddd6",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 683,
+  "bytes": 259094
  },
  {
   "path": "oxford-circus/station/5462453588.jpg",
@@ -192,8 +244,12 @@
   "source": "http://www.flickr.com/photos/87347455@N00/5462453588/",
   "longitude": -0.141353,
   "latitude": 51.515258,
-  "sha1": "17afb2ff7d057292d25663dc0387f6c1be4308ae",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "fe462ea105e8125cff9a75014641cddd8946cab3",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1023,
+  "height": 681,
+  "bytes": 228430
  },
  {
   "path": "oxford-circus/station/8018632757.jpg",
@@ -206,8 +262,12 @@
   "source": "http://www.flickr.com/photos/72107934@N08/8018632757/",
   "longitude": -0.141492,
   "latitude": 51.515394,
-  "sha1": "24ec7bf2aa08765c8898940df7a968934be6cef6",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "2372ee79733c7fe221ad93bcb461f1664a337520",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 253379
  },
  {
   "path": "oxford-circus/station/6025259733.jpg",
@@ -220,8 +280,12 @@
   "source": "http://www.flickr.com/photos/44124372363@N01/6025259733/",
   "longitude": -0.141942,
   "latitude": 51.515245,
-  "sha1": "d09c3c4a209c14ee2b329fdd2cd7fced4f39ab59",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "1d9ef5905c633c7683285c66c984169c34b53128",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 683,
+  "bytes": 285961
  },
  {
   "path": "oxford-circus/station/2121067635.jpg",
@@ -234,8 +298,12 @@
   "source": "http://www.flickr.com/photos/20741443@N00/2121067635/",
   "longitude": -0.142049,
   "latitude": 51.515259,
-  "sha1": "ac396edb7d16b3f14fe07a89ba003d6ab10885e0",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "1ae9661ef3f3b79b46c93ce8366fdde02127411b",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 193076
  },
  {
   "path": "regent-street/8666449086.jpg",
@@ -248,8 +316,12 @@
   "source": "http://www.flickr.com/photos/11302107@N05/8666449086/",
   "longitude": -0.142092,
   "latitude": 51.515566,
-  "sha1": "a4491e387c5a3001341c2b85f0a0e46317e76215",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "0531b591bda35a51f9e5cf799ec6d23781b7363e",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 769,
+  "bytes": 192213
  },
  {
   "path": "regent-street/1938905587.jpg",
@@ -262,8 +334,12 @@
   "source": "http://www.flickr.com/photos/12449076@N05/1938905587/",
   "longitude": -0.141191,
   "latitude": 51.513443,
-  "sha1": "798101422e9a554e328aa0fa6e7ad86762f51227",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "c8e9f4318e005ac1a57f86479b12cdcae9269d18",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 222065
  },
  {
   "path": "regent-street/2289137504.jpg",
@@ -276,8 +352,12 @@
   "source": "http://www.flickr.com/photos/56553246@N00/2289137504/",
   "longitude": -0.14177,
   "latitude": 51.51411,
-  "sha1": "20dadd704a24c3cfb663c9a3d3d3baac82b34baf",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "438d9ebe15c566eb1680d7a4699fbca299726d47",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 630,
+  "bytes": 203521
  },
  {
   "path": "regent-street/5905176863.jpg",
@@ -290,8 +370,12 @@
   "source": "http://www.flickr.com/photos/44124372363@N01/5905176863/",
   "longitude": -0.140961,
   "latitude": 51.513431,
-  "sha1": "29f6b5b1024e444c1fbea6bd388bea2100b6993a",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "f91171dc30935c9cc0ac020f67bbc3db2e6a8a0a",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 653,
+  "bytes": 284432
  },
  {
   "path": "regent-street/12503580354.jpg",
@@ -304,8 +388,12 @@
   "source": "http://www.flickr.com/photos/48693262@N02/12503580354/",
   "longitude": -0.140803,
   "latitude": 51.513077,
-  "sha1": "6659114efba49bcc16c4dbbd2ecd11d8e48a9f29",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "14b12528114f5ffeab9308df338ad58dc6e56bbe",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 204274
  },
  {
   "path": "regent-street/3248841308.jpg",
@@ -318,8 +406,12 @@
   "source": "http://www.flickr.com/photos/8869029@N03/3248841308/",
   "longitude": -0.141427,
   "latitude": 51.513843,
-  "sha1": "d82a10675fbd6e11344d38e720d4a8991869ade5",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "89c5ce3a7d121d370a20fb1abc829e589c12a4de",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 681,
+  "bytes": 256667
  },
  {
   "path": "regent-street/8079171270.jpg",
@@ -333,7 +425,11 @@
   "longitude": -0.141248,
   "latitude": 51.513905,
   "sha1": "c8145019306848e51701f46a13f68446978c5ead",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "via": "YFCC100M (Multimedia Commons, 500 px)",
+  "stored": "500 px",
+  "width": 500,
+  "height": 375,
+  "bytes": 156569
  },
  {
   "path": "regent-street/7637047502.jpg",
@@ -346,8 +442,12 @@
   "source": "http://www.flickr.com/photos/15181848@N02/7637047502/",
   "longitude": -0.141856,
   "latitude": 51.514992,
-  "sha1": "bc4df646574289f20728354b06e1606b036950d2",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "1289edc935a919ffd5bf08b834ba609397debb61",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 1024,
+  "bytes": 260924
  },
  {
   "path": "quadrant/3809996081.jpg",
@@ -360,8 +460,12 @@
   "source": "http://www.flickr.com/photos/57868312@N00/3809996081/",
   "longitude": -0.134892,
   "latitude": 51.510388,
-  "sha1": "e2a07a0332f93ab2a9cec6aacfc3173e75e3bc97",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "8f36454f2587efe5ec4de80afde7bd6dbcbe7f9d",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 193714
  },
  {
   "path": "quadrant/3248036579.jpg",
@@ -374,8 +478,12 @@
   "source": "http://www.flickr.com/photos/92782066@N00/3248036579/",
   "longitude": -0.135183,
   "latitude": 51.509997,
-  "sha1": "d32dc3049d4313fbc5f7042df1f7cfd0af20ed95",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "68e0512ee783640c18794277e980422647d699b5",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 237231
  },
  {
   "path": "quadrant/7454733862.jpg",
@@ -388,8 +496,12 @@
   "source": "http://www.flickr.com/photos/55935853@N00/7454733862/",
   "longitude": -0.135837,
   "latitude": 51.510077,
-  "sha1": "c97d42b75a4583dc2f88dd8f18c6dd4d446fd6c4",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "f97cb7227d34b9e21d423c7d1a404c18b2123c9c",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 683,
+  "bytes": 205704
  },
  {
   "path": "quadrant/2697693266.jpg",
@@ -402,8 +514,12 @@
   "source": "http://www.flickr.com/photos/24736216@N07/2697693266/",
   "longitude": -0.137522,
   "latitude": 51.510425,
-  "sha1": "c2a329835895cf0937abc222c7d30f1154b8f5c3",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "2564b8faaccc8da7db854c2e246648b21bce19a8",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 850,
+  "height": 568,
+  "bytes": 288682
  },
  {
   "path": "quadrant/2711889200.jpg",
@@ -416,8 +532,12 @@
   "source": "http://www.flickr.com/photos/55935853@N00/2711889200/",
   "longitude": -0.136116,
   "latitude": 51.510001,
-  "sha1": "3bcf3b983c7fbcac88ba401a91e8aa79f75ec4c7",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "58bc2a059e427830dd700d39ffd472b1a2c414a7",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 768,
+  "height": 1024,
+  "bytes": 219956
  },
  {
   "path": "quadrant/8162153442.jpg",
@@ -430,8 +550,12 @@
   "source": "http://www.flickr.com/photos/72107934@N08/8162153442/",
   "longitude": -0.134925,
   "latitude": 51.510147,
-  "sha1": "21e2fc84fa8f9269d0a5b4be6679b65c223c00d9",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "d7f9f10b37d9ac6969aaee77808b4d45dfebab71",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 768,
+  "height": 1024,
+  "bytes": 206050
  },
  {
   "path": "quadrant/7973750944.jpg",
@@ -444,8 +568,12 @@
   "source": "http://www.flickr.com/photos/29057345@N04/7973750944/",
   "longitude": -0.136975,
   "latitude": 51.509724,
-  "sha1": "d36f76b40db162b019677b023c1036aba4991509",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "bd712e96ee28087ae2af18c07c3bf91007e0004a",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 771,
+  "height": 1024,
+  "bytes": 201876
  },
  {
   "path": "quadrant/167191610.jpg",
@@ -458,8 +586,12 @@
   "source": "http://www.flickr.com/photos/22768390@N00/167191610/",
   "longitude": -0.135859,
   "latitude": 51.509393,
-  "sha1": "ac2597e5fd457dab22f8fed56a5b808ec6d29c65",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "71795b0df0ed207e026e885f955929e8ceafe5dc",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 768,
+  "height": 1024,
+  "bytes": 224531
  },
  {
   "path": "quadrant/9006890537.jpg",
@@ -472,8 +604,12 @@
   "source": "http://www.flickr.com/photos/13518023@N03/9006890537/",
   "longitude": -0.138,
   "latitude": 51.5105,
-  "sha1": "1cf950f43cc2b3ea4bf16afcd53fc74d7e7a1b16",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "d534469e33a45af17087e80db9c55cfe9a07207e",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 765,
+  "bytes": 172014
  },
  {
   "path": "selfridges/8063941003.jpg",
@@ -486,8 +622,12 @@
   "source": "http://www.flickr.com/photos/94064020@N00/8063941003/",
   "longitude": -0.152735,
   "latitude": 51.514124,
-  "sha1": "6db3b472d85fc0c8d0238489967f5b1ab1df34cd",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "3773a498a2ab62524f69a6eed5323eca36fed635",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 768,
+  "height": 1024,
+  "bytes": 177720
  },
  {
   "path": "selfridges/6521841001.jpg",
@@ -501,7 +641,11 @@
   "longitude": -0.152276,
   "latitude": 51.514083,
   "sha1": "a9430475ccf17f53495fa2d314e5e69788f9cf4e",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "via": "YFCC100M (Multimedia Commons, 500 px)",
+  "stored": "500 px",
+  "width": 500,
+  "height": 331,
+  "bytes": 148883
  },
  {
   "path": "selfridges/8063943888.jpg",
@@ -514,8 +658,12 @@
   "source": "http://www.flickr.com/photos/94064020@N00/8063943888/",
   "longitude": -0.152735,
   "latitude": 51.514124,
-  "sha1": "1aa557cdb895b0c90832cbad9417e72196fa812c",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "c436e298f171d454c65f225357a71d8dcab90ecd",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 214315
  },
  {
   "path": "selfridges/8583205264.jpg",
@@ -528,8 +676,12 @@
   "source": "http://www.flickr.com/photos/29057345@N04/8583205264/",
   "longitude": -0.152113,
   "latitude": 51.514164,
-  "sha1": "eaeaca4c6fbeadc759529d5a351cf80efef291ec",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "269b26e763a881220f0e896a1979b969bfb8e06d",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 942,
+  "bytes": 149845
  },
  {
   "path": "selfridges/8587222504.jpg",
@@ -542,8 +694,12 @@
   "source": "http://www.flickr.com/photos/29057345@N04/8587222504/",
   "longitude": -0.152692,
   "latitude": 51.51407,
-  "sha1": "a9fda66d00c466e6933bbbbef099e4e831962c52",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "a9cd4db039cea90b53e5fd1cfe3dabef767945e0",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 770,
+  "height": 1024,
+  "bytes": 246210
  },
  {
   "path": "selfridges/5951563861.jpg",
@@ -556,8 +712,12 @@
   "source": "http://www.flickr.com/photos/44423341@N00/5951563861/",
   "longitude": -0.151657,
   "latitude": 51.514073,
-  "sha1": "3ee7434ca0233d6eafc67d0575f0b537afab9bd9",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "554d1dee86fe101b9dd64632c2d7ba2e415d6724",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 682,
+  "bytes": 224763
  },
  {
   "path": "selfridges/13642149934.jpg",
@@ -570,8 +730,12 @@
   "source": "http://www.flickr.com/photos/95012874@N00/13642149934/",
   "longitude": -0.152677,
   "latitude": 51.514181,
-  "sha1": "d57d6636965de4b394e0e7c6e92f3a6c7e7ac9f8",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "3fe684dc8704f0da8475d0e50ddca5cedb43f5fa",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 683,
+  "bytes": 285015
  },
  {
   "path": "selfridges/2751337319.jpg",
@@ -584,8 +748,12 @@
   "source": "http://www.flickr.com/photos/24736216@N07/2751337319/",
   "longitude": -0.152639,
   "latitude": 51.514297,
-  "sha1": "9e655780f42ab08dd4461737cd6ad3e000283fd8",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "258687fba276e77e3336786c286a51a734c52e29",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 850,
+  "height": 570,
+  "bytes": 308634
  },
  {
   "path": "neighbours/5461610087.jpg",
@@ -598,8 +766,12 @@
   "source": "http://www.flickr.com/photos/87347455@N00/5461610087/",
   "longitude": -0.140423,
   "latitude": 51.514033,
-  "sha1": "bbbe394fbad43d093092798afdb1aab685ec2fab",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "39c8b69b0f25c062e4eea42bb4220bde8eed2e94",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1023,
+  "height": 681,
+  "bytes": 215590
  },
  {
   "path": "neighbours/8162186194.jpg",
@@ -612,8 +784,12 @@
   "source": "http://www.flickr.com/photos/72107934@N08/8162186194/",
   "longitude": -0.140998,
   "latitude": 51.513838,
-  "sha1": "cc286690426b1a5c7afe3ac067f119794a37268e",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "368740b37a04999390cc96d8ca1ceef081fa9c0d",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 237239
  },
  {
   "path": "neighbours/5461597277.jpg",
@@ -626,8 +802,12 @@
   "source": "http://www.flickr.com/photos/87347455@N00/5461597277/",
   "longitude": -0.140398,
   "latitude": 51.513969,
-  "sha1": "57a3fc466f592ffbbc6444b9f5e3663f942c935f",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "8edbb68b9179dc6c481152b89082fc245a121c96",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 681,
+  "height": 1023,
+  "bytes": 184525
  },
  {
   "path": "neighbours/8369682491.jpg",
@@ -640,8 +820,12 @@
   "source": "http://www.flickr.com/photos/14730981@N08/8369682491/",
   "longitude": -0.140203,
   "latitude": 51.513864,
-  "sha1": "88ace2c4ee9cab98ce58b69e94ca2e56e671ede7",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "58f784f562f906d880fad706fd24b895933c4568",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 283401
  },
  {
   "path": "neighbours/4076617554.jpg",
@@ -654,8 +838,12 @@
   "source": "http://www.flickr.com/photos/39415781@N06/4076617554/",
   "longitude": -0.14074,
   "latitude": 51.514842,
-  "sha1": "213578d40eb16cd43026739cfe16c3173e4d0920",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "a1e2d7bcbb20dc9c22db1ec12152ca969fa6d340",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 164952
  },
  {
   "path": "street-objects/5361604800.jpg",
@@ -668,8 +856,12 @@
   "source": "http://www.flickr.com/photos/89953410@N00/5361604800/",
   "longitude": -0.150484,
   "latitude": 51.514179,
-  "sha1": "8c2cae9eeeaa93c724e0d9e74f0f7f15c691b6d2",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "c55970f7a677714a97418772af845fc6a99fd441",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 576,
+  "bytes": 129272
  },
  {
   "path": "street-objects/7460722038.jpg",
@@ -682,8 +874,12 @@
   "source": "http://www.flickr.com/photos/90384027@N00/7460722038/",
   "longitude": -0.134775,
   "latitude": 51.510034,
-  "sha1": "22282377c91a24d894e4878bb01b5b10ab6fb8c5",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "b600386e7ed228ce529cde2b4d094f4f265bb8d6",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 768,
+  "bytes": 220537
  },
  {
   "path": "street-objects/6852238802.jpg",
@@ -696,8 +892,12 @@
   "source": "http://www.flickr.com/photos/68605643@N08/6852238802/",
   "longitude": -0.142049,
   "latitude": 51.515359,
-  "sha1": "5bf0a6a73819dffe87a46289a9d6f52d7c623bfc",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "5d067865c904b24a97d097a437519ac188dcbadf",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 768,
+  "height": 1024,
+  "bytes": 284267
  },
  {
   "path": "street-objects/4390828000.jpg",
@@ -710,8 +910,12 @@
   "source": "http://www.flickr.com/photos/32159881@N03/4390828000/",
   "longitude": -0.136685,
   "latitude": 51.510491,
-  "sha1": "d347a1a3e972b3b2da53c4358e4671810b8c8dad",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "02d9c484deef86d34ebe6d0282eb74c605b97f1c",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 1024,
+  "height": 562,
+  "bytes": 236886
  },
  {
   "path": "street-objects/4884594661.jpg",
@@ -724,7 +928,11 @@
   "source": "http://www.flickr.com/photos/44124372363@N01/4884594661/",
   "longitude": -0.135202,
   "latitude": 51.509597,
-  "sha1": "92bd3f0cec4a233bf559dd21f178d9d979aab1b7",
-  "via": "YFCC100M (Multimedia Commons, 500 px)"
+  "sha1": "a149383b1b6bbb86d167919f76fb3e78c992f69d",
+  "via": "Flickr static host; record from YFCC100M",
+  "stored": "1024 px",
+  "width": 731,
+  "height": 1023,
+  "bytes": 242724
  }
 ]
