@@ -1,8 +1,78 @@
 # London Realism
 
-写实重建 Oxford Street、Regent Street 与 Oxford Circus。独立于仓库中其余 HTML 作品，不复用其模型、主题或美术。
+写实重建 Oxford Street、Regent Street 与 Oxford Circus。独立于仓库中其余 HTML 作品，不复用其模型、主题或美术，只继承建筑研究。
 
-- `geo/` 真实建筑轮廓、道路与街道设施。来源 Overture Maps / OpenStreetMap 贡献者（ODbL），由 `src/fetch_geo.py` 生成。坐标为米，原点在 Oxford Circus 中心，x 向东，y 向北。
-- `references/` 建筑研究与照片参考。
-- `src/` Blender (Cycles) 程序化建模与渲染。
+![Oxford Circus](renders/day/hero.jpg)
+
+Blender 5.3.1（`bpy`）程序化建模，Cycles 路径追踪，只用 CPU。每栋楼按真实轮廓落位，立面逐开间生成。
+
+## 分区
+
+|分区|内容|
+|---|---|
+|`circus`|Oxford Circus 四座弧形转角楼、地铁站、路口与半径 310 m 内的街区|
+|`quadrant`|Regent Street 弧形段 The Quadrant|
+|`selfridges`|Oxford Street 西段与 Selfridges|
+
+三个分区各自成场景，没有连成一条可以走通的街。
+
+## 哪些是真实数据，哪些是推定
+
+|项目|依据|
+|---|---|
+|建筑轮廓、道路中心线、街道设施|地图数据，Overture Maps 2026-12-16.0 / OpenStreetMap|
+|地标立面的层高、开间、构件|从照片量取，见下表|
+|其余建筑的立面|按街道选取的通用样式，**不是该楼的真实外观**。层数取自地图，缺失时估计|
+|店名、橱窗、室内、行人、车流|虚构或通用陈设|
+|建筑背面、院落、屋顶设备|推定|
+
+2771 栋建筑里只有 78 栋带地图高度，模型没有用它们作输入。地标高度用 `src/height_checks.py` 对照照片检验：
+
+|地标|模型|照片反算|
+|---|---|---|
+|Oxford Circus 转角楼，柱头顶|16.65 m|16.4–18.8 m|
+|The Quadrant，墙顶线脚|19.1 m|18.2–20.0 m|
+|Selfridges，柱头顶|16.1 m|约 15–17 m，随开间假设变动|
+
+Selfridges 模型女儿墙高 20.75 m，地图数据记为 18.2 m，两者没有完全对上。
+
+## 运行
+
+需要 Python 3.13 和约 15 GB 内存。一次只渲染一个场景，三个同时加载会耗尽内存。
+
+```bash
+pip install bpy==5.3.1 numpy scipy shapely mapbox_earcut opencv-python-headless pillow pyproj pyarrow
+```
+
+```bash
+python src/fetch_textures.py
+```
+
+```bash
+src/render_all.sh python /tmp/london
+```
+
+单个镜头：
+
+```bash
+python src/scene.py hero --zone circus --w 1920 --h 1080 --spp 40 --rot 60
+```
+
+雨后黄昏的材质在建模时写入，要用 `--wet .8 --dusk 1` 重新生成场景，不能只换天空。镜头列表在 `src/scene.py` 的 `SHOTS`。
+
+## 目录
+
+- `geo/` 地图数据。米制，原点在 Oxford Circus 中心，x 向东，y 向北。由 `src/fetch_geo.py` 生成。
+- `references/research/` 从提交 `d61431a` 继承的建筑研究。
+- `references/L-series/` L01–L11 原图。
+- `references/streetview/` 补充的 52 张街景照片，附坐标、作者与授权。
+- `references/CREDITS.md` 全部照片署名。
+- `assets/people.npz` 行人网格，由 `src/humans.py` 生成。
 - `renders/` 渲染结果。
+
+## 授权
+
+- 地图数据：© OpenStreetMap 贡献者，[ODbL](https://opendatacommons.org/licenses/odbl/)，经 Overture Maps 发布。
+- 贴图与天空：[Poly Haven](https://polyhaven.com)，CC0。
+- 行人：基于 [MakeHuman](https://github.com/makehumancommunity/makehuman) 的 CC0 网格重新着装和摆姿势。
+- 参考照片：CC BY、CC BY-SA 或公有领域，逐张列于 `references/CREDITS.md`。没有用作贴图。
