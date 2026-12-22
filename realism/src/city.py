@@ -132,7 +132,7 @@ class City:
             if g.n: s.raw(g, 'trim', q)
     def roof(s, b, path, kinds, H, kind, style, rnd):
         """kind 0 flat, 1 single mansard, 2 tall mansard, 3 double attic."""
-        R = Polygon(path.p).simplify(1.35) if kind else Polygon(path.p); ring = np.array(shapely.geometry.polygon.orient(R).exterior.coords)[:-1]; full, fk = path, kinds
+        full, fk = path, kinds; ring = roof_ring(path.p, 3.4) if kind else path.p
         path = Path(ring, closed=True); kinds = []
         for i in range(len(ring)):                             # simplified edges inherit the frontage they came from
             m = ring[i] + path.t[i] * path.l[i] / 2; q = [LineString([full.q[j], full.q[j + 1]]).distance(Point(m)) + 3 * (1 - full.t[j] @ path.t[i]) for j in range(len(fk))]; kinds.append(fk[int(np.argmin(q))])
@@ -172,6 +172,17 @@ class City:
                 q = Point(rnd.uniform(x0, x1), rnd.uniform(y0, y1)); sx, sy = rnd.uniform(.8, 2.6), rnd.uniform(.8, 2)
                 if cen.buffer(-2.6).contains(q): box(g, q.x - sx, q.x + sx, q.y - sy, q.y + sy, zt, zt + rnd.uniform(.9, 2.2), rnd.choice(('steel', 'lead', 'concrete', 'white')))
         s.raw(g, 'roof', lambda V: V)
+
+def roof_ring(P, short):
+    """Roof outline: small jogs dropped and short chamfers collapsed to a true corner, so slopes stay planar."""
+    R = [np.array(q) for q in shapely.geometry.polygon.orient(Polygon(P).simplify(.7)).exterior.coords[:-1]]
+    while len(R) > 4:
+        l = [np.hypot(*(R[(i + 1) % len(R)] - R[i])) for i in range(len(R))]; i = int(np.argmin(l))
+        if l[i] > short: break
+        n = len(R); a, b, c, d = R[i - 1], R[i], R[(i + 1) % n], R[(i + 2) % n]; u, v = b - a, d - c; k = u[0] * v[1] - u[1] * v[0]; q = (b + c) / 2
+        if abs(k) > .25 * np.hypot(*u) * np.hypot(*v): w = c - a; x = a + u * (w[0] * v[1] - w[1] * v[0]) / k; q = x if np.hypot(*(x - q)) < 2.6 else q
+        R[i] = q; R.pop((i + 1) % n)
+    return np.array(R)
 
 # ---------------------------------------------------------------- Blomfield, The Quadrant 1923-28
 Q = dict(arch=5.0, mez=7.6, f1=8.2, top=19.4, ent=21.4, par=22.4)

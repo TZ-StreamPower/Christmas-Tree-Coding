@@ -68,7 +68,7 @@ def street(C, area, holes=None):
             if R.contains(Point(q)): lathe(m, [(.055, 0), (.055, .006), (.035, .012), (0, .013)], 10, 'steel', (*q, ROAD_Z))
     RS = [shape(r['geometry']) for r, _ in C.roads if r.get('name') == 'Regent Street' and r['class'] == 'primary']
     # stop lines and approach markings
-    for a, b in (((-21.3, 21.0), (-14.2, 22.4)), ((-4.6, -13.6), (2.4, -12.0)), ((8.2, 2.3), (6.9, 7.3)), ((-29.9, 9.0), (-28.9, 4.0))): line(m, a, b, .3, z, 'paint')
+    for a, b in (((-12.0, 23.0), (-6.0, 24.2)), ((-13.9, -14.0), (-7.4, -12.6)), ((8.2, 2.3), (6.9, 7.3)), ((-29.9, 9.0), (-28.9, 4.0))): line(m, a, b, .3, z, 'paint')
     C.raw(m, 'marks', lambda V: V); m = G()
     core = LineString([(-5, 4), (-5.1, 4)]).buffer(24)
     b = R.buffer(-.28).boundary.difference(core)                 # double yellow lines hug the kerb

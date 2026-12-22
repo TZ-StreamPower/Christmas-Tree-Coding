@@ -5,10 +5,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np
 from shapely.geometry import Point, Polygon, LineString, box as sbox
 from shapely.ops import unary_union
-from geom import *; import blend, materials, facades as F, city as CT, street as ST
+from geom import *; import blend, materials, facades as F, city as CT, street as ST, vehicles as V
 
 SHOTS = {  # loc, look, lens, options
- 'hero': ((-27, -13.5, 1.65), (6.5, 30, 10.2), 21, {}),
+ 'hero': ((-24.8, -12.6, 1.62), (4.0, 28, 9.4), 22, {}),
  'east': ((-17, 12.5, 1.7), (60, 27, 6.5), 26, {}),
  'west': ((24, 8.5, 1.7), (-60, -9, 7.5), 28, {}),
  'south': ((-9.5, 27, 1.7), (6, -60, 7.5), 28, {}),
@@ -23,7 +23,7 @@ OV = {'95e75445-d7e1': dict(style='tanner', arcs=[((12.9, 23.0), (7.0, 28.8), (-
       'c395b6a1-cd94': dict(style='tanner'), 'e66f091c-e7b4': dict(style='tanner'), 'fda8c878-aabb': dict(style='modern', floors=6), 'a0122ecc-ad0e': dict(style='portland'), '882a8dfd-7c6d': dict(style='regent'), '94615429-53dd': dict(style='deco'),
       '44f94e3c-e709': dict(style='portland'), 'a7d322fb-1900': dict(style='deco'), 'df584e9c-f6af': dict(style='regent'), '9d1d9c96-666e': dict(style='regent'), '1a342e09-abb1': dict(style='warm', floors=6), '6c13064d-16de': dict(style='warm', floors=5)}
 STAIRS = [  # x, y, heading of the entrance end (deg from +x)
- (14.8, 19.6, 13), (-28.6, 21.0, 102), (-24.6, -10.2, 193), (7.4, -13.0, 282)]
+ (22.5, 21.2, 13), (-25.2, 34.5, 102), (-36.5, -9.0, 193), (6.3, -24.5, 282)]
 
 def build_circus(R=215):
     C = CT.City(); rnd = random.Random(5); area = Point(-5, 4).buffer(R + 40, 32); t0 = time.time()
@@ -44,7 +44,7 @@ def build_circus(R=215):
     for x, y, a in STAIRS:
         t = math.radians(a); T_ = np.array([math.sin(t), -math.cos(t)]); N_ = np.array([math.cos(t), math.sin(t)]); p = np.array([x, y])
         holes.append(Polygon([p + T_ * u + N_ * d for u, d in ((-1.3, 0), (1.3, 0), (1.3, -7), (-1.3, -7))])); C.put('subway', ST.subway, p, T_, N_)
-    R_ = ST.street(C, area, unary_union(holes)); furniture(C, unary_union(holes)); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
+    H = unary_union(holes); C.holes = H; ST.street(C, area, H); furniture(C, H); traffic(C); people(C); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
 
 def furniture(C, holes):
     """Lamps, bins, bollards and signals set out along the real kerb line, clear of doors and stairs."""
@@ -63,6 +63,33 @@ def furniture(C, holes):
                 C.put(k, fn, P - n * (.1 if i % 3 == 0 else .3), t, n)
     for x, y, a in ((-20.4, 20.6, 100), (-3.2, 23.1, 100), (-14.8, -13.8, 280), (3.0, -11.0, 280), (6.7, 14.7, 10), (8.1, .9, 10), (-28.9, 11.6, 190), (-27.0, -4.0, 190)):
         t = math.radians(a); n = np.array([math.cos(t), math.sin(t)]); C.put('signal', ST.signal, (x, y), (-n[1], n[0]), n)
+
+def traffic(C):
+    """All-red phase at the Circus: buses and cabs held at the stop lines, others clearing away (left-hand traffic)."""
+    for k, x, y, h, b in (('bus', -10.6, 31.2, 283, ('159', 'Streatham')), ('cab', -13.9, 41.5, 283, 0), ('bus', -15.2, 53.5, 283, ('88', 'Clapham Common')), ('cab', -9.7, 40.6, 283, 0), ('bus', -9.3, -20.2, 102.5, ('453', 'Marylebone')), ('cab', -7.2, -30.6, 102.5, 0), ('bus', -4.3, -42.5, 102.5, ('12', 'Oxford Circus')),
+        ('bus', 14.9, 6.6, 193.5, ('98', 'Willesden')), ('cab', 25.4, 9.6, 193.5, 0), ('cab', 32.0, 11.2, 193.5, 0), ('bus', 47, 15.0, 193.5, ('390', 'Archway')), ('cab', -33.2, 4.8, 13.5, 0), ('bus', -44.5, 2.2, 13.5, ('55', 'Walthamstow')), ('cab', -21.5, 42, 103, 0), ('bus', -31.5, 88, 105, ('6', 'Willesden')), ('cab', 4.8, -34, 282, 0), ('bus', 12.5, -66, 284, ('94', 'Piccadilly Circus')), ('van', -62, -6.5, 193.5, 0), ('cab', 60, 23.5, 13.5, 0), ('bus', 84, 28.0, 13.5, ('73', 'Stoke Newington')), ('cab', -72, -4.5, 13.5, 0)): V.place(C, k, x, y, h, b or None)
+
+def people(C, n=230, seed=4, clear=()):
+    """Pedestrians on the scramble crossing and pavements; kept clear of walls, stairs, traffic and the lens."""
+    d = np.load(blend.ROOT + '/assets/people.npz'); rnd = random.Random(seed); K = len([k for k in d.files if k[0] == 'v'])
+    def mk(k): g = G(); f = d[f'f{k}']; g.V, g.F, g.M, g.S, g.n = [d[f'v{k}']], [f], list(d[f'm{k}']), [True] * len(f), len(d[f'v{k}']); return g
+    bl = unary_union([b['g'] for b in C.B if b['g'].distance(Point(-5, 4)) < 160]).buffer(.75); no = unary_union([bl, C.holes.buffer(.6), C.island.buffer(.3)]); cams = [Point(*v[0][:2]) for v in SHOTS.values() if v[0][2] < 3]; pos = []
+    def put(x, y, h, z):
+        if any(math.hypot(x - a, y - b) < .75 for a, b in pos) or any(c.distance(Point(x, y)) < 8.5 for c in cams): return
+        pos.append((x, y)); k = rnd.randrange(K); a = math.radians(h + 90); c, s = math.cos(a), math.sin(a); blend.link(C.mesh(('person', k), lambda: mk(k)), m=[[c, -s, 0, x], [s, c, 0, y], [0, 0, 1, z], [0, 0, 0, 1]], col=C.col)
+    X = [((-18.5, -6.6), (.3, 13.2)), ((-20.7, 11.6), (1.6, -3.6)), ((-18.9, 16.8), (-4.5, 19.6)), ((-13.9, -10.5), (1.4, -7.1)), ((4.8, 14.4), (5.4, 1.6)), ((-23.2, -2.6), (-26.3, 8.8))]
+    for a, b in X:
+        a, b = np.array(a), np.array(b); t = (b - a) / np.hypot(*(b - a)); h = math.degrees(math.atan2(t[1], t[0]))
+        for _ in range(11): q = a + (b - a) * rnd.random() + np.array([-t[1], t[0]]) * rnd.uniform(-1.7, 1.7); put(*q, h + (180 if rnd.random() < .5 else 0) + rnd.uniform(-12, 12), 0 if not C.road.contains(Point(q)) else ST.ROAD_Z)
+    ax = [LineString([(-8, 14), (-27, 90)]), LineString([(-6, -6), (24, -118)]), LineString([(2, 6), (130, 36)]), LineString([(-20, 2), (-150, -29)])]
+    for _ in range(4000):
+        if len(pos) > n: break
+        l = rnd.choice(ax); s = l.length * rnd.random() ** 1.5; p = np.array(l.interpolate(s).coords[0]); q = np.array(l.interpolate(s + 1).coords[0]) if s < l.length - 1 else p; t = q - p; L = np.hypot(*t)
+        if L < .5: continue
+        t /= L; w = p + np.array([-t[1], t[0]]) * rnd.choice((-1, 1)) * rnd.uniform(6.5, 16); P = Point(w)
+        if no.contains(P) or C.road.distance(P) < .6 or C.road.distance(P) > 9: continue
+        h = math.degrees(math.atan2(t[1], t[0])); put(*w, h + (180 if rnd.random() < .5 else 0) + rnd.uniform(-14, 14), 0)
+        if rnd.random() < .35: put(w[0] - t[1] * .85, w[1] + t[0] * .85, h, 0)
 
 def lookdev(s, wet=0.0, hdr='kloofendal_48d_partly_cloudy_puresky', rot=0.0, strength=1.0, exposure=0.0): s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = exposure; materials.sky(hdr, strength, rot)
 
