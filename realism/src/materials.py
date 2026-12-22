@@ -1,7 +1,7 @@
 """Physically based Cycles materials. Scanned maps come from Poly Haven (CC0); weathering is procedural."""
 import os, bpy
 TEX = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'textures'))
-WET = {'amount': 0.0}          # street wetness, set by the shot before materials are built
+WET = {'amount': 0.0, 'dusk': 0.0}          # street wetness, set by the shot before materials are built
 
 class N:
     """Tiny node-graph helper."""
@@ -72,7 +72,7 @@ def pbr(name, tex, scale, tint=(1, 1, 1), sat=1.0, val=1.0, rough=(0, 1), bump=.
     nrm = n.bump(h, bump)
     w = WET['amount']
     if wet and w > 0:
-        pud = n.ramp(n.math('ADD', n.math('MULTIPLY', n.noise(p, .32, 3), .75), n.math('MULTIPLY', n.noise(p, 1.7, 5), .25)), .60 - .22 * w, .70 - .18 * w)
+        pud = n.ramp(n.math('ADD', n.math('MULTIPLY', n.noise(p, .32, 3), .75), n.math('MULTIPLY', n.noise(p, 1.7, 5), .25)), .64 - .20 * w, .73 - .17 * w)
         damp = n.math('MAXIMUM', pud, .55 * w); c = n.mix(damp, c, n.mix(1.0, c, (.42, .42, .43), 'MULTIPLY')); r = n('Mix', {0: damp, 2: r, 3: .30}); r = n('Mix', {0: pud, 2: r, 3: .035})
         nrm = n.bump(h, bump, n.math('SUBTRACT', 1.0, n.math('MULTIPLY', pud, .97)))
     return n.bsdf(c, r, nrm)
@@ -89,7 +89,7 @@ def paving(name, w=.9, h=.6, base=(.36, .345, .32), wet=True, joint=.006):
     s = n.ramp(n.noise(p, .5, 6, .7), .5, .75, 0, .4); c = n.mix(s, c, (.12, .115, .105)); vo = n('TexVoronoi', {'Vector': p, 'Scale': 2.1}); c = n.mix(n.ramp(vo, .028, .02, 0, .7), c, (.09, .09, .09))
     r = n.ramp(n.noise(p, 3, 5), .3, .7, .55, .8); hh = n.math('SUBTRACT', n.math('MULTIPLY', n.noise(p, 90, 2), .15), b.outputs[1]); nrm = n.bump(hh, .004); wt = WET['amount']
     if wet and wt > 0:
-        pud = n.ramp(n.noise(p, .55, 4), .62 - .16 * wt, .70 - .12 * wt); damp = n.math('MAXIMUM', pud, .6 * wt); c = n.mix(damp, c, n.mix(1.0, c, (.5, .5, .51), 'MULTIPLY')); r = n('Mix', {0: damp, 2: r, 3: .26}); r = n('Mix', {0: pud, 2: r, 3: .05}); nrm = n.bump(hh, .004, n.math('SUBTRACT', 1.0, n.math('MULTIPLY', pud, .9)))
+        pud = n.ramp(n.noise(p, .55, 4), .66 - .15 * wt, .74 - .12 * wt); damp = n.math('MAXIMUM', pud, .6 * wt); c = n.mix(damp, c, n.mix(1.0, c, (.5, .5, .51), 'MULTIPLY')); r = n('Mix', {0: damp, 2: r, 3: .26}); r = n('Mix', {0: pud, 2: r, 3: .05}); nrm = n.bump(hh, .004, n.math('SUBTRACT', 1.0, n.math('MULTIPLY', pud, .9)))
     return n.bsdf(c, r, nrm)
 
 def emit(name, color, strength):
@@ -117,7 +117,7 @@ def make(name):
         'busglass': lambda: glass('busglass', (.52, .56, .55), .0003), 'busglass_o': lambda: glass('busglass_o', (.3, .33, .33), .0003), 'carglass': lambda: tinted('carglass', (.008, .01, .011), .03, var=.02, Specular_IOR_Level=.7),
         'headlamp': lambda: tinted('headlamp', (.8, .8, .8), .08, .6, var=.02, Emission_Color=(1, .95, .85, 1), Emission_Strength=1.6), 'tail': lambda: tinted('tail', (.3, .006, .006), .12, Emission_Color=(1, .03, .02, 1), Emission_Strength=1.2), 'indicator': lambda: tinted('indicator', (.5, .16, .01), .15), 'taxi': lambda: emit('taxi', (1, .5, .08), 3), 'blindtext': lambda: emit('blindtext', (1, .93, .8), 3.2),
         'signcream': lambda: tinted('signcream', (.80, .76, .66), .45, var=.03), 'awning_green': lambda: tinted('awning_green', (.02, .055, .035), .85, var=.12), 'awning_navy': lambda: tinted('awning_navy', (.012, .02, .05), .85, var=.12), 'iron': lambda: tinted('iron', (.09, .085, .08), .45, .8, var=.3, scale=30),
-        'opal': lambda: tinted('opal', (.85, .84, .8), .25, var=.03, Emission_Color=(1, .9, .75, 1), Emission_Strength=.25), 'lens': lambda: tinted('lens', (.02, .02, .022), .12), 'sig_red': lambda: emit('sig_red', (1, .03, .01), 14), 'sig_green': lambda: emit('sig_green', (.02, 1, .45), 9),
+        'opal': lambda: tinted('opal', (.85, .84, .8), .25, var=.03, Emission_Color=(1, .78, .5, 1), Emission_Strength=.15 + 7 * WET['dusk']), 'lens': lambda: tinted('lens', (.02, .02, .022), .12), 'sig_red': lambda: emit('sig_red', (1, .03, .01), 14), 'sig_green': lambda: emit('sig_green', (.02, 1, .45), 9),
         'copper': lambda: tinted('copper', (.24, .40, .33), .7, scale=3), 'timber': lambda: tinted('timber', (.055, .038, .026), .6, var=.35, scale=5), 'render': lambda: stone('render', (.62, .60, .55), joints=False, soot=.45), 'concrete': lambda: stone('concrete', (.42, .40, .37), joints=False, soot=.6),
         'cloth1': lambda: tinted('cloth1', (.12, .13, .17), .9), 'cloth2': lambda: tinted('cloth2', (.42, .33, .24), .9), 'cloth3': lambda: tinted('cloth3', (.32, .06, .05), .9), 'cloth4': lambda: tinted('cloth4', (.55, .53, .48), .9),
     }

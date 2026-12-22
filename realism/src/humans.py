@@ -17,6 +17,7 @@ def target(D, name, n):
         if l[0] != '#' and l.strip(): a = l.split(); d[int(a[0])] = [float(x) for x in a[1:4]]
     return d
 def rot(ax, deg): a = math.radians(deg); c, s = math.cos(a), math.sin(a); x, y, z = ax; return np.array([[c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s], [y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s], [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]])
+TW = float(os.environ.get('TW', 38))
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 
 def pose(V, rig, W, P):
@@ -24,7 +25,9 @@ def pose(V, rig, W, P):
     def m(b):
         if b in M: return M[b]
         par = np.eye(4) if not B[b]['parent'] else m(B[b]['parent']); j = J[B[b]['head']]; R = np.eye(3)
-        for ax, d in P.get(b, ()): R = rot(ax, d) @ R
+        for ax, d in P.get(b, ()):
+            if ax == 'bone': ax = J[B[b]['tail']] - j; ax = ax / np.linalg.norm(ax)
+            R = rot(ax, d) @ R
         L = np.eye(4); L[:3, :3] = R; L[:3, 3] = j - R @ j; M[b] = par @ L; return M[b]
     H = np.c_[V, np.ones(len(V))]; o = np.zeros((len(V), 3)); w = np.zeros(len(V))
     for b, iw in W.items():
@@ -37,7 +40,7 @@ def walk(ph, amp=1.0, stand=False, rnd=random):
     for sd, k in (('L', 1), ('R', -1)):
         leg = 24 * s * k; knee = max(4, 34 * max(0, -c * k) + 9) if not stand else 3
         e[f'upperleg01.{sd}'] = q((Z, -k * 6.5), (X, -leg - knee * .3)); e[f'lowerleg01.{sd}'] = q((X, knee)); e[f'foot.{sd}'] = q((Z, k * 5), (X, leg * .55 - knee * .35 + (14 if leg < -10 else 0)))
-        arm = 24 * s * k; e[f'upperarm01.{sd}'] = q((Z, -k * 41), (X, arm * .8)); e[f'lowerarm01.{sd}'] = q((X, -5 - 12 * max(0, -s * k)), (Z, -k * 10)); e[f'clavicle.{sd}'] = q((Z, -k * 3))
+        arm = 24 * s * k; e[f'upperarm01.{sd}'] = q((Z, -k * 41), (X, arm * .8)); e[f'lowerarm01.{sd}'] = q((X, 12 - 14 * max(0, -s * k)), (Z, -k * 6)); A = 'bone'; e[f'lowerarm02.{sd}'] = q((A, TW * k)); e[f'wrist.{sd}'] = q((A, TW * k)); [e.__setitem__(f'finger{f}-{j}.{sd}', q((Z, -k * 16))) for f in (2, 3, 4, 5) for j in (1, 2, 3)]; e[f'clavicle.{sd}'] = q((Z, -k * 3))
     e['spine03'] = q((Y, -5 * s), (X, 2)); e['neck01'] = q((X, 4), (Y, rnd.uniform(-14, 14))); return e
 
 def normals(V, F):

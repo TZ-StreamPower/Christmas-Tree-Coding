@@ -30,7 +30,7 @@ OV = {'95e75445-d7e1': dict(style='tanner', arcs=[((12.9, 23.0), (7.0, 28.8), (-
 STAIRS = [  # x, y, heading of the entrance end (deg from +x)
  (22.5, 21.2, 13), (-25.2, 34.5, 102), (-36.5, -9.0, 193), (6.3, -24.5, 282)]
 
-def build_circus(R=215):
+def build_circus(R=310):
     C = CT.City(); rnd = random.Random(5); area = Point(-5, 4).buffer(R + 40, 32); t0 = time.time()
     fr = {n: unary_union([g for r, g in C.roads if r.get('name') == n and r['class'] in ('primary', 'pedestrian')]) for n in ('Regent Street', 'Oxford Street')}
     for b in C.B:
@@ -153,8 +153,14 @@ def render(s, shot, a):
     r = s.render; r.resolution_x, r.resolution_y = a.w, a.h; r.image_settings.file_format = 'PNG'; r.filepath = f'{a.out}/{shot}.png'; t = time.time(); bpy.ops.render.render(write_still=True); print(f'{shot} rendered in {time.time()-t:.0f}s', flush=True)
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('shots'); p.add_argument('--w', type=int, default=1600); p.add_argument('--h', type=int, default=900); p.add_argument('--spp', type=int, default=96); p.add_argument('--out', default=blend.ROOT + '/renders'); p.add_argument('--rot', type=float, default=98); p.add_argument('--wet', type=float, default=0); p.add_argument('--exp', type=float, default=.35); p.add_argument('--radius', type=float, default=215); p.add_argument('--zone', default=''); p.add_argument('--save'); a = p.parse_args()
-    materials.WET['amount'] = a.wet; s = blend.reset(); c = s.cycles; c.samples = a.spp; c.use_denoising = True; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 8, 3, 4, 4, 12; c.sample_clamp_indirect = 6; s.render.use_persistent_data = True
-    z = a.zone or a.shots; build_quadrant() if 'quadrant' in z else build_selfridges() if 'selfridges' in z else build_circus(a.radius); lookdev(s, a.wet, rot=a.rot, exposure=a.exp)
+    p = argparse.ArgumentParser(); p.add_argument('shots'); p.add_argument('--w', type=int, default=1600); p.add_argument('--h', type=int, default=900); p.add_argument('--spp', type=int, default=96); p.add_argument('--out', default=blend.ROOT + '/renders'); p.add_argument('--rot', type=float, default=98); p.add_argument('--wet', type=float, default=0); p.add_argument('--exp', type=float, default=.35); p.add_argument('--radius', type=float, default=310); p.add_argument('--sky', default='kloofendal_48d_partly_cloudy_puresky'); p.add_argument('--dusk', type=float, default=0); p.add_argument('--strength', type=float, default=1.0); p.add_argument('--zone', default=''); p.add_argument('--save'); p.add_argument('--load'); a = p.parse_args()
+    materials.WET.update(amount=a.wet, dusk=a.dusk)
+    if a.load: bpy.ops.wm.open_mainfile(filepath=a.load); s = bpy.context.scene
+    else: s = blend.reset()
+    c = s.cycles; s.render.engine = 'CYCLES'; c.samples = a.spp; c.use_denoising = True; c.use_adaptive_sampling = True; c.adaptive_threshold = .015; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 8, 3, 4, 4, 14; c.sample_clamp_indirect = 6; s.render.use_persistent_data = True
+    z = a.zone or a.shots
+    if a.load: pass
+    else: build_quadrant() if 'quadrant' in z else build_selfridges() if 'selfridges' in z else build_circus(a.radius); lookdev(s, a.wet, a.sky, a.rot, a.strength, a.exp)
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=a.save, compress=True)
-    for x in a.shots.split(','): render(s, x, a)
+    for x in a.shots.split(','):
+        if x != 'none': render(s, x, a)

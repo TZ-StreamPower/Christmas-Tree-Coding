@@ -8,6 +8,7 @@ from geom import *; from orders import *; import facades as F, blend
 GEO = os.path.join(blend.ROOT, 'geo')
 load = lambda n: json.load(open(f'{GEO}/{n}.json'))
 
+snap = lambda w: max(1.6, round(w / .3) * .3)            # quantised bay widths; the instance is stretched < 3%
 class City:
     def __init__(s, center=(0, 0), radius=230):
         s.C, s.R = center, radius; s.B = []
@@ -30,7 +31,7 @@ class City:
     def mesh(s, key, fn):
         if key not in s.meshes: s.meshes[key] = blend.to_mesh(fn(), str(key)[:60])
         return s.meshes[key]
-    def put(s, key, fn, p, t, n, z=0): s.inst += 1; return blend.link(s.mesh(key, fn), m=blend.frame_matrix(p, t, n, z), col=s.col)
+    def put(s, key, fn, p, t, n, z=0, sx=1.0): s.inst += 1; return blend.link(s.mesh(key, fn), m=blend.frame_matrix(p, np.asarray(t) * sx, n, z), col=s.col)
     def raw(s, g, name, path=None): return blend.link(blend.to_mesh(g, name, path), col=s.col)
 
     def outline(s, b, arcs=(), curve=False):
@@ -74,7 +75,7 @@ class City:
         else:
             q = dict(d); w0 = q.pop('w'); roofk = q.pop('roof'); fl = list(q['floors'])
             if floors: k = max(1, min(floors, 9) - 1); fl = (fl + [fl[-1]] * 9)[:k]
-            j = rnd.choice((0, .1, .2)); q['floors'] = tuple(round(x + (j if i == 0 else 0), 2) for i, x in enumerate(fl)); q['shop'] = round(q['shop'] + rnd.choice((-.2, 0, .2)), 2); key = tuple(sorted(q.items())); H = F.commercial_top(key) + (2.4 if q.get('cor') else 1.1)
+            j = rnd.choice((0, .2)); q['floors'] = tuple(round(x + (j if i == 0 else 0), 2) for i, x in enumerate(fl)); q['shop'] = round(q['shop'] + rnd.choice((-.2, .1)), 2); key = tuple(sorted(q.items())); H = F.commercial_top(key) + (2.4 if q.get('cor') else 1.1)
         roofk = roof if roof is not None else roofk; b['H'], b['kinds'], b['path'] = H, kinds, path
         # bays
         i = 0
@@ -116,11 +117,11 @@ class City:
                 u += x
             return
         if style == 'quadrant':
-            c = max(1, round(L / 5.3)); w = round(L / c, 3)
-            for i in range(c): v = rnd.randrange(8); s.put(('q', w, v), lambda: quadrant_bay(w, v), p + t * w * (i + .5), t, o)
+            c = max(1, round(L / 5.3)); r = L / c; w = snap(r)
+            for i in range(c): v = rnd.randrange(8); s.put(('q', w, v), lambda: quadrant_bay(w, v), p + t * r * (i + .5), t, o, sx=r / w)
             return
-        c = max(1, round(L / w0)); w = round(L / c, 2)
-        for i in range(c): v = rnd.randrange(8); s.put((key, w, v), lambda: F.commercial_bay(w, v, key), p + t * (L / c) * (i + .5), t, o)
+        c = max(1, round(L / w0)); r = L / c; w = snap(r)
+        for i in range(c): v = rnd.randrange(8); s.put((key, w, v), lambda: F.commercial_bay(w, v, key), p + t * r * (i + .5), t, o, sx=r / w)
     def arc(s, path, u0, u1, style, rnd, w0=5.5):
         c = max(1, round((u1 - u0) / w0)); w = (u1 - u0) / c
         for i in range(c):
