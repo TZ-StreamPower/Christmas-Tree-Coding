@@ -71,9 +71,9 @@ def street(C, area, holes=None, circus=True):
     # studded crossings: lines joining refuges; the 2009 scheme marks routes with studs, not zebra bars
     X = [] if not circus else [((-18.9, 15.4), (-4.2, 18.0)), ((-19.3, 18.3), (-4.9, 21.2)), ((-13.2, -12.2), (1.9, -8.9)), ((-14.6, -8.8), (1.0, -5.4)), ((3.6, 14.4), (6.3, 1.6)), ((.8, 13.6), (3.4, 1.5)), ((-22.0, -2.1), (-24.5, 9.4)), ((-25.6, -3.2), (-28.1, 8.3)),
          ((-18.5, -6.6), (.3, 13.2)), ((-20.8, -4.2), (-2.2, 15.4)), ((-20.7, 11.6), (1.6, -3.6)), ((-18.5, 14.4), (3.6, -.6))]
-    for (a, b), (c, d) in zip(X[::2], X[1::2]):                 # buff anti-skid surfacing between each pair of stud lines
-        band = MultiPolygon([Polygon([a, b, d, c]).convex_hull]).buffer(.18, join_style='mitre').intersection(R); poly(m, band, ROAD_Z + .0025, 'buff')
-        for e in ((a, b), (c, d)): poly(m, LineString(e).buffer(.17, cap_style='flat').intersection(R), ROAD_Z + .0035, 'asphalt_patch')
+    if X:                                                      # buff anti-skid surfacing between each pair of stud lines, edged by dark bands
+        buff = unary_union([Polygon([a, b, d, c]).convex_hull.buffer(.18, join_style='mitre') for (a, b), (c, d) in zip(X[::2], X[1::2])]).intersection(R); band = unary_union([LineString(e).buffer(.17, cap_style='flat') for e in X]).intersection(R)
+        poly(m, buff.difference(band), ROAD_Z + .0025, 'buff'); poly(m, band, ROAD_Z + .003, 'asphalt_patch')
     for a, b in X:
         a, b = np.array(a), np.array(b); L = np.hypot(*(b - a)); n = int(L / .52)
         for i in range(n + 1):
@@ -88,6 +88,18 @@ def street(C, area, holes=None, circus=True):
     if not circus:                                             # centre line follows the curve
         L_ = [g_ for r, g_ in C.roads if r.get('name') == 'Regent Street' and r['class'] == 'primary' and g_.intersects(area)]
         poly(m, offline_mid(L_, R), z, 'paint')
+        import vehicles as V_
+        for l in L_:                                           # contraflow-side bus lane up the curve, as photographed from Piccadilly Circus
+            q = np.array(l.coords)[:, :2]; hd = q[-1] - q[0]
+            if hd[0] > 0 or l.length < 25: continue
+            k = 1.75 if True else 0; lane = shapely.ops.substring(l.offset_curve(k), 6, l.length - 6)
+            if lane.geom_type != 'LineString': continue
+            poly(m, lane.buffer(1.42, cap_style='flat').intersection(R.buffer(-.55)), z - .002, 'buslane'); offline(m, LineString(lane.coords), -1.55, .22, z, 'paint')
+            for t_ in np.arange(9, lane.length - 6, 34):
+                a_, b_ = np.array(lane.interpolate(t_).coords[0]), np.array(lane.interpolate(t_ + 1).coords[0]); d_ = b_ - a_
+                for i, w_ in enumerate(('BUS', 'LANE')): c_ = a_ + d_ * i * 2.6; V_.text(w_, .82, 'paint', [[d_[1], d_[0] * 2.4, 0, c_[0]], [-d_[0], d_[1] * 2.4, 0, c_[1]], [0, 0, 1, z - .001], [0, 0, 0, 1]], C.col)
+        for l in [g_ for r, g_ in C.roads if r.get('name') == 'Oxford Street' and g_.intersects(area)]:
+            offline(m, LineString(np.array(l.coords)[:, :2]), 0, .1, z, 'paint', (3, 3))
     for _ in range(46 if circus else 90):                      # covers, gullies and utility reinstatements
         x, y = cx + rnd.uniform(-75, 75), cy + rnd.uniform(-85, 85); P = Point(x, y)
         if not R.buffer(-1).contains(P): continue

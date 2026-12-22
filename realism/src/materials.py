@@ -40,13 +40,13 @@ class N:
         b = s('BsdfPrincipled', i); s.t.links.new(b, s.out.inputs[0]); return s.m
     def surface(s, sh): s.t.links.new(sh, s.out.inputs[0]); return s.m
 
-def stone(name, base=(.62, .555, .455), joints=True, soot=.5, course=.42, block=1.05, warm=0.0):
+def stone(name, base=(.645, .568, .455), joints=True, soot=.68, course=.42, block=1.05, warm=0.0):
     n = N(name); uv, p = n.uv(), n.pos()
     big, mid = n.noise(p, .22, 3), n.noise(p, 2.2, 6, .65); fine = n.img('beige_wall_001', 'disp', n.scale(uv, (.7, .7, .7)))
     c = n.mix(n.ramp(big, .35, .65), tuple(x * .9 for x in base), tuple(min(1, x * 1.07) for x in base)); c = n.mix(n.ramp(mid, .3, .75, 0, .22), c, tuple(x * .72 for x in base))
     h = n.math('MULTIPLY', fine, .25); h = n.math('ADD', h, n.math('MULTIPLY', mid, .25))
     if joints:
-        b = n('TexBrick', {'Vector': uv, 'Color1': (.86, .86, .86), 'Color2': (1, 1, 1), 'Mortar': (.52, .50, .47), 'Scale': 1.0, 'Mortar Size': .004, 'Mortar Smooth': .15, 'Bias': 0.0, 'Brick Width': block, 'Row Height': course}, None, offset=.5)
+        b = n('TexBrick', {'Vector': uv, 'Color1': (.82, .815, .80), 'Color2': (1.04, 1.03, 1.0), 'Mortar': (.52, .50, .47), 'Scale': 1.0, 'Mortar Size': .004, 'Mortar Smooth': .15, 'Bias': 0.0, 'Brick Width': block, 'Row Height': course}, None, offset=.5)
         c = n.mix(1.0, c, b.outputs[0], 'MULTIPLY'); h = n.math('SUBTRACT', h, n.math('MULTIPLY', b.outputs[1], .9))
     # rain streaks: noise stretched down the wall, soot gathers in occluded recesses
     st = n.noise(n.scale(uv, (3.2, .16, 1)), 1.0, 5, .6); ao = n('AmbientOcclusion', {'Distance': .55}, 1, samples=4)
@@ -78,6 +78,8 @@ def pbr(name, tex, scale, tint=(1, 1, 1), sat=1.0, val=1.0, rough=(0, 1), bump=.
     return n.bsdf(c, r, nrm)
 
 def road_wear(n, p, c, r):
+    # polished, stained asphalt: oil drips, sealed cracks and faded overlays
+    dr = n.ramp(n.noise(p, 1.9, 2, .5), .62, .70, 0, .5); c = n.mix(dr, c, n.mix(1.0, c, (.45, .45, .46), 'MULTIPLY')); vo = n('TexVoronoi', {'Vector': n('VectorMath', {0: p, 1: n.scale(n('TexNoise', {'Vector': p, 'Scale': .7, 'Detail': 6}, 1), (2.4,) * 3)}, operation='ADD'), 'Scale': .10}, 0, feature='DISTANCE_TO_EDGE'); c = n.mix(n.ramp(vo, .0042, .0026, 0, .7), c, (.012, .012, .013))
     f = n.noise(p, 55, 3, .75); c = n.mix(n.ramp(f, .35, .7), n.mix(1.0, c, (.62, .62, .63), 'MULTIPLY'), n.mix(1.0, c, (1.5, 1.47, 1.42), 'MULTIPLY'))
     a = n.ramp(n.noise(p, .09, 5, .6), .35, .7, 0, .5); c = n.mix(a, c, n.mix(1.0, c, (1.5, 1.45, 1.38), 'MULTIPLY')); s = n.ramp(n.noise(p, .55, 6, .7), .56, .72, 0, .55); c = n.mix(s, c, n.mix(1.0, c, (.55, .55, .56), 'MULTIPLY')); return c, r
 
@@ -94,6 +96,10 @@ def paving(name, w=.62, h=.31, base=(.36, .345, .32), wet=True, joint=.006):
 
 def leaf(name):
     n = N(name); v = n('NewGeometry', None, 8) if 0 else n.ramp(n.noise(n.pos(), 1.6, 3), .3, .7); c = n.mix(v, (.035, .075, .018), (.105, .16, .035)); b = n('BsdfPrincipled', {'Base Color': c, 'Roughness': .5}); t = n('BsdfTranslucent', {'Color': n.mix(1.0, c, (1.6, 1.9, .9), 'MULTIPLY')}); return n.surface(n('MixShader', {0: .38, 1: b, 2: t}))
+def poster(name, a, b, c, seed):
+    """Backlit campaign graphic: soft studio gradient with an abstract draped form."""
+    n = N(name); uv = n.uv(); w = n.scale(n('VectorMath', {0: uv, 1: (seed * 3.7, seed * 1.3, 0)}, operation='ADD'), (.42, .30, 1)); f = n('TexNoise', {'Vector': w, 'Scale': 1.0, 'Detail': 2.5, 'Roughness': .42, 'Distortion': 1.5})
+    k = n.mix(n.ramp(f, .38, .62), a, b); k = n.mix(n.ramp(f, .56, .60, 0, .9), k, c); e = n('Emission', {'Color': k, 'Strength': 1.15}); return n.surface(e)
 def emit(name, color, strength):
     n = N(name); return n.surface(n('Emission', {'Color': (*color, 1), 'Strength': strength}))
 
@@ -102,11 +108,13 @@ def make(name):
         'stone': lambda: stone('stone'), 'stone_plain': lambda: stone('stone_plain', joints=False), 'stone_old': lambda: stone('stone_old', (.50, .455, .38), soot=.85),
         'stone_warm': lambda: stone('stone_warm', (.62, .53, .41), soot=.55), 'stone_white': lambda: stone('stone_white', (.68, .655, .60), soot=.35),
         'granite': lambda: tinted('granite', (.075, .075, .08), .28, var=.35, scale=70), 'granite_grey': lambda: tinted('granite_grey', (.30, .29, .28), .5, var=.3, scale=60),
-        'bronze': lambda: tinted('bronze', (.052, .041, .030), .42, .6, var=.18, scale=4), 'bronze_green': lambda: tinted('bronze_green', (.075, .10, .085), .5, .5, scale=9), 'black': lambda: tinted('black', (.012, .012, .013), .32, scale=8), 'white': lambda: tinted('white', (.74, .73, .69), .42, var=.06),
+        'bronze': lambda: tinted('bronze', (.052, .041, .030), .42, .6, var=.18, scale=4), 'bronze_green': lambda: tinted('bronze_green', (.030, .040, .035), .42, .5, scale=9), 'black': lambda: tinted('black', (.012, .012, .013), .32, scale=8), 'white': lambda: tinted('white', (.74, .73, .69), .42, var=.06),
         'steel': lambda: tinted('steel', (.55, .55, .56), .3, 1.0, var=.08), 'gold': lambda: tinted('gold', (.75, .5, .16), .28, 1.0, var=.1), 'lead': lambda: tinted('lead', (.22, .235, .25), .55, .35, scale=3, bump=.006),
         'slate': lambda: pbr('slate', 'grey_roof_tiles_02', .4, (.62, .64, .70), .6, .8, (.35, .85), .012), 'brick': lambda: pbr('brick', 'red_brick_03', .55, (.92, .88, .85), .85, .95, bump=.008), 'brick_yellow': lambda: pbr('brick_yellow', 'red_brick_03', .55, (1.0, 1.15, 1.0), .35, 1.15, bump=.008),
+        'shopdark': lambda: tinted('shopdark', (.05, .05, .055), .6, var=.08), 'shopwarm': lambda: tinted('shopwarm', (.30, .20, .12), .55, var=.2, scale=2),
+        **{f'poster{i + 1}': (lambda i=i, q=q: poster(f'poster{i + 1}', *q, i)) for i, q in enumerate((((.62, .55, .46), (.24, .16, .11), (.75, .70, .62)), ((.10, .16, .26), (.42, .52, .60), (.72, .38, .22)), ((.55, .10, .08), (.24, .03, .03), (.80, .66, .52)), ((.70, .70, .68), (.38, .40, .42), (.06, .06, .07)), ((.60, .42, .12), (.78, .66, .40), (.12, .10, .08)), ((.08, .14, .10), (.28, .36, .22), (.70, .66, .54))))},
         'leaf': lambda: leaf('leaf'), 'bark': lambda: tinted('bark', (.16, .145, .11), .9, var=.45, scale=9, bump=.01),
-        'slate_green': lambda: pbr('slate_green', 'grey_roof_tiles_02', .42, (.60, .70, .62), .55, .92, (.4, .9), .014), 'soffit': lambda: emit('soffit', (.92, 1, .80), 2.2), 'buff': lambda: pbr('buff', 'clean_asphalt', .33, (1.35, 1.16, .90), .75, 1.2, (.5, 1.0), .006, True, 'pos', road_wear),
+        'slate_green': lambda: pbr('slate_green', 'grey_roof_tiles_02', .42, (.78, .82, .70), .45, .95, (.4, .9), .014), 'soffit': lambda: emit('soffit', (.92, 1, .80), 2.2), 'buslane': lambda: pbr('buslane', 'clean_asphalt', .33, (1.0, .42, .36), 1.1, 1.0, (.5, 1.0), .006, True, 'pos', road_wear), 'buff': lambda: pbr('buff', 'clean_asphalt', .33, (1.35, 1.16, .90), .75, 1.2, (.5, 1.0), .006, True, 'pos', road_wear),
         'asphalt': lambda: pbr('asphalt', 'clean_asphalt', .33, (.80, .79, .77), .7, .95, (.45, 1.0), .006, True, 'pos', road_wear), 'asphalt_patch': lambda: pbr('asphalt_patch', 'clean_asphalt', .33, (.5, .5, .5), .7, .8, (.5, 1.0), .008, True, 'pos'), 'bitumen': lambda: pbr('bitumen', 'clean_asphalt', .2, (1.25, 1.27, 1.3), .5, 1.2, (.6, 1), uvmode='pos', extra=road_wear),
         'paving': lambda: paving('paving'), 'setts': lambda: paving('setts', .2, .1, (.27, .265, .26), joint=.012), 'kerb': lambda: tinted('kerb', (.33, .325, .32), .6, var=.25, scale=55, bump=.001),
         'paint': lambda: tinted('paint', (.62, .62, .60), .5, var=.3, scale=14), 'paint_yellow': lambda: tinted('paint_yellow', (.62, .42, .05), .5, var=.2, scale=14), 'paint_red': lambda: tinted('paint_red', (.35, .02, .015), .3, var=.08),

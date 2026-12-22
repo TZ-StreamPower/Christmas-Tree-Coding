@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np
 from shapely.geometry import Point, Polygon, LineString, box as sbox
 from shapely.ops import unary_union
+from shapely.geometry.polygon import orient as shapely_orient
 from geom import *; import blend, materials, facades as F, city as CT, street as ST, vehicles as V
 
 SHOTS = {  # loc, look, lens, options
@@ -19,13 +20,14 @@ SHOTS = {  # loc, look, lens, options
  'quadrant_air': ((470, -690, 70), (360, -565, 5), 32, {}),
  'selfridges': ((-676, -141.8, 1.68), (-800, -147, 12.5), 24, {}),
  'selfridges2': ((-729, -163.5, 1.68), (-752, -139, 12.5), 22, {}),
+ 'match_nw': ((12.07, -31.56, 2.6), (12.07 - 57.04, -31.56 + 82.13, 2.6 + 15.42), 35.9, {'tilt': 1}),   # solved from photo 1413465713
  'detail': ((-13, 6, 6.5), (5.5, 30, 15), 60, {}),
 }
 OV = {'95e75445-d7e1': dict(style='tanner', arcs=[((12.9, 23.0), (7.0, 28.8), (-.1, 32.7))]),
       '26194979-9523': dict(style='tanner', arcs=[((-26.3, 25.6), (-30.3, 20.7), (-32.2, 14.2))]),
       '89a1485e-cc47': dict(style='tanner', arcs=[((-29.5, -9.8), (-23.1, -17.1), (-17.3, -19.8))]),
       '64c3601c-ea8a': dict(style='tanner', arcs=[((8.3, -12.6), (14.0, -6.5), (17.1, 1.1))]),
-      'c395b6a1-cd94': dict(style='tanner'), 'e66f091c-e7b4': dict(style='tanner'), 'fda8c878-aabb': dict(style='modern', floors=6), 'a0122ecc-ad0e': dict(style='portland'), '882a8dfd-7c6d': dict(style='regent'), '94615429-53dd': dict(style='deco'),
+      'c395b6a1-cd94': dict(style='tanner'), 'e66f091c-e7b4': dict(style='tanner'), 'fda8c878-aabb': dict(style='modern', floors=2, roof=0), 'a0122ecc-ad0e': dict(style='portland'), '882a8dfd-7c6d': dict(style='regent'), '94615429-53dd': dict(style='deco'),
       '44f94e3c-e709': dict(style='portland'), 'a7d322fb-1900': dict(style='deco'), 'df584e9c-f6af': dict(style='regent'), '9d1d9c96-666e': dict(style='regent'), '1a342e09-abb1': dict(style='station'), '6c13064d-16de': dict(style='warm', floors=5)}
 STAIRS = [  # x, y, heading of the entrance end (deg from +x)
  (22.5, 21.2, 13), (-25.2, 34.5, 102), (-36.5, -9.0, 193), (6.3, -24.5, 282)]
@@ -45,12 +47,23 @@ def build_circus(R=310):
         if (b.get('num_floors') or 9) <= 1: k, fl = 'stock', 2
         try: C.build(b, k, max(3, fl))
         except np.linalg.LinAlgError as e: print('skip', b['id'], e)
-    holes = []
+    skyline(C); holes = []
     for x, y, a in STAIRS:
         t = math.radians(a); T_ = np.array([math.sin(t), -math.cos(t)]); N_ = np.array([math.cos(t), math.sin(t)]); p = np.array([x, y])
-        holes.append(Polygon([p + T_ * u + N_ * d for u, d in ((-1.3, 0), (1.3, 0), (1.3, -7), (-1.3, -7))])); C.put('subway', ST.subway, p, T_, N_); [C.sign(p, T_ * k, N_ * k, 2.99, .19, 'OXFORD CIRCUS STATION', .085, 'signwhite') for k in (1, -1)]
+        holes.append(Polygon([p + T_ * u + N_ * d for u, d in ((-1.3, 0), (1.3, 0), (1.3, -7), (-1.3, -7))])); C.put('subway', ST.subway, p, T_, N_); [C.sign(p, -T_ * k, N_ * k, 2.99, .19, 'OXFORD CIRCUS STATION', .085, 'signwhite') for k in (1, -1)]
     H = unary_union(holes); C.holes = H; ST.street(C, area, H); furniture(C, H); traffic(C); people(C); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
 
+def skyline(C):
+    """College tower over its podium (height corrected from photo 1413465713) and the All Souls spire closing the northern view."""
+    from shapely.geometry import shape; import landmarks as LM
+    low = next(shape(r['geometry']) for r in CT.load('building_part') if r['id'].startswith('d8f1c654')); slab = Polygon([(-73, 21), (-80.6, 53.1), (-95.2, 49.7), (-87.6, 17.5)])   # slab triangulated from the photo
+    for P, n, simp in ((low, 5, 1.5), (slab, 12, 0)):
+        q = np.array(shapely_orient(P.simplify(simp)).exterior.coords)[:-1, :2]; path = Path(q, closed=True); z0, H = 9.6, 3.2
+        for i in range(len(path.l)):
+            c = max(1, round(path.l[i] / 3.6)); w = path.l[i] / c
+            for j in range(c): C.put(('tower', n), lambda: LM.tower_bay(3.6, n, H), q[i] + path.t[i] * w * (j + .5), path.t[i], path.n[i], z0, sx=w / 3.6)
+        g = G(); ST.poly(g, P, z0 + n * H + .6, 'bitumen'); x, y = P.centroid.coords[0]; box(g, x - 4, x + 4, y - 3, y + 3, z0 + n * H + .6, z0 + n * H + 4.2, 'concrete'); C.raw(g, 'towerroof', lambda V: V)
+    from pyproj import Transformer; e, n_ = Transformer.from_crs(4326, 27700, always_xy=True).transform(-.14334, 51.51797); p = np.array([e - 529030.276, n_ - 181224.824]); d = -p / np.hypot(*p); C.put(('souls',), LM.all_souls, p, np.array([-d[1], d[0]]), d); print('All Souls at', p.round(), flush=True)
 def build_selfridges(R=150):
     """Oxford Street between Duke Street and Orchard Street."""
     c = np.array([-745., -150]); C = CT.City(center=tuple(c)); t0 = time.time(); area = Point(*c).buffer(R + 35, 32); ox = unary_union([g for r, g in C.roads if r.get('name') == 'Oxford Street'])
@@ -150,7 +163,8 @@ def people(C, n=230, seed=4, ax=None, x=None):
         h = math.degrees(math.atan2(t[1], t[0])); put(*w, h + (180 if rnd.random() < .5 else 0) + rnd.uniform(-14, 14), 0)
         if rnd.random() < .35: put(w[0] - t[1] * .85, w[1] + t[0] * .85, h, 0)
 
-def lookdev(s, wet=0.0, hdr='kloofendal_48d_partly_cloudy_puresky', rot=0.0, strength=1.0, exposure=0.0): s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = exposure; materials.sky(hdr, strength, rot)
+LOOK = ['AgX - Medium High Contrast']
+def lookdev(s, wet=0.0, hdr='kloofendal_48d_partly_cloudy_puresky', rot=0.0, strength=1.0, exposure=0.0): s.view_settings.view_transform = 'AgX'; s.view_settings.look = LOOK[0]; s.view_settings.exposure = exposure; materials.sky(hdr, strength, rot)
 
 def render(s, shot, a):
     loc, look, lens, o = SHOTS[shot]
@@ -161,13 +175,14 @@ def render(s, shot, a):
     r = s.render; r.resolution_x, r.resolution_y = a.w, a.h; r.image_settings.file_format = 'PNG'; r.filepath = f'{a.out}/{shot}.png'; t = time.time(); bpy.ops.render.render(write_still=True); print(f'{shot} rendered in {time.time()-t:.0f}s', flush=True)
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('shots'); p.add_argument('--w', type=int, default=1600); p.add_argument('--h', type=int, default=900); p.add_argument('--spp', type=int, default=96); p.add_argument('--out', default=blend.ROOT + '/renders'); p.add_argument('--rot', type=float, default=98); p.add_argument('--wet', type=float, default=0); p.add_argument('--exp', type=float, default=.35); p.add_argument('--radius', type=float, default=310); p.add_argument('--sky', default='kloofendal_48d_partly_cloudy_puresky'); p.add_argument('--dusk', type=float, default=0); p.add_argument('--strength', type=float, default=1.0); p.add_argument('--zone', default=''); p.add_argument('--save'); p.add_argument('--load'); a = p.parse_args()
+    p = argparse.ArgumentParser(); p.add_argument('shots'); p.add_argument('--w', type=int, default=1600); p.add_argument('--h', type=int, default=900); p.add_argument('--spp', type=int, default=96); p.add_argument('--out', default=blend.ROOT + '/renders'); p.add_argument('--rot', type=float, default=98); p.add_argument('--wet', type=float, default=0); p.add_argument('--exp', type=float, default=.35); p.add_argument('--radius', type=float, default=310); p.add_argument('--sky', default='kloofendal_48d_partly_cloudy_puresky'); p.add_argument('--dusk', type=float, default=0); p.add_argument('--strength', type=float, default=1.0); p.add_argument('--zone', default=''); p.add_argument('--save'); p.add_argument('--load'); p.add_argument('--look', default='AgX - Medium High Contrast'); a = p.parse_args()
     materials.WET.update(amount=a.wet, dusk=a.dusk)
     if a.load: bpy.ops.wm.open_mainfile(filepath=a.load); s = bpy.context.scene
     else: s = blend.reset()
     c = s.cycles; s.render.engine = 'CYCLES'; c.samples = a.spp; c.use_denoising = True; c.use_adaptive_sampling = True; c.adaptive_threshold = .015; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 8, 3, 4, 4, 14; c.sample_clamp_indirect = 6; s.render.use_persistent_data = True
     z = a.zone or a.shots
-    if a.load: pass
+    LOOK[0] = a.look
+    if a.load: lookdev(s, a.wet, a.sky, a.rot, a.strength, a.exp)
     else: build_quadrant() if 'quadrant' in z else build_selfridges() if 'selfridges' in z else build_circus(a.radius); lookdev(s, a.wet, a.sky, a.rot, a.strength, a.exp)
     if a.save: bpy.ops.wm.save_as_mainfile(filepath=a.save, compress=True)
     for x in a.shots.split(','):

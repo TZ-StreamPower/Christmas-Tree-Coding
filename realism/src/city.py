@@ -116,11 +116,12 @@ class City:
             it = []; pv = 6.4; pav = L > 11; m = L - (2 * pv if L > 18 else pv if pav else 0)
             P_ = lambda: (lambda v: (('tp', v), pv, lambda: LM.tanner_pavilion(pv, v)))(rnd.randrange(4))
             if pav: it.append(P_())
+            if 11 < L <= 18: it.append(P_()); m = 0
             c = max(0 if pav and m < 3.2 else 1, round(m / 6.3))
             for i in range(c): v = rnd.randrange(2) + 2 * rnd.randrange(3); w = snap(m / c); it.append((('tb', w, v), w, (lambda w=w, v=v: LM.tanner_bay(w, v))))
             if L > 18: it.append(P_())
             seq(it); k = L / sum(x[1] for x in it)
-            for u in ([pv * k / 2] if pav else []) + ([L - pv * k / 2] if L > 18 else []): s.put(('aed',), LM.aedicule, p + t * u - o * .5, t, o, LM.T['att'] + .22)
+            for u in ([pv * k / 2] if pav else []) + ([L - pv * k / 2] if L > 11 else []): s.put(('aed',), LM.aedicule, p + t * u - o * .5, t, o, LM.T['att'] + .22)
             return
         if style == 'station':
             c = max(1, round(L / 6.2)); w = snap(L / c); seq([(('st', w, i % 2), w, (lambda i=i: LM.station_bay(w, i % 2))) for i in range(c)])
@@ -210,8 +211,8 @@ class City:
                 j = (i + 1) % n; L = path.l[i]; w = G(); e = np.array([[*a[i], base], [*a[j], base], [*c[j], zt], [*c[i], zt]]); t3 = np.r_[path.t[i], 0]
                 quad(w, e, ('stone' if att else 'slate_green' if kind == 5 else 'slate') if st[i] else 'brick_yellow'); me = blend.to_mesh(w, 'mansard', lambda V: V)
                 me.uv_layers[0].data.foreach_set('uv', np.c_[(e - e[0]) @ t3, np.r_[0, 0, 1, 1] * math.hypot(rise, run_)].astype('f').ravel()); blend.link(me, col=s.col)
-                if st[i] and L > 9 and kind == 5:
-                    m = max(1, round((L - 14) / 5.2)) if L > 24 else 3
+                if st[i] and L > 5 and kind == 5:
+                    m = max(1, round((L - 14) / 5.2)) if L > 24 else max(1, round(L / 3.6))
                     for x in range(m): u_ = (L * (x + .5) / m) if L <= 24 else 8 + (L - 16) * (x + .5) / m; s.put(('dflat',), LM.dormer_flat, path.p[i] + path.t[i] * u_ - path.n[i] * (1.0 + run_ * 1.35 / rise - .25), path.t[i], path.n[i], base + 1.35)
                 elif st[i] and L > 3 and not att and kind != 5:
                     dw = 1.75 if kind == 3 else 1.6; m = max(1, round(L / (3.15 if kind == 3 else 2.9)))

@@ -24,19 +24,26 @@ def shop(g, u0, u1, z1, v, d=-.35, frame='bronze', depth=7.0, base='granite', tr
         else: panel(g, a, a + s, .38, T, d - .02, 'shopglass')
         panel(g, a, a + s, T, z1, d - .02, 'shopglass')
     if not room_: return
-    b = d - depth; quad(g, [[u0, b, 0], [u1, b, 0], [u1, b, z1], [u0, b, z1]], 'shopwall'); quad(g, [[u0, d - .15, .04], [u1, d - .15, .04], [u1, b, .04], [u0, b, .04]], 'roomfloor'); quad(g, [[u0, d - .15, z1], [u1, d - .15, z1], [u1, b, z1], [u0, b, z1]], 'shopwall')
-    for q in (u0, u1): quad(g, [[q, d - .15, 0], [q, b, 0], [q, b, z1], [q, d - .15, z1]], 'shopwall')
-    for i in range(int(w / .9)): box(g, u0 + .45 + i * .9 - .05, u0 + .45 + i * .9 + .05, d - .75, d - .65, z1 - .14, z1 - .1, 'shoplamp')
-    for q in (2.4, 4.4): box(g, u0 + .3, u1 - .3, d - q - .06, d - q + .06, z1 - .1, z1 - .06, 'shoplamp')
-    import random; R = random.Random(v * 7 + int(w * 100))
+    import random; R = random.Random(v * 7 + int(w * 100)); b = d - depth; wl = ('shopwall', 'shopwall', 'shopdark', 'shopwarm', 'shopwall', 'shopdark', 'shopwarm', 'shopwall')[v % 8]
+    quad(g, [[u0, b, 0], [u1, b, 0], [u1, b, z1], [u0, b, z1]], wl); quad(g, [[u0, d - .15, .04], [u1, d - .15, .04], [u1, b, .04], [u0, b, .04]], 'roomfloor'); quad(g, [[u0, d - .15, z1], [u1, d - .15, z1], [u1, b, z1], [u0, b, z1]], 'shopdark' if wl == 'shopdark' else 'shopwall')
+    for q in (u0, u1): quad(g, [[q, d - .15, 0], [q, b, 0], [q, b, z1], [q, d - .15, z1]], wl)
+    for i in range(int(w / .9)): lathe(g, [(.05, z1 - .04), (.05, z1 - .2), (.035, z1 - .21)], 10, 'black', (u0 + .45 + i * .9, d - .7, 0)); boss_ = [(u0 + .45 + i * .9 + .035 * math.cos(x), d - .7 + .035 * math.sin(x), z1 - .212) for x in np.arange(6) * math.pi / 3]; g.add(boss_, [[0, 1, 2, 3], [0, 3, 4, 5]], 'shoplamp')
+    for q in (2.4, 4.4, 6.0): [box(g, x - .5, x + .5, d - q - .05, d - q + .05, z1 - .1, z1 - .06, 'shoplamp') for x in np.arange(u0 + .8, u1 - .5, 1.7)]
+    kind = v % 4                                               # 0 dressed figures, 1 open door, 2 poster and figures, 3 plinths of goods
     if not door:
-        box(g, u0 + .1, u1 - .1, d - 1.5, d - .2, .04, .4, 'shopwall')
-        for i in range(max(1, int(w / 1.3))):
-            if R.random() < .8: figure(g, u0 + .75 + i * 1.3 + R.uniform(-.2, .2), d - .85 - R.uniform(-.15, .2), .4, R.randrange(16))
-        if v % 4 == 2: panel(g, u0 + .3, u0 + w * .55, .5, T - .4, d - 1.55, f'cloth{1 + v % 4}')
+        box(g, u0 + .1, u1 - .1, d - 1.5, d - .2, .04, .4, wl); bw = w * (.42 if kind == 2 else .62); c = u0 + w * (.3 if kind == 2 else .5)
+        box(g, c - bw / 2, c + bw / 2, d - 1.62, d - 1.56, .4, T - .25, f'poster{1 + v % 6}'); box(g, c - bw / 2 - .05, c + bw / 2 + .05, d - 1.66, d - 1.6, .36, T - .2, 'white')
+        if kind != 3:
+            for i in range(max(1, int(w / 1.05))):
+                if R.random() < .85: figure(g, u0 + .65 + i * 1.05 + R.uniform(-.15, .15), d - .8 - R.uniform(-.2, .25), .4, R.randrange(16))
+        else:
+            for i in range(max(2, int(w / .85))):
+                x, y, hh, ww = u0 + .55 + i * .85 + R.uniform(-.08, .08), d - .75 - R.uniform(-.15, .3), R.choice((.35, .6, .95, 1.25)), R.uniform(.22, .32); cbox(g, x - ww, x + ww, y - ww, y + ww, .4, .4 + hh, 'white'); m_ = f'cloth{R.randrange(1, 5)}'; cbox(g, x - .17, x + .17, y - .08, y + .08, .4 + hh, .4 + hh + .25, m_, .03); t_ = np.linspace(0, math.pi, 9); tube(g, [(x - .1 * math.cos(a_), y, .4 + hh + .24 + .16 * math.sin(a_)) for a_ in t_], .012, m_, 5)
     for i in range(int(w / 1.6)):
-        a = u0 + .5 + i * 1.6; q = d - 3 - R.random(); tube(g, [(a, q, 1.45), (a + 1.1, q, 1.45)], .015, 'steel'); [box(g, a + .04 + j * .1, a + .1 + j * .1, q - .25, q + .2, .55 + .1 * (j % 2), 1.42, f'cloth{1 + (j // 3 + i + v) % 4}') for j in range(11)]
-        for zz in (1.0, 1.5, 2.0): box(g, a, a + 1.3, b, b + .35, zz, zz + .03, 'timber'); [box(g, a + .05 + .3 * j, a + .28 + .3 * j, b + .05, b + .3, zz + .03, zz + .03 + R.uniform(.06, .22), f'cloth{R.randrange(1, 5)}') for j in range(4)]
+        for q in (d - 2.9 - R.random() * .6, d - 4.6 - R.random() * .6):
+            a = u0 + .4 + i * 1.6 + R.uniform(-.1, .2); tube(g, [(a, q, 1.45), (a + 1.1, q, 1.45)], .015, 'steel'); [box(g, a + .04 + j * .1, a + .1 + j * .1, q - .25, q + .2, .55 + .1 * (j % 2), 1.42, f'cloth{1 + (j // 3 + i + v) % 4}') for j in range(11)]
+        a = u0 + .5 + i * 1.6
+        for zz in (.6, 1.1, 1.6, 2.1, 2.6): box(g, a, a + 1.4, b, b + .35, zz, zz + .03, 'timber'); [box(g, a + .05 + .22 * j, a + .22 + .22 * j, b + .05, b + .3, zz + .03, zz + .03 + R.uniform(.08, .34), f'cloth{R.randrange(1, 5)}') for j in range(6)]
 
 def rusticated(g, u0, u1, z0, z1, d, mat='stone_plain', course=.45, gap=.035, back=None):
     """Channelled masonry: real recessed joints, so the shadow lines hold at any distance."""

@@ -19,10 +19,10 @@ def ring(g, u, d, z, ru, rz, r, mat='stone', bumps=0, n=48, a0=0, a1=2 * math.pi
     t = np.linspace(a0, a1, n + 1); tube(g, np.c_[u + ru * np.cos(t), np.full(n + 1, d), z + rz * np.sin(t)], r * (1 + (.28 * np.sin(t * bumps) if bumps else 0 * t)), mat, 8)
 def drop(g, u, d, z, h, mat='stone'):
     """Hanging husk swag."""
-    t = np.linspace(0, 1, 13); tube(g, np.c_[np.full(13, u), np.full(13, d), z - h * t], .055 * (1.1 - .55 * t) * (1 + .4 * np.sin(t * 22)), mat, 7); box(g, u - .09, u + .09, d - .05, d + .06, z, z + .09, mat)
+    t = np.linspace(0, 1, 13); tube(g, np.c_[np.full(13, u), np.full(13, d), z - h * t], .08 * (1.1 - .55 * t) * (1 + .4 * np.sin(t * 22)), mat, 7); box(g, u - .09, u + .09, d - .05, d + .06, z, z + .09, mat)
 def wreath(g, u, z, d, r=.36, spread=.95):
     """Laurel wreath hung from a ribbon between two husk drops, in a sunk panel."""
-    ring(g, u, d + .05, z, r * .84, r, .085, bumps=17); x = np.linspace(-1, 1, 17); tube(g, np.c_[u + spread * x, np.full(17, d + .04), z + r * 1.25 - .10 * np.sin(np.abs(x) * math.pi)], .035, 'stone', 6)
+    ring(g, u, d + .08, z, r * .86, r, .125, bumps=17); x = np.linspace(-1, 1, 17); tube(g, np.c_[u + spread * x, np.full(17, d + .04), z + r * 1.25 - .10 * np.sin(np.abs(x) * math.pi)], .035, 'stone', 6)
     for q in (-1, 1): drop(g, u + q * spread, d + .04, z + r * 1.15, r * 1.9)
 def cartouche(g, u, z, d, w=.42, h=.62):
     """Oval shield in a scrolled frame with a cherub head: marks every shop pier at Oxford Circus."""
@@ -44,7 +44,7 @@ def pilaster(g, u, z0, z1, w=1.15, d=0.0, proj=.28, n=7, mat='stone'):
     for q in (-1, 0, 1): drop(g, u + q * h * .72, d + proj + .06, z1 - c.height + (.12 if q else .22), .36 if q else .26, m)
 def colonnette(g, u, z0, z1, d, r=.085, mat='stone_plain'):
     box(g, u - r * 1.5, u + r * 1.5, d - r * 1.5, d + r * 1.5, z0, z0 + .12, mat); lathe(g, [(r * 1.3, .12), (r * 1.3, .17), (r, .2), (r * .9, z1 - z0 - .26), (r * 1.15, z1 - z0 - .24), (r * 1.15, z1 - z0 - .2), (r * .95, z1 - z0 - .18), (r * 1.4, z1 - z0 - .1)], 14, mat, (u, d, z0)); box(g, u - r * 1.6, u + r * 1.6, d - r * 1.6, d + r * 1.6, z1 - .1, z1, mat)
-def light(g, a, b, z0, z1, d, v, k, cols=(1, 1), rows=(2, 1), mat='bronze', depth=4.5, f=.055, m=.035):
+def light(g, a, b, z0, z1, d, v, k, cols=(1, 1), rows=(2, 1), mat='bronze', depth=4.5, f=.075, m=.055):
     framed_window(g, a, b, z0, z1, d, cols, rows, mat, f, m, .08, blind=blind(v, k)); room(g, a - .1, b + .1, z0 - .15, z1 + .15, d - .3, depth, lit(v, k))
 def sill(g, a, b, z, d=0.0, p=.14, mat='stone_plain', brackets=False):
     sweep(g, [(d, z - .16), (d + p * .5, z - .14), (d + p, z - .07), (d + p, z), (d, z + .015)], [a - .1, b + .1], mat)
@@ -88,7 +88,7 @@ def tanner_arc(w, v, first=False, last=False):
     z0, z1 = T['l3']
     for i, (x, y) in enumerate(((-a, -.17), (.17, a))): light(g, x + .22 * (i == 0), y - .22 * (i == 1), z0, z1, -.3, v + i, 2, (1, 1), (1, .01) if 0 else (1.6, 1), depth=4)
     for q in (-a + .11, 0, a - .11): cbox(g, q - (.17 if q == 0 else .11), q + (.17 if q == 0 else .11), -.42, -.05, z0, z1, 'stone_plain')
-    sill(g, -a, a, z0, p=.15); m = (T['l1'][1] + T['l2'][0]) / 2 + .02; cbox(g, -a + .02, a - .02, -.01, .035, m - .42, m + .40, 'stone_plain'); wreath(g, 0, m - .02, .03, .31, a * .62)
+    sill(g, -a, a, z0, p=.15); m = (T['l1'][1] + T['l2'][0]) / 2 + .02; cbox(g, -a + .02, a - .02, -.01, .035, m - .42, m + .40, 'stone_plain'); wreath(g, 0, m - .04, .03, .36, a * .62)
     m = (T['l2'][1] + T['l3'][0]) / 2; cbox(g, -a + .1, a - .1, -.01, .05, m - .28, m + .22, 'stone_plain'); [box(g, -a, a, 0, .02, x, x + .05, 'stone_plain') for x in (m - .4, m + .34)]
     for u in [-h] * (not first) + [h] * last * 0: pilaster(g, u, T['g1'], T['col'])
     if first: pilaster(g, -h + .62, T['g1'], T['col'])
@@ -104,7 +104,7 @@ def tanner_pavilion(w, v):
     wall(g, -h, h, T['g1'], T['col'], [(a, b, *T[k]) for a, b in W for k in ('l1', 'l2', 'l3')], s, .34)
     for i, (a, b) in enumerate(W):
         for k, key in enumerate(('l1', 'l2', 'l3')): light(g, a, b, *T[key], -.26, v + i, k, (1, 1) if i == 1 else (1,), (1.9, 1) if k < 2 else (1.6, 1)); sill(g, a, b, T[key][0], brackets=False)
-    a, b = W[1]; balcony(g, a - .12, b + .12, T['g1'] + .02, 0, .48, False); m = (T['l1'][1] + T['l2'][0]) / 2; cbox(g, a - .1, b + .1, -.01, .04, m - .42, m + .42, 'stone_plain'); wreath(g, 0, m, .035, .3, .62)
+    a, b = W[1]; balcony(g, a - .12, b + .12, T['g1'] + .02, 0, .48, False); m = (T['l1'][1] + T['l2'][0]) / 2; cbox(g, a - .1, b + .1, -.01, .04, m - .42, m + .42, 'stone_plain'); wreath(g, 0, m - .02, .035, .34, .66)
     for x, y in (W[0], W[2]): cbox(g, x, y, -.01, .04, m - .38, m + .36, 'stone_plain'); cbox(g, x, y, -.01, .04, T['l2'][1] + .35, T['l3'][0] - .35, 'stone_plain')
     for q in (-1, 1): e = q * (b + .16); cbox(g, e - .11, e + .11, 0, .1, T['l2'][0], T['l2'][1], 'stone_plain'); sweep(g, [(0, T['l2'][1] - .1), (.14, T['l2'][1] - .06), (.22, T['l2'][1] + .3), (.34, T['l2'][1] + .46), (0, T['l2'][1] + .46)], [e - .12, e + .12], 'stone_plain')
     pediment(g, a - .34, b + .34, T['l2'][1] + .6, .5, 0, .42, 'stone_plain', seg=True); cartouche(g, 0, T['l2'][1] + .56, .12, .26, .34)
@@ -128,7 +128,7 @@ def tanner_bay(w, v):
 def aedicule(w=2.5, h=2.55, dep=2.4):
     """Pedimented stone dormer that breaks the parapet above each pavilion."""
     g = G(); a = w / 2; m = 'stone_plain'; wall(g, -a, a, 0, h, [(-.55, .55, .35, h - .35)], m, .25); framed_window(g, -.55, .55, .35, h - .35, -.18, (1, 1), (1.8, 1), 'bronze', .05, .035, .07); panel(g, -.6, .6, .2, h - .2, -.7, 'room')
-    for q in (-1, 1): cbox(g, q * (a - .2) - .17, q * (a - .2) + .17, 0, .16, .12, h - .1, m); cbox(g, q * (a - .2) - .21, q * (a - .2) + .21, 0, .21, h - .24, h, m); quad(g, [[q * a, 0, 0], [q * a, -dep, 0], [q * a, -dep, h], [q * a, 0, h]], m)
+    for q in (-1, 1): cbox(g, q * (a - .2) - .17, q * (a - .2) + .17, 0, .16, .12, h - .1, m); cbox(g, q * (a - .2) - .21, q * (a - .2) + .21, 0, .21, h - .24, h, m); quad(g, [[q * a, 0, 0], [q * a, -dep, 0], [q * a, -dep, h + .62], [q * a, 0, h + .62]], m); quad(g, [[q * a, 0, h], [0, 0, h], [0, 0, h + 1.25], [q * a, 0, h + .6]], m)
     box(g, -a - .1, a + .1, -.1, .24, h, h + .26, m); pediment(g, -a - .08, a + .08, h + .42, .72, -.1, .34, m); boss(g, 0, .02, h + .7, [(1, 0), (.7, .08), (0, .1)], .2, .17); balcony(g, -.72, .72, .3, 0, .34, False)
     for q in (-1, 1): quad(g, [[0, .3, h + 1.32], [q * (a + .14), .3, h + .56], [q * (a + .14), -dep, h + .56], [0, -dep, h + 1.32]], 'lead')
     return g
@@ -270,3 +270,20 @@ def station_bay(w, v):
         for x in (-h, h): cbox(g, max(-h, x - .22), min(h, x + .22), 0, .1, z, z + H, 'stone_plain')
         z += H
     dentils(g, -h, h, z + .3, .16, 0, .3, 'stone_plain'); sweep(g, CORNICE(z, .8, .7), [-h, h], 'stone_plain', caps=False); box(g, -h, h, -.3, 0, z + .8, ST['par'], 'stone_plain'); return g
+
+# ------------------------------------------------------------------ skyline
+@lru_cache(None)
+def tower_bay(w=3.6, floors=11, H=3.2):
+    """1960s slab of the London College of Fashion: concrete fins, white spandrels, ribbon casements."""
+    g = G(); h = w / 2; m = 'concrete'
+    for k in range(floors):
+        z = k * H; box(g, -h, h, -.3, 0, z, z + 1.0, 'stone_white'); framed_window(g, -h, h, z + 1.0, z + H, -.12, (1, 1, 1, 1), (1, 2.6), 'steel', .06, .05, blind=blind(k * 3 + int(w * 10), k)); room(g, -h, h, z + .8, z + H, -.5, 4, lit(k * 5, k))
+    for x in (-h, 0): cbox(g, x - .11, x + .11, -.3, .34, 0, floors * H + .3, m)
+    box(g, -h, h, -.4, .3, floors * H, floors * H + 1.1, m); return g
+def all_souls():
+    """Nash's All Souls, Langham Place: ringed Ionic portico, colonnaded drum and needle spire. Origin at ground centre."""
+    g = G(); m = 'stone'; lathe(g, [(7.6, 0), (7.6, .5), (7.1, .5), (7.1, 1.0)], 48, m); lathe(g, [(4.6, 1), (4.6, 9.2)], 48, m); c = column(7.6, .46, 'ionic', 0, m)
+    for i in range(12): a = 2 * math.pi * i / 12; g.merge(c, (6.3 * math.cos(a), 6.3 * math.sin(a), 1.0))
+    lathe(g, [(0, 8.6), (6.7, 8.6), (6.7, 9.3), (6.8, 9.35), (6.8, 9.9), (7.4, 10.1), (7.4, 10.4), (6.6, 10.5), (6.6, 11.6), (4.4, 11.6), (4.4, 12.6), (4.1, 12.6), (4.1, 13.2)], 48, m); lathe(g, [(2.3, 13), (2.3, 18.4)], 32, m); c = column(4.9, .3, 'tuscan', 0, m)
+    for i in range(14): a = 2 * math.pi * i / 14; g.merge(c, (3.4 * math.cos(a), 3.4 * math.sin(a), 13.2))
+    lathe(g, [(0, 18.0), (3.75, 18.0), (3.75, 18.7), (4.2, 18.9), (4.2, 19.15), (3.4, 19.2), (3.1, 19.8), (2.5, 20.2), (1.5, 29), (.7, 37.2), (.12, 41.5), (0, 41.6)], 40, m); box(g, -8, 8, -30, -3, 0, 12.4, 'brick_yellow'); box(g, -8.3, 8.3, -30.3, -3, 12.4, 13.2, m); return g

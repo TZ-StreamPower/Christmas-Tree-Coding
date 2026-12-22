@@ -51,46 +51,66 @@ def bus():
             t = np.linspace(0, math.pi, 17); y = s * (W / 2 + .014); c = [[x + .57 * math.cos(a), y, .48 + .57 * math.sin(a)] for a in t]; g.add(c + [[x + .57, y, .3], [x - .57, y, .3], [x, y, .48]], [[i, i + 1, 19] for i in range(16)] + [[17, 0, 19], [16, 18, 19], [18, 17, 19]], 'black'); wheel(g, x, s * (W / 2 + .03), .48, .3, s)
     return g
 
-def loft_car(L, W, zt, zb, belt, wx, rail_=.14, paint='cab_black', wheels=.33, axle=None, chrome=True):
-    """zt: silhouette [(x,z)], belt: waist height, wx: [(x0,x1)] side-glass ranges measured from the nose."""
-    g = G(); xs = np.unique(np.r_[np.linspace(0, L, 70), [p[0] for p in zt], np.ravel(wx)]); T = np.interp(xs, *np.array(zt).T); nose = lambda x: W / 2 * (1 - .32 * max(0, 1 - x / .75) ** 2.4 - .22 * max(0, 1 - (L - x) / .5) ** 2.4)
-    rows = []; tb = np.r_[0, .08, .35, .65, 1]; tg = np.linspace(0, 1, 7)[1:]
-    for x, t in zip(xs, T):
-        w = nose(x); b = min(belt, t - .06); r = []
-        for k in tb: r.append((w * (.93 + .07 * math.sin(min(1, k * 1.5) * math.pi / 2)) - .03 * (k == 1), zb + (b - zb) * k))
-        for k in tg: y = (w - .03) * (1 - .16 * k ** 1.3 * min(1, (t - b) / .7)); r.append((y * (1 - max(0, k - .7) / .3 * .2), b + (t - b) * (1 - (1 - k) ** 1.35)))
-        r.append((0, t + .025)); rows.append(r)
-    A = np.array(rows); n, m, _ = A.shape
+def auto(L, W, zb, body, roof, wins, axle, paint, wheels=.33, glass_y=.07, tumble=.17, nose=(.85, .34, 2.3), tail=(.55, .24, 2.3)):
+    """Smooth car: lofted lower body with round wheel arches, plus a separate greenhouse with flush glazing.
+    body / roof are side silhouettes [(x from nose, z)]; wins are side-glass spans."""
+    from scipy.interpolate import PchipInterpolator as PC
+    g = G(); H = PC(*np.array(body, float).T); R = PC(*np.array(roof, float).T); X = np.unique(np.r_[np.linspace(0, .3, 16) ** 1.4 / .3 ** .4, np.arange(.3, L - .2, .035), np.linspace(L - .2, L, 9)]); ra = wheels + .055
+    hw = lambda x: W / 2 * (1 - nose[1] * np.clip(1 - x / nose[0], 0, 1) ** nose[2] - tail[1] * np.clip(1 - (L - x) / tail[0], 0, 1) ** tail[2])
+    k = np.r_[np.linspace(0, 1, 15), np.linspace(1.12, 2, 7)]; ry = PC([0, .12, .35, .6, .82, .93, 1.0], [.90, .965, .995, 1.0, .985, .955, .87]); rz = PC([0, .12, .35, .6, .82, .93, 1.0], [0, .12, .36, .62, .87, .965, 1.0])
     for s in (-1, 1):
-        V = np.stack([L / 2 - np.repeat(xs, m), s * A[:, :, 0].ravel(), A[:, :, 1].ravel()], -1); F, M = [], []
-        for i in range(n - 1):
-            xm = (xs[i] + xs[i + 1]) / 2; slope = abs(T[i + 1] - T[i]) / (xs[i + 1] - xs[i])
-            for j in range(m - 1):
-                zz = A[i:i + 2, j:j + 2, 1].mean(); side = 5 <= j <= 8 and any(a < xm < b for a, b in wx) and zz > belt + .02; scr = slope > .45 and zz > belt + .03 and j >= 5 and .8 < xm < L - .12
-                F.append((i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1)); M.append('carglass' if side or scr else paint)
-        F = np.array(F); M = np.array(M)
-        for k in set(M): g.add(V, F[M == k], str(k), True)
-        for i in (0, n - 1): c = V[i * m:(i + 1) * m]; g.add(np.r_[c, [[c[0, 0], 0, c[0, 2]]]], [[a, a + 1, m] for a in range(m - 1)], paint)
-    box(g, -L / 2 + .3, L / 2 - .3, -W / 2 + .15, W / 2 - .15, zb - .05, zb + .1, 'black'); ax = axle or (.85, L - .95)
-    for x in ax:
-        for s in (-1, 1):
-            t = np.linspace(-.25, math.pi + .25, 19); r = wheels * 1.2; y = s * (nose(x) + .006); g.add([[L / 2 - x + r * math.cos(a), y, wheels + r * math.sin(a)] for a in t] + [[L / 2 - x, y, wheels]], [[i, i + 1, 19] for i in range(18)], 'black'); wheel(g, L / 2 - x, s * (nose(x) + .012), wheels, .2, s)
-    f = L / 2
-    for s in (-1, 1):
-        q = G(); lathe(q, [(.12, 0), (.11, .05), (.06, .09), (0, .1)], 20, 'headlamp'); V = np.concatenate(q.V); g.add(np.c_[f - .16 + V[:, 2], s * W * .335 + V[:, 0] * 1.25, belt * .64 + V[:, 1] * .8], np.concatenate(q.F), 'headlamp', True); box(g, -f + .02, -f + .14, s * W * .36 - .07, s * W * .36 + .07, belt * .66, belt * .92, 'tail'); cbox(g, f - 1.55, f - 1.42, s * (W / 2 + .1) - .09, s * (W / 2 + .1) + .09, belt + .02, belt + .18, paint)
-    for i in range(9): box(g, f - .1, f - .035, -.33 + i * .074, -.30 + i * .074, belt * .42, belt * .62, 'steel')
-    box(g, f - .06, f - .02, -.38, .38, belt * .62, belt * .65, 'steel'); box(g, f - .05, f - .01, -.26, .26, zb + .12, zb + .23, 'signwhite'); box(g, -f + .01, -f + .05, -.26, .26, zb + .34, zb + .45, 'paint_yellow'); return g
+        V = np.zeros((len(X), len(k), 3)); h = H(X); w = hw(X); V[:, :, 0] = X[:, None]; low = k <= 1
+        V[:, low, 1] = w[:, None] * ry(k[low]); V[:, low, 2] = zb + (h - zb)[:, None] * rz(k[low]); y = .87 * (2 - k[~low]); V[:, ~low, 1] = w[:, None] * y; V[:, ~low, 2] = h[:, None] + .035 * (1 - (y / .87) ** 2)
+        side = np.arange(len(k)) < 12; dead = np.zeros(V.shape[:2], bool)
+        for ax in axle:                                        # vertices inside an arch are pushed on to its rim, wholly inside faces dropped
+            dx, dz = V[:, :, 0] - ax, V[:, :, 2] - wheels; d = np.hypot(dx, dz); q = (d < ra) & side; dead |= q; d = np.maximum(d, 1e-6); f = ra / d; V[:, :, 0] = np.where(q, ax + dx * f, V[:, :, 0]); V[:, :, 2] = np.where(q, wheels + dz * f, V[:, :, 2])
+        n, m = V.shape[:2]; i, j = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing='ij'); i, j = i.ravel(), j.ravel(); F = np.c_[i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1]; F = F[~dead.ravel()[F].all(1)]
+        P = np.stack([L / 2 - V[:, :, 0], s * V[:, :, 1], V[:, :, 2]], -1).reshape(-1, 3); g.add(P, F, paint, True)
+        for e in (0, n - 1): c = P[e * m:(e + 1) * m]; g.add(np.r_[c, [[c[0, 0], 0, (c[0, 2] + c[-1, 2]) / 2]]], [[a, a + 1, m] for a in range(m - 1)], paint)
+        # greenhouse
+        x0, x1 = roof[0][0], roof[-1][0]; Xg = np.unique(np.r_[np.linspace(x0, x1, 64), np.ravel(wins)]); r = R(Xg); b = H(Xg) - .01; wb = hw(Xg) * .925; t = np.r_[0, .06, .30, .60, .86, .95, 1.0]; top = np.array([1, .97, .93, .85, .6, .3, 0]); rise = np.clip(r - b, .002, None); wr = wb - tumble * np.clip(rise / .62, 0, 1) ** 1.1
+        S = np.zeros((len(Xg), 14, 3)); S[:, :, 0] = Xg[:, None]; S[:, :7, 1] = wb[:, None] + (wr - wb)[:, None] * t; S[:, :7, 2] = b[:, None] + (rise - np.minimum(.07, rise * .3))[:, None] * t; S[:, 7:, 1] = wr[:, None] * top; S[:, 7:, 2] = r[:, None] + .03 * (1 - top ** 2) - np.minimum(.07, rise * .3)[:, None] * np.clip((top - .85) / .15, 0, 1) ** 1.7
+        P = np.stack([L / 2 - S[:, :, 0], s * S[:, :, 1], S[:, :, 2]], -1).reshape(-1, 3); rt = R(np.linspace(x0, x1, 200)).max()
+        fm = {}
+        for i in range(len(Xg) - 1):
+            xm = (Xg[i] + Xg[i + 1]) / 2; rake = r[i] < rt - .07 or r[i + 1] < rt - .07
+            for j in range(13):
+                sidegl = 1 <= j <= 3 and any(a < xm < b_ for a, b_ in wins) and rise[i] > .16; scr = j >= 9 and rake
+                fm.setdefault('carglass' if sidegl or scr else 'black' if 1 <= j <= 3 and rise[i] > .16 and wins[0][0] < xm < wins[-1][1] else paint, []).append((i * 14 + j, (i + 1) * 14 + j, (i + 1) * 14 + j + 1, i * 14 + j + 1))
+        for mt, fs in fm.items(): g.add(P, fs, mt, True)
+        for ax in axle:
+            t_ = np.linspace(-.35, math.pi + .35, 25); y = s * (float(hw(ax)) - .012); tube(g, [(L / 2 - ax + ra * math.cos(a), y, wheels + ra * math.sin(a)) for a in t_], .014, 'black' if paint == 'cab_black' else paint, 6); y = s * (float(hw(ax)) - .30); g.add([[L / 2 - ax + ra * 1.05 * math.cos(a), y, wheels + ra * 1.05 * math.sin(a)] for a in t_] + [[L / 2 - ax, y, wheels]], [[i, i + 1, 25] for i in range(24)], 'black'); wheel(g, L / 2 - ax, s * (float(hw(ax)) - .025), wheels, .21, s)
+        d0 = wins[0][0] + .02                                   # shut lines, handles, mirrors
+        for xd in (d0, wins[0][1] + .03, min(wins[-1][1], axle[1] - .1)): zz = np.linspace(zb + .1, float(H(xd)) - .03, 10); fr = (zz - zb) / (float(H(xd)) - zb); tube(g, [(L / 2 - xd, s * (float(hw(xd)) * float(ry(PC([0, .12, .36, .62, .87, .965, 1.0], [0, .12, .35, .6, .82, .93, 1.0])(f))) + .0005), z) for z, f in zip(zz, fr)], .005, 'black', 4)
+        for xd in (wins[0][1] - .16, min(wins[-1][1], axle[1] - .1) - .16): z = float(H(xd)) * .86; cbox(g, L / 2 - xd - .09, L / 2 - xd + .09, min(s * (float(hw(xd)) + .0), s * (float(hw(xd)) + .035)), max(s * (float(hw(xd)) + .0), s * (float(hw(xd)) + .035)), z - .016, z + .016, 'steel' if paint != 'cab_black' else 'black')
+        q = G(); lathe(q, [(0, -.07), (.07, -.055), (.1, 0), (.095, .05), (0, .055)], 16, paint); V_ = np.concatenate(q.V); mx = L / 2 - wins[0][0] - .22; yy = s * (float(hw(wins[0][0])) + .10); g.add(np.c_[mx + V_[:, 2], yy + V_[:, 0] * 1.25, float(H(wins[0][0])) + .1 + V_[:, 1] * .85], np.concatenate(q.F), paint, True); box(g, mx - .02, mx + .02, min(yy, yy - s * .16), max(yy, yy - s * .16), float(H(wins[0][0])) + .02, float(H(wins[0][0])) + .06, 'black')
+        box(g, -L / 2 + .015, -L / 2 + .16, s * float(hw(L - .1)) - .07 * (s > 0) - .03, s * float(hw(L - .1)) + .07 * (s < 0) + .03, body[-1][1] * .72, body[-1][1] * 1.02, 'tail')
+    box(g, -L / 2 + .3, L / 2 - .3, -W / 2 + .3, W / 2 - .3, zb - .05, zb + .2, 'black'); box(g, -L / 2 - .005, -L / 2 + .03, -.26, .26, zb + .34, zb + .45, 'paint_yellow'); return g, hw, H
+def plate_front(g, x, z): box(g, x, x + .015, -.26, .26, z, z + .11, 'signwhite'); box(g, x + .015, x + .017, -.21, -.02, z + .025, z + .085, 'black'); box(g, x + .015, x + .017, .03, .2, z + .025, z + .085, 'black')
+def disc_x(g, x, y, z, r, mat, dep=.05, n=24, sy=1.0): q = G(); lathe(q, [(0, dep), (r * .6, dep * .9), (r * .95, dep * .3), (r, 0)], n, mat); V = np.concatenate(q.V); g.add(np.c_[x + V[:, 2], y + V[:, 0] * sy, z + V[:, 1]], np.concatenate(q.F), mat, True)
 @lru_cache(None)
 def cab(paint='cab_black'):
-    g = loft_car(4.86, 1.87, [(0, .72), (.12, .95), (.5, 1.07), (1.2, 1.16), (1.35, 1.2), (2.02, 1.79), (2.5, 1.87), (3.7, 1.87), (4.3, 1.8), (4.72, 1.22), (4.86, .85)], .26, 1.12, [(1.62, 2.32), (2.4, 3.42), (3.5, 4.1)], paint=paint, wheels=.35, axle=(.82, 3.8)); cbox(g, .22, .38, -.3, .3, 1.88, 2.02, 'black'); box(g, .375, .385, -.25, .25, 1.905, 1.995, 'taxi'); return g
+    """TX4 taxi, proportioned from photograph 5361604800."""
+    L, W = 4.58, 1.82; g, hw, H = auto(L, W, .24, [(0, .72), (.05, .86), (.18, .95), (.7, 1.03), (1.35, 1.09), (2.4, 1.12), (3.6, 1.12), (4.3, 1.08), (4.5, .98), (4.58, .80)], [(1.18, 1.08), (1.5, 1.38), (1.85, 1.70), (2.2, 1.80), (3.0, 1.83), (3.7, 1.78), (4.05, 1.62), (4.3, 1.30), (4.42, 1.06)], [(1.62, 2.42), (2.52, 3.42), (3.52, 3.98)], (.80, 3.70), paint, .335, tumble=.13, nose=(.9, .30, 2.0))
+    f = L / 2; cbox(g, f - .10, f + .035, -.34, .34, .50, .93, 'black', .02); [box(g, f + .03, f + .045, -.29 + i * .058, -.27 + i * .058, .54, .88, 'bus_grey') for i in range(11)]; tube(g, [(f + .035, y, .52 + .42 * math.sqrt(max(0, 1 - (y / .35) ** 6))) for y in np.linspace(-.35, .35, 25)], .012, 'steel', 6); box(g, f + .03, f + .05, -.05, .05, .925, .95, 'gold')
+    for s in (-1, 1): disc_x(g, f - .005, s * .515, .745, .125, 'steel', .03); disc_x(g, f + .015, s * .515, .745, .105, 'headlamp', .06); disc_x(g, f + .16, s * .50, .45, .04, 'indicator', .03); tube(g, [(f - 1.05, s * .5, 1.075), (f - 1.32, s * .1, 1.14)], .01, 'black', 5)
+    sweep_b = [(f - .34, -.88), (f - .10, -.76), (f + .06, -.5), (f + .085, 0), (f + .06, .5), (f - .10, .76), (f - .34, .88)]; [tube(g, [(x, y, z) for x, y in sweep_b], .075, 'black' if z < .45 else paint, 10) for z in (.36, .45)]; tube(g, [(-f + .3, -.86, .42), (-f - .02, -.6, .42), (-f - .05, 0, .42), (-f - .02, .6, .42), (-f + .3, .86, .42)], .085, 'black', 10); plate_front(g, f + .15, .37)
+    q = G(); lathe(q, [(0, .13), (.16, .115), (.23, .06), (.24, 0)], 24, 'taxi'); V = np.concatenate(q.V); g.add(np.c_[f - 2.12 + V[:, 0] * .42, V[:, 1] * 1.25, 1.80 + V[:, 2]], np.concatenate(q.F), 'taxi', True); return g
 @lru_cache(None)
 def car(k):
-    if k % 2: return loft_car(4.5, 1.86, [(0, .62), (.1, .82), (.6, .95), (1.15, 1.02), (1.95, 1.56), (2.4, 1.64), (3.6, 1.6), (4.2, 1.2), (4.5, .85)], .22, 1.0, [(1.7, 2.45), (2.53, 3.45)], paint=('car_grey', 'car_white', 'car_blue')[k % 3], wheels=.34)
-    return loft_car(4.75, 1.82, [(0, .58), (.1, .74), (.7, .87), (1.3, .95), (2.15, 1.4), (2.6, 1.44), (3.3, 1.38), (4.1, 1.04), (4.75, .92)], .18, .93, [(1.9, 2.6), (2.67, 3.4)], paint=('car_black', 'car_grey', 'car_white')[k % 3], wheels=.33)
+    paint = ('car_black', 'car_grey', 'car_white', 'car_blue')[k % 4]
+    if k % 2: L, W, zb = 4.35, 1.84, .22; g, hw, H = auto(L, W, zb, [(0, .55), (.05, .70), (.2, .80), (.8, .93), (1.2, .99), (2.2, 1.0), (3.4, 1.04), (4.1, 1.03), (4.3, .92), (4.35, .74)], [(1.02, .98), (1.6, 1.30), (2.05, 1.46), (2.6, 1.51), (3.4, 1.46), (3.9, 1.30), (4.2, 1.02)], [(1.55, 2.38), (2.46, 3.25), (3.32, 3.72)], (.86, 3.50), paint, .33)
+    else: L, W, zb = 4.80, 1.86, .19; g, hw, H = auto(L, W, zb, [(0, .52), (.05, .66), (.2, .76), (.9, .88), (1.35, .94), (2.6, .95), (3.7, 1.0), (4.6, 1.0), (4.76, .9), (4.80, .72)], [(1.22, .93), (1.85, 1.24), (2.3, 1.39), (2.8, 1.43), (3.4, 1.38), (3.95, 1.18), (4.35, .99)], [(1.78, 2.62), (2.70, 3.45), (3.52, 3.85)], (.88, 3.78), paint, .335)
+    f = L / 2; cbox(g, f - .05, f + .012, -.42, .42, zb + .22, zb + .42, 'black', .015); [box(g, f + .01, f + .018, -.4, .4, zb + .24 + i * .045, zb + .25 + i * .045, 'steel') for i in range(4)]; cbox(g, f - .06, f + .02, -.62, .62, zb + .02, zb + .13, 'black', .015); plate_front(g, f + .02, zb + .15); disc_x(g, f + .01, 0, zb + .36, .05, 'steel', .02)
+    for s in (-1, 1): q = G(); lathe(q, [(0, .05), (.07, .045), (.1, 0)], 20, 'headlamp'); V = np.concatenate(q.V); g.add(np.c_[f + .0 - np.abs(V[:, 0]) * .2 + V[:, 2], s * .54 + V[:, 0] * 1.2, zb + .40 + V[:, 1] * .62], np.concatenate(q.F), 'headlamp', True)
+    return g
 @lru_cache(None)
 def van():
-    g = loft_car(5.4, 2.0, [(0, .7), (.1, .95), (.65, 1.1), (1.0, 1.25), (1.75, 2.2), (2.1, 2.32), (5.2, 2.32), (5.4, 1.6)], .28, 1.2, [(1.35, 2.15)], paint='car_white', wheels=.35, axle=(.95, 4.3)); return g
-
+    """Mid-size panel van."""
+    L, W, zb = 5.3, 1.98, .24; g, hw, H = auto(L, W, zb, [(0, .62), (.05, .82), (.2, .96), (.8, 1.14), (1.15, 1.2), (2.6, 1.24), (5.15, 1.24), (5.3, 1.1)], [(.92, 1.17), (1.45, 1.62), (1.85, 1.93), (2.2, 1.98), (4.9, 1.98), (5.2, 1.9), (5.28, 1.2)], [(1.45, 2.25)], (.95, 4.15), 'car_white', .35, tumble=.10, nose=(.7, .26, 2.2), tail=(.2, .06, 2.2))
+    f = L / 2; cbox(g, f - .05, f + .02, -.5, .5, .56, .82, 'black', .02); cbox(g, f - .3, f + .04, -.85, .85, .26, .48, 'bus_grey', .05); plate_front(g, f + .04, .32)
+    for s in (-1, 1): disc_x(g, f - .01, s * .62, .80, .11, 'headlamp', .06, sy=.9)
+    return g
 _font = {}
 def text(s, size, mat, M, col=None):
     """Extruded lettering; matrix maps text x,y to world."""
