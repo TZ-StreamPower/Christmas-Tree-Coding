@@ -55,15 +55,19 @@ def build_circus(R=310):
     H = unary_union(holes); C.holes = H; ST.street(C, area, H); furniture(C, H); traffic(C); people(C); print(f'built {C.inst} instances, {len(C.meshes)} unique, {time.time()-t0:.0f}s', flush=True); return C
 
 def skyline(C):
-    """College tower over its podium (height corrected from photo 1413465713) and the All Souls spire closing the northern view."""
+    """London College of Fashion on its mapped outline and heights, checked by projection into photo 1413465713, and the All Souls spire closing the northern view."""
     from shapely.geometry import shape; import landmarks as LM
-    low = next(shape(r['geometry']) for r in CT.load('building_part') if r['id'].startswith('d8f1c654')); slab = Polygon([(-73, 21), (-80.6, 53.1), (-95.2, 49.7), (-87.6, 17.5)])   # slab triangulated from the photo
-    for P, n, simp in ((low, 5, 1.5), (slab, 12, 0)):
-        q = np.array(shapely_orient(P.simplify(simp)).exterior.coords)[:-1, :2]; path = Path(q, closed=True); z0, H = 9.6, 3.2
+    parts = {r['id'][:8]: shape(r['geometry']) for r in CT.load('building_part')}; z0 = 9.6
+    for k, top, n, plant in (('d8f1c654', 26, 5, 0), ('dd68ad92', 29, 6, 0), ('a220dd0f', 60, 15, 0), ('222aad97', 73, 16, 7.5)):   # podium wing, rear wing, 60 m slab, 73 m slab with ribbed plant storey
+        P = parts[k].simplify(1.5); H = (top - plant - z0 - 1.1) / n; q = np.array(shapely_orient(P).exterior.coords)[:-1, :2]; path = Path(q, closed=True)
         for i in range(len(path.l)):
             c = max(1, round(path.l[i] / 3.6)); w = path.l[i] / c
-            for j in range(c): C.put(('tower', n), lambda: LM.tower_bay(3.6, n, H), q[i] + path.t[i] * w * (j + .5), path.t[i], path.n[i], z0, sx=w / 3.6)
-        g = G(); ST.poly(g, P, z0 + n * H + .6, 'bitumen'); x, y = P.centroid.coords[0]; box(g, x - 4, x + 4, y - 3, y + 3, z0 + n * H + .6, z0 + n * H + 4.2, 'concrete'); C.raw(g, 'towerroof', lambda V: V)
+            for j in range(c):
+                o = q[i] + path.t[i] * w * (j + .5); C.put(('tower', k), lambda: LM.tower_bay(3.6, n, H), o, path.t[i], path.n[i], z0, sx=w / 3.6)
+                if plant: C.put(('plant', k), lambda: LM.plant_bay(3.6, plant), o, path.t[i], path.n[i], z0 + n * H + 1.1, sx=w / 3.6)
+        zr = top - (0 if plant else .6); g = G(); ST.poly(g, P, zr, 'bitumen')
+        if not plant and top < 60: x, y = P.centroid.coords[0]; box(g, x - 4, x + 4, y - 3, y + 3, zr, zr + 3.4, 'concrete')
+        C.raw(g, 'towerroof', lambda V: V)
     from pyproj import Transformer; e, n_ = Transformer.from_crs(4326, 27700, always_xy=True).transform(-.14334, 51.51797); p = np.array([e - 529030.276, n_ - 181224.824]); d = -p / np.hypot(*p); C.put(('souls',), LM.all_souls, p, np.array([-d[1], d[0]]), d); print('All Souls at', p.round(), flush=True)
 def build_selfridges(R=150):
     """Oxford Street between Duke Street and Orchard Street."""

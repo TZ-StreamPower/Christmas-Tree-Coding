@@ -288,8 +288,13 @@ def tower_bay(w=3.6, floors=11, H=3.2):
     g = G(); h = w / 2; m = 'concrete'
     for k in range(floors):
         z = k * H; box(g, -h, h, -.3, 0, z, z + 1.0, 'stone_white'); framed_window(g, -h, h, z + 1.0, z + H, -.12, (1, 1, 1, 1), (1, 2.6), 'steel', .06, .05, blind=blind(k * 3 + int(w * 10), k)); room(g, -h, h, z + .8, z + H, -.5, 4, lit(k * 5, k))
-    for x in (-h, 0): cbox(g, x - .11, x + .11, -.3, .34, 0, floors * H + .3, m)
+    for x in (-h, 0): cbox(g, x - .09, x + .09, -.3, .2, 0, floors * H + .3, m)
     box(g, -h, h, -.4, .3, floors * H, floors * H + 1.1, m); return g
+def plant_bay(w=3.6, H=7.5):
+    """Windowless ribbed plant storey on the taller slab."""
+    g = G(); h = w / 2; box(g, -h, h, -.4, .05, 0, H, 'concrete')
+    for i in range(6): x = -h + w * (i + .5) / 6; cbox(g, x - .12, x + .12, .05, .4, 0, H + .15, 'stone_white')
+    return g
 def all_souls():
     """Nash's All Souls, Langham Place: ringed Ionic portico, colonnaded drum and needle spire. Origin at ground centre."""
     g = G(); m = 'stone'; lathe(g, [(7.6, 0), (7.6, .5), (7.1, .5), (7.1, 1.0)], 48, m); lathe(g, [(4.6, 1), (4.6, 9.2)], 48, m); c = column(7.6, .46, 'ionic', 0, m)
