@@ -1,5 +1,6 @@
 // Loading of zones and assets, and movement over the walkable mask.
 import { MeshoptDecoder as Fast } from './meshopt_decoder.js'; import { MeshoptDecoder as Plain } from './meshopt_decoder_reference.js';
+import { Life } from './life.js';
 const D = './data/'; let dec = null;
 async function decoder() { if (dec) return dec; try { await Fast.ready; dec = Fast; } catch { dec = Plain; } return dec; }   // plain JavaScript where WebAssembly is not allowed
 const pause = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
@@ -8,7 +9,7 @@ async function bytes(url, onBytes) { const r = await fetch(url); if (!r.ok) thro
 async function packed(url, onBytes) { const rows = JSON.parse(new TextDecoder().decode(await bytes(url, onBytes))), out = []; let n = 0, t = performance.now(); for (let k = 0; k < rows.length; k++) { let b; if (Uint8Array.fromBase64) b = Uint8Array.fromBase64(rows[k]); else { const s = atob(rows[k]); b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); } rows[k] = null; out.push(b); n += b.length; if (performance.now() - t > 14) { await pause(); t = performance.now(); } } const o = new Uint8Array(n); n = 0; for (const b of out) { o.set(b, n); n += b.length; } return o; }
 async function unzip(b) { if (b[0] !== 0x1f || b[1] !== 0x8b) return b; return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
 const bitmap = async (url, onBytes) => createImageBitmap(new Blob([await bytes(url, onBytes)]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-export const ASSET_BYTES = 2.4e6;
+export const ASSET_BYTES = 4.8e6;
 export async function assets(R, onBytes) {
   const im = n => bitmap(D + n, onBytes), [a, n, noise, ld, lk, m] = await Promise.all([Promise.all([0, 1, 2, 3, 4].map(i => im(`a${i}.webp`))), Promise.all([0, 1, 2, 3, 4].map(i => im(`n${i}.webp`))), im('noise.png'), packed(D + 'lut_day.json', onBytes), packed(D + 'lut_dusk.json', onBytes), fetch(D + 'materials.json').then(r => r.json())]);
   R.setAssets({ alb: a, nrm: n, noise, luts: { day: ld, dusk: lk }, materials: m });
@@ -20,6 +21,12 @@ export async function zone(R, name, h, fine, onBytes, alive = () => true) {
   const buf = await unzip(await packed(`${D}${name}-base.json`, onBytes)); if (!alive()) return null; const cut = k => buf.slice(h.extra[k][0], h.extra[k][0] + h.extra[k][1]), Z = R.addZone(h, new Float32Array(cut('inst').buffer), fine, cut('gnd')); Z.name = name; Z.walk = new Walk(h.walk, cut('walk')); Z.raw = { day: cut('day'), dusk: cut('dusk') };
   if (!await decode(R, Z, buf, false, alive)) { R.dropZone(Z); return null; } return Z;
 }
+// people and traffic: shapes are shared by all zones, lanes and routes belong to one
+let shapes = null;
+export function movers(name, onBytes) {
+  shapes = shapes || (async () => { const h = await fetch(D + 'movers.json').then(r => { if (!r.ok) throw new Error('movers'); return r.json(); }), b = await unzip(await packed(D + 'movers-mesh.json', onBytes)); return [h, b, await decoder()]; })().catch(e => { shapes = null; throw e; });
+  const p = Promise.all([shapes, fetch(`${D}${name}-move.json`).then(r => { if (!r.ok) throw new Error('move'); return r.json(); })]); p.catch(() => {}); return p; }
+export async function life(R, Z, name, people, s, d) { if (!R.mov) R.addMovers(...s); Z.life = await Life.make(s[0], name, d, people); }
 export const light = (R, Z, mode) => { if (!Z.vol[mode]) R.setLight(Z, mode, Z.raw[mode]); };
 export async function details(R, name, Z, onBytes, alive) { const buf = await unzip(await packed(`${D}${name}-fine.json`, onBytes)); return alive() && decode(R, Z, buf, true, alive); }
 

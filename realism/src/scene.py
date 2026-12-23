@@ -140,7 +140,7 @@ def furniture(C, holes, circus=True):
                     lamps.append(tuple(P))
                 C.put(k, fn, P - n * (.1 if i % 3 == 0 else .3), t, n)
     C.lamps = lamps
-    for x, y, a in () if not circus else ((-20.4, 20.6, 100), (-3.2, 23.1, 100), (-14.8, -13.8, 280), (3.0, -11.0, 280), (6.7, 14.7, 10), (8.1, .9, 10), (-28.9, 11.6, 190), (-27.0, -4.0, 190)):
+    for x, y, a in () if not circus else ((-21.0, 20.5, 100), (-3.2, 23.1, 100), (-14.8, -13.8, 280), (3.0, -11.0, 280), (6.3, 16.1, 10), (8.1, .9, 10), (-28.9, 11.6, 190), (-26.6, -5.8, 190)):
         t = math.radians(a); n = np.array([math.cos(t), math.sin(t)]); C.put('signal', ST.signal, (x, y), (-n[1], n[0]), n)
 
 def traffic(C):

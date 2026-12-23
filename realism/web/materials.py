@@ -17,7 +17,7 @@ for m in re.finditer(r"\b((?:p|bag)_\w+)=\(([\d., ]+)\)", src): TINT[m[1]] = (tu
 for k, c in dict(hair1=(.018, .012, .009), hair2=(.10, .055, .028), hair_grey=(.38, .37, .35), hair3=(.24, .155, .075)).items(): TINT[k] = (c, .55, 0, 'var=.35, scale=45')
 for k, c in dict(skin1=(.47, .275, .195), skin2=(.43, .27, .17), skin3=(.10, .052, .032)).items(): TINT[k] = (c, .5, 0, 'var=.08, scale=25')
 EMIT = {m[1]: (tuple(float(x) for x in m[2].split(',')), float(m[3])) for m in re.finditer(r"'(\w+)': lambda: emit\('\w+', " + num + r", ([\d.]+)\)", src)}
-EMIT |= {'signred': ((.75, .02, .015), 1.1), 'signblue': ((.01, .035, .32), 1.1), 'signwhite': ((1, .98, .94), 1.5), 'shoplamp': ((1, .90, .76), 22), 'lamp': ((1, .84, .64), 5)}
+EMIT |= {'sig_amber': ((1, .42, .03), 5), 'sig_green': ((.03, .9, .42), 4), 'signred': ((.75, .02, .015), 1.1), 'signblue': ((.01, .035, .32), 1.1), 'signwhite': ((1, .98, .94), 1.5), 'shoplamp': ((1, .90, .76), 22), 'lamp': ((1, .84, .64), 5)}
 POSTER = [((.62, .55, .46), (.24, .16, .11), (.75, .70, .62)), ((.10, .16, .26), (.42, .52, .60), (.72, .38, .22)), ((.55, .10, .08), (.24, .03, .03), (.80, .66, .52)), ((.70, .70, .68), (.38, .40, .42), (.06, .06, .07)), ((.60, .42, .12), (.78, .66, .40), (.12, .10, .08)), ((.08, .14, .10), (.28, .36, .22), (.70, .66, .54))]
 GLASS = dict(glass=(.86, .91, .89), shopglass=(.95, .97, .96), busglass=(.52, .56, .55), busglass_o=(.3, .33, .33))
 INDOOR = dict(timber=.4, room=.07, roomfloor=.07, shopwall=.07, shopwarm=.07, shopdark=.07, cloth1=.07, cloth2=.07, cloth3=.07, cloth4=.07, bus_cream=.3, seat=.3, bus_floor=.3)   # share of outdoor light; the rest comes from baked lamps
@@ -33,10 +33,11 @@ def params(n):
     elif n in EMIT: c, s = EMIT[n]; p |= dict(type=9, color=c, emit=tuple(x * s for x in c))
     elif n in TINT:
         c, r, m, k = TINT[n]; v = re.search(r'var=([\d.]+)', k); p |= dict(color=c, rough=r, metal=m, var=float(v[1]) if v else .25, scale=float(sc[1]) if (sc := re.search(r'scale=([\d.]+)', k)) else 6., coat=1. if 'Coat' in k else 0.)
+        if n.startswith(('p_', 'bag_')): p['layer'] = 1                          # cloth: the viewer varies its tint from person to person
         if n == 'blind': p['color'] = tuple(x * .55 for x in c)                # behind glass
         if n in ('room', 'roomfloor'): p['color'] = tuple(x * .4 for x in c)
         if n == 'headlamp': p['emit'] = (1.6, 1.52, 1.36)
-        if n == 'tail': p['emit'] = (1.2, .036, .024)
+        if n == 'tail': p |= dict(emit=(1.2, .036, .024), soot=1.)                 # soot marks lamps that follow the brakes
         if n == 'opal': p['emit'] = (.15, .117, .075)
     else: p['missing'] = True
     return p

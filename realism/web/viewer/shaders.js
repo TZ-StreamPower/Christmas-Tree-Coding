@@ -11,15 +11,28 @@ uniform int uDraw;
 #endif
 layout(location=0) in uvec4 aP; layout(location=1) in vec4 aN; layout(location=2) in vec2 aT;
 uniform mat4 uVP; uniform sampler2D tInst; uniform usampler2D tIds; uniform vec3 uCam;
+#ifdef MOVER
+layout(location=3) in uvec4 aB; layout(location=4) in vec4 aW;      // people and vehicles: up to four bones, 49 texels per mover
+ivec2 slot() { int i = int(texelFetch(tIds, ivec2(DRAW & 1023, DRAW >> 10), 0).r); return ivec2(i % 15 * 49, i / 15); }
+void rows(out vec4 a, out vec4 b, out vec4 c) { ivec2 q = slot(); a = b = c = vec4(0.); for (int k = 0; k < 4; k++) { ivec2 r = q + ivec2(int(aB[k]) * 3, 0); a += aW[k] * texelFetch(tInst, r, 0); b += aW[k] * texelFetch(tInst, r + ivec2(1, 0), 0); c += aW[k] * texelFetch(tInst, r + ivec2(2, 0), 0); } }
+#else
 void rows(out vec4 a, out vec4 b, out vec4 c) { int i = int(texelFetch(tIds, ivec2(DRAW & 1023, DRAW >> 10), 0).r); ivec2 q = ivec2((i & 255) * 3, i >> 8); a = texelFetch(tInst, q, 0); b = texelFetch(tInst, q + ivec2(1, 0), 0); c = texelFetch(tInst, q + ivec2(2, 0), 0); }
+#endif
 `;
-export const depthVS = multi => HEAD.replace('es\n', multi ? 'es\n#extension GL_ANGLE_multi_draw : require\n#define MULTI\n' : 'es\n') + PULL + `
+const head = (multi, def) => HEAD.replace('es\n', multi ? 'es\n#extension GL_ANGLE_multi_draw : require\n#define MULTI\n' : 'es\n') + def;
+export const depthVS = (multi, def = '') => head(multi, def) + PULL + `
 void main() { vec4 a, b, c; rows(a, b, c); vec4 p = vec4(vec3(aP.xyz), 1.); gl_Position = uVP * vec4(dot(a, p), dot(b, p), dot(c, p), 1.); }`;
 export const depthFS = HEAD + `void main() {}`;
 
-export const sceneVS = multi => HEAD.replace('es\n', multi ? 'es\n#extension GL_ANGLE_multi_draw : require\n#define MULTI\n' : 'es\n') + PULL + `
+export const sceneVS = (multi, def = '') => head(multi, def) + PULL + `
 uniform sampler2D tMat; out vec3 P; out vec3 vN; out vec2 UV; out float AO; flat out int MT;
+#ifdef MOVER
+flat out vec4 EX;
+#endif
 void main() {
+  #ifdef MOVER
+  EX = texelFetch(tInst, slot() + ivec2(48, 0), 0);
+  #endif
   vec4 a, b, c; rows(a, b, c); vec4 p = vec4(vec3(aP.xyz), 1.); P = vec3(dot(a, p), dot(b, p), dot(c, p));
   vec3 c0 = vec3(a.x, b.x, c.x), c1 = vec3(a.y, b.y, c.y), c2 = vec3(a.z, b.z, c.z), n = aN.xyz / vec3(dot(c0, c0), dot(c1, c1), dot(c2, c2)); n = c0 * n.x + c1 * n.y + c2 * n.z; vN = dot(aN.xyz, aN.xyz) > .1 ? normalize(n) : vec3(0.);
   MT = int(aP.w & 255u); AO = float(aP.w >> 8) / 255.; UV = aT / 200.; gl_Position = uVP * vec4(P, 1.);
@@ -42,6 +55,10 @@ export const sceneFS = (def = '') => HEAD + def + LIGHT + `
 in vec3 P; in vec3 vN; in vec2 UV; in float AO; flat in int MT; out vec4 o;
 uniform sampler2D tMat, tNoise; uniform sampler2DArray tAlb, tNrm; uniform sampler3D tV0, tV1; uniform vec4 uVol, uVolD; uniform samplerCube tCube; uniform vec3 uCubeP; uniform float uCubeM;
 uniform sampler2DShadow tSh0, tSh1; uniform mat4 uSM0, uSM1; uniform vec2 uShR; uniform vec3 uSkyUp; uniform sampler2D tGnd; uniform vec4 uGnd; uniform float uFrame, uWet, uDusk; uniform sampler2D tMirror; uniform vec2 uRes;
+uniform sampler2DShadow tSh2; uniform mat4 uSM2; uniform float uSh2R; uniform sampler2D tDyn; uniform vec4 uDyn;      // shadows and ground light of whatever moves
+#ifdef MOVER
+flat in vec4 EX;                                                     // fade, brake light, tint
+#endif
 float ramp(float v, float a, float b, float c, float d) { return mix(c, d, clamp((v - a) / (b - a), 0., 1.)); }
 vec2 nq; vec2 Q3(vec3 p) { return vec2(p.x * .82 + p.y * .57 + p.z * .31, p.z * .93 - p.x * .37 + p.y * .44); }   // slanted projection: no stretching on walls or floors
 float N5(vec2 q, float s) { return texture(tNoise, q * s / 16.).r; } float N2(vec2 q, float s) { return texture(tNoise, q * s / 16.).g; } float N7(vec2 q, float s) { return texture(tNoise, q * s / 16.).b; }
@@ -50,10 +67,11 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .0058
 float shadow(vec3 n) {
   if (uSunE.x < .01) return 0.; vec3 p = P + n * .035 + uSun * .02; vec4 s = uSM1 * vec4(p, 1.); bool nearMap = all(lessThan(abs(s.xy - .5), vec2(.485))); if (!nearMap) { p += n * .06 + uSun * .05; s = uSM0 * vec4(p, 1.); if (any(greaterThan(abs(s.xy - .5), vec2(.499)))) return 1.; }
   #ifdef SIMPLE
-  return texture(tSh0, (uSM0 * vec4(P + n * .1 + uSun * .07, 1.)).xyz);
+  vec3 m = (uSM2 * vec4(P + n * .07 + uSun * .05, 1.)).xyz; float w = all(lessThan(abs(m.xy - .5), vec2(.49))) ? texture(tSh2, m) : 1.;
+  return w * texture(tSh0, (uSM0 * vec4(P + n * .1 + uSun * .07, 1.)).xyz);
   #else
-  float r = nearMap ? uShR.y : uShR.x, a = 6.2832 * fract(ign(gl_FragCoord.xy) + uFrame * .618034), v = 0.; vec2 e = vec2(cos(a), sin(a)) * r;
-  for (int i = 0; i < 5; i++) { float k = sqrt((float(i) + .5) / 5.); vec2 q = s.xy + e * k; v += nearMap ? texture(tSh1, vec3(q, s.z)) : texture(tSh0, vec3(q, s.z)); e = vec2(e.x * -.7374 - e.y * .6755, e.x * .6755 + e.y * -.7374); }
+  float r = nearMap ? uShR.y : uShR.x, a = 6.2832 * fract(ign(gl_FragCoord.xy) + uFrame * .618034), v = 0.; vec2 e = vec2(cos(a), sin(a)); vec3 m = (uSM2 * vec4(P + n * .045 + uSun * .03, 1.)).xyz; bool mv = all(lessThan(abs(m.xy - .5), vec2(.49)));
+  for (int i = 0; i < 5; i++) { float k = sqrt((float(i) + .5) / 5.); vec2 q = s.xy + e * k * r; v += (nearMap ? texture(tSh1, vec3(q, s.z)) : texture(tSh0, vec3(q, s.z))) * (mv ? texture(tSh2, vec3(m.xy + e * k * uSh2R, m.z)) : 1.); e = vec2(e.x * -.7374 - e.y * .6755, e.x * .6755 + e.y * -.7374); }
   return v / 5.;
   #endif
 }
@@ -64,19 +82,33 @@ vec4 brick(vec2 p, float w, float h, float off, float m) {      // x: joint cove
 }
 vec3 bumpN(vec3 n, vec3 t, vec2 uv, float k) { vec3 dx = dFdx(P), dy = dFdy(P); vec2 ux = dFdx(uv), uy = dFdy(uv); float d = ux.x * uy.y - ux.y * uy.x; vec3 T = (dx * uy.y - dy * ux.y), B = (dy * ux.x - dx * uy.x); float s = d < 0. ? -1. : 1.; T = normalize(T * s + 1e-9); B = normalize(B * s + 1e-9); return normalize(n + (T * t.x + B * t.y) * k); }
 void main() {
+  #ifdef MOVER
+  if (EX.x < .99 && ign(gl_FragCoord.xy) > EX.x) discard;
+  #endif
   #ifdef CLIP
+  #ifdef MOVER
+  if (P.z < -.075) discard;
+  #else
   if (P.z < .02) discard;
+  #endif
   #endif
   vec4 m0 = texelFetch(tMat, ivec2(MT, 0), 0), m1 = texelFetch(tMat, ivec2(MT, 1), 0), m2 = texelFetch(tMat, ivec2(MT, 2), 0), m3 = texelFetch(tMat, ivec2(MT, 3), 0), m4 = texelFetch(tMat, ivec2(MT, 4), 0);
   int ty = int(m0.w + .5); vec3 V = uCam - P; float dist = length(V); V /= dist; vec3 G = normalize(cross(dFdx(P), dFdy(P))); if (dot(G, V) < 0.) G = -G; vec3 N = dot(vN, vN) > .1 ? normalize(vN) : G; if (dot(N, G) < 0.) N = -N;
   vec2 q = Q3(P); vec3 c = m0.rgb, em = m4.rgb; float rough = m1.x, metal = m1.y, ao = clamp(AO, 0., 1.), spec = .04, mir = 0., trans = 0., near = clamp(1.6 - dist / 14., 0., 1.);
-  if (N.z > .75 && P.z < .05 && P.z > -.2) { vec2 g = (P.xy - uGnd.xy) * uGnd.zw; if (all(greaterThan(g, vec2(0.))) && all(lessThan(g, vec2(1.)))) ao = texture(tGnd, g).r; }
+  vec3 pool = vec3(0.);
+  #ifndef MOVER
+  if (N.z > .75 && P.z < .05 && P.z > -.2) { vec2 g = (P.xy - uGnd.xy) * uGnd.zw; if (all(greaterThan(g, vec2(0.))) && all(lessThan(g, vec2(1.)))) ao = texture(tGnd, g).r; g = (P.xy - uDyn.xy) * uDyn.z; if (all(greaterThan(g, vec2(.002))) && all(lessThan(g, vec2(.998)))) { vec4 y = texture(tDyn, g); ao *= y.a; pool = y.rgb; } }
+  #endif
   #ifdef GLASS
   vec2 w = (vec2(N2(q, .9), N2(q + 7.3, .9)) - .5) * .011; vec3 n = normalize(N + vec3(w, -w.x)); float cs = max(dot(n, V), 0.), F = min(pow(1. - cs, 5.) * .957 + .043, 1.); F = min(F * 1.75 + .015, 1.);
   vec3 R = reflect(-V, n); vec3 rl = env(R, 0.); float dust = ramp(N7(q, 1.7), .45, .8, 0., .035); vec3 E = amb(N) + uSunE * max(dot(N, uSun), 0.) * .6;
   vec3 col = rl * F + dust * (1. - F) * .55 / PI * E; float T = (1. - F) * (1. - dust) * dot(m0.rgb, vec3(.333)); float fg = exp(-dist * uFogD); o = vec4(mix(uFog * (1. - T), col, fg), T);
   #else
   if (ty == 9) { o = vec4(mix(uFog, min(em, vec3(6.)), exp(-dist * uFogD)), 1.); return; }
+  #ifdef MOVER
+  if (ty == 0) { em *= 1. + m2.x * (EX.y - 1.); if (m2.y > .5) { vec3 k = fract(EX.z * vec3(7.13, 13.7, 29.1)); c = min(c * (.6 + .66 * k.x) * vec3(.88 + .24 * k.y, .93 + .14 * k.z, 1.12 - .24 * k.y), .8); } float a = N5(vec2(UV * 3.), m1.w); c *= 1. + (a - .5) * m1.z; }
+  else if (ty == 8) { c = vec3(.02); rough = .03; spec = .09; }
+  #else
   if (ty == 7) { vec2 u = (UV + m1.w * vec2(3.7, 1.3)) * vec2(.42, .30); u += (vec2(N2(u, 1.), N2(u + 3.1, 1.)) - .5) * 1.1; float f = N2(u, 1.); vec3 k = mix(m0.rgb, m3.rgb, ramp(f, .38, .62, 0., 1.)); k = mix(k, em / 1.15, ramp(f, .56, .60, 0., .9)); o = vec4(mix(uFog, k * 1.15, exp(-dist * uFogD)), 1.); return; }
   if (ty == 1 || ty == 2) {
     float big = N5(q, .22), mid = N7(q, 2.2); vec3 b0 = c * .94; c = mix(b0 * .9, min(b0 * 1.07, 1.), ramp(big, .35, .65, 0., 1.)); c = mix(c, b0 * .72, ramp(mid, .3, .75, 0., .22));
@@ -102,12 +134,13 @@ void main() {
   } else if (ty == 6) { c = mix(vec3(.035, .075, .018), vec3(.105, .16, .035), ramp(N5(q, 1.6), .3, .7, 0., 1.)); c *= .72; trans = .32; ao = ao * ao; }
   else if (ty == 8) { c = vec3(.02); rough = .03; spec = .09; }
   else { float a = N5(q, m1.w); c = mix(c * (1. - m1.z), min(c * (1. + m1.z), 1.), ramp(a, .3, .7, 0., 1.)); rough *= ramp(N5(q, m1.w * 2.3), .3, .7, .8, 1.2); }
-  #ifndef SIMPLE
+  #endif
+  #if !defined(SIMPLE) && !defined(MOVER)
   if (uWet > 0. && N.z > .8 && P.z < .05 && P.z > -.2) {
     vec2 p = P.xy; float pud = ty == 5 ? ramp(N5(p, .55), .69 - .15 * uWet, .77 - .12 * uWet, 0., 1.) : ramp(N5(p, .32) * .75 + N5(p, 1.7) * .25, .64 - .20 * uWet, .73 - .17 * uWet, 0., 1.), damp = max(pud, .58 * uWet); c *= mix(1., .45, damp); rough = mix(mix(rough, .28, damp), .035, pud); mir = damp; N = normalize(mix(N, vec3(0., 0., 1.), pud)); spec = .03;
   }
   #endif
-  float in_ = m3.w; if (m1.y == 0. && ty >= 1 && ty <= 6) in_ = 0.; vec3 E = amb(N); if (in_ > 0.) E = E * in_ + vec3(1., .9, .76) * AO * AO * 6.5; else E *= mix(ao, 1., .12);
+  float in_ = m3.w; if (m1.y == 0. && ty >= 1 && ty <= 6) in_ = 0.; vec3 E = amb(N); if (in_ > 0.) E = E * in_ + vec3(1., .9, .76) * AO * AO * 6.5; else E = E * mix(ao, 1., .12) + pool;
   float nl = dot(N, uSun), sh = (nl > 0. || trans > 0.) ? shadow(nl > 0. || trans == 0. ? G : -G) : 0.; vec3 S = uSunE * sh; vec3 dif = c * (1. - metal);
   vec3 col = dif / PI * (E + S * max(nl, 0.) * (1. - trans)); if (trans > 0.) col += dif * vec3(1.6, 1.9, .9) / PI * trans * (S * max(-nl, 0.) + amb(-N) * ao);
   #ifndef SIMPLE
@@ -126,6 +159,14 @@ void main() {
   #endif
 }`;
 
+// what movers do to the ground, seen from above: alpha multiplies the sky light, colour adds lamp light
+export const blobVS = HEAD + `layout(location=0) in vec4 aA; layout(location=1) in vec4 aK; uniform vec4 uDyn; out vec2 L; flat out vec4 K; void main() { L = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; L *= aK.xy; K = aK; vec2 p = aA.xy + vec2(aA.z * L.x - aA.w * L.y, aA.w * L.x + aA.z * L.y); gl_Position = vec4((p - uDyn.xy) * uDyn.z * 2. - 1., 0., 1.); }`;
+export const blobFS = HEAD + `in vec2 L; flat in vec4 K; out vec4 o; void main() {
+  if (K.z < .5) { vec2 e = 1. - smoothstep(vec2(-.6), vec2(.7), abs(L) - K.xy + .9); o = vec4(0., 0., 0., 1. - .88 * K.w * e.x * e.y); }
+  else if (K.z < 1.5) { vec2 r = L / K.xy; float d = dot(r, r); o = vec4(0., 0., 0., 1. - K.w * exp(-2.8 * d) * smoothstep(1., .6, d)); }
+  else if (K.z < 2.5) { float u = L.x + K.x, w = .4 + .17 * u, a = (L.y - .62) / w, b = (L.y + .62) / w; o = vec4(vec3(1., .92, .76) * K.w * 3.4 * (exp(-a * a) + exp(-b * b)) * smoothstep(.2, 3.4, u) * pow(max(1. - u / (2. * K.x), 0.), 1.8) * smoothstep(1., .7, abs(L.y) / K.y), 1.); }
+  else { vec2 r = L / K.xy; float d = dot(r, r); o = vec4(vec3(1., .035, .02) * K.w * 1.5 * exp(-2.6 * d) * smoothstep(1., .6, d), 1.); } }`;
+
 export const quadVS = HEAD + `out vec2 S; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); S = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
 export const downFS = HEAD + `in vec2 S; out vec4 o; uniform sampler2D tIn; uniform float uFirst;
 void main() { vec2 e = 1. / vec2(textureSize(tIn, 0)); vec3 c = vec3(0.); for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) c += texture(tIn, S + e * (vec2(x, y) * 2. - 1.)).rgb; c *= .25; if (uFirst > .5) { float l = max(c.r, max(c.g, c.b)); c = min(c, vec3(8.)) * clamp((l - uFirst) / max(l, 1e-4), 0., 1.); } o = vec4(c, 1.); }`;
@@ -135,4 +176,8 @@ export const toneFS = HEAD + `in vec2 S; out vec4 o; uniform sampler2D tIn, tBlo
 vec3 lut(vec3 c) { return texture(tLut, (clamp((log2(max(c, 1e-6)) + 11.) / 18., 0., 1.) * 32. + .5) / 33.).rgb; }
 void main() { vec2 e = 1. / vec2(textureSize(tIn, 0)); vec3 b = texture(tBloom, S).rgb * uBloom, c = lut(texture(tIn, S).rgb + b); if (uSharp > 0.) { vec3 n = lut(texture(tIn, S + vec2(e.x, 0.)).rgb + b) + lut(texture(tIn, S - vec2(e.x, 0.)).rgb + b) + lut(texture(tIn, S + vec2(0., e.y)).rgb + b) + lut(texture(tIn, S - vec2(0., e.y)).rgb + b); c = clamp(c + (c - n * .25) * uSharp, 0., 1.); }
   float r = length((S * 2. - 1.) * uAsp); c *= pow(1. - .16 * pow(clamp(r - .35, 0., 1.), 1.6), .4545); o = vec4(c, uA); }`;
+// a standing camera with a moving street: earlier frames refine the picture, limited to the colours around each pixel now, so nothing leaves a trail
+export const blendFS = HEAD + `in vec2 S; out vec4 o; uniform sampler2D tIn, tOld; uniform float uK; void main() { ivec2 p = ivec2(gl_FragCoord.xy), e = textureSize(tIn, 0) - 1; vec3 c = texelFetch(tIn, p, 0).rgb; if (uK > .99) { o = vec4(c, 1.); return; }
+  vec3 a = vec3(0.), b = a, h = a; for (int i = 0; i < 9; i++) { ivec2 q = clamp(p + ivec2(i % 3, i / 3) - 1, ivec2(0), e); vec3 v = texelFetch(tIn, q, 0).rgb; a += v; b += v * v; h += texelFetch(tOld, q, 0).rgb; } a /= 9.; h /= 9.; vec3 d = sqrt(max(b / 9. - a * a, 0.)), r = abs(a - h) / (d + .012);
+  float k = max(uK, smoothstep(.55, 1.1, max(r.x, max(r.y, r.z)))); d = d * 1.25 + .004; o = vec4(mix(clamp(texelFetch(tOld, p, 0).rgb, a - d, a + d), c, k), 1.); }`;
 export const showFS = HEAD + `in vec2 S; out vec4 o; uniform sampler2D tIn; uniform float uFrame; void main() { vec3 c = texture(tIn, S).rgb; float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFrame, vec2(.06711056, .00583715)))) - .5; o = vec4(c + g / 255., 1.); }`;

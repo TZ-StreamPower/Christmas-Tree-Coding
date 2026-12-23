@@ -66,7 +66,7 @@ def auto(L, W, zb, body, roof, wins, axle, paint, wheels=.33, glass_y=.07, tumbl
             dx, dz = V[:, :, 0] - ax, V[:, :, 2] - wheels; d = np.hypot(dx, dz); q = (d < ra) & side; dead |= q; d = np.maximum(d, 1e-6); f = ra / d; V[:, :, 0] = np.where(q, ax + dx * f, V[:, :, 0]); V[:, :, 2] = np.where(q, wheels + dz * f, V[:, :, 2])
         n, m = V.shape[:2]; i, j = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing='ij'); i, j = i.ravel(), j.ravel(); F = np.c_[i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1]; F = F[~dead.ravel()[F].all(1)]
         P = np.stack([L / 2 - V[:, :, 0], s * V[:, :, 1], V[:, :, 2]], -1).reshape(-1, 3); g.add(P, F, paint, True)
-        for e in (0, n - 1): c = P[e * m:(e + 1) * m]; g.add(np.r_[c, [[c[0, 0], 0, (c[0, 2] + c[-1, 2]) / 2]]], [[a, a + 1, m] for a in range(m - 1)], paint)
+        for e in (0, n - 1): c = P[e * m:(e + 1) * m]; g.add(np.r_[c, [[c[0, 0], 0, (c[0, 2] + c[-1, 2]) / 2], [c[0, 0], 0, c[0, 2]]]], [[a, a + 1, m] for a in range(m - 1)] + [[m + 1, 0, m]], paint)
         # greenhouse
         x0, x1 = roof[0][0], roof[-1][0]; Xg = np.unique(np.r_[np.linspace(x0, x1, 64), np.ravel(wins)]); r = R(Xg); b = H(Xg) - .01; wb = hw(Xg) * .925; t = np.r_[0, .06, .30, .60, .86, .95, 1.0]; top = np.array([1, .97, .93, .85, .6, .3, 0]); rise = np.clip(r - b, .002, None); wr = wb - tumble * np.clip(rise / .62, 0, 1) ** 1.1
         S = np.zeros((len(Xg), 14, 3)); S[:, :, 0] = Xg[:, None]; S[:, :7, 1] = wb[:, None] + (wr - wb)[:, None] * t; S[:, :7, 2] = b[:, None] + (rise - np.minimum(.07, rise * .3))[:, None] * t; S[:, 7:, 1] = wr[:, None] * top; S[:, 7:, 2] = r[:, None] + .03 * (1 - top ** 2) - np.minimum(.07, rise * .3)[:, None] * np.clip((top - .85) / .15, 0, 1) ** 1.7

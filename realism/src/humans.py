@@ -1,5 +1,6 @@
 """Bake dressed, posed pedestrians from the CC0 MakeHuman base mesh, morph targets and rig weights.
-Clothing is grown from the helper garment meshes. Usage: humans.py <makehuman/data> -> ../assets/people.npz"""
+Clothing is grown from the helper garment meshes. Usage: humans.py <makehuman/data> -> ../assets/people.npz
+With 'rig' as second argument the same 32 people are written standing, with 16 bones, for animation: ../assets/people_rig.npz"""
 import json, math, os, random, sys
 import numpy as np
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
@@ -20,7 +21,7 @@ def rot(ax, deg): a = math.radians(deg); c, s = math.cos(a), math.sin(a); x, y, 
 TW = float(os.environ.get('TW', 20))
 X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 
-def pose(V, rig, W, P):
+def pose(V, rig, W, P, heads=()):
     B, J = rig['bones'], {k: V[i].mean(0) for k, i in rig['joints'].items()}; M = {}
     def m(b):
         if b in M: return M[b]
@@ -32,7 +33,20 @@ def pose(V, rig, W, P):
     H = np.c_[V, np.ones(len(V))]; o = np.zeros((len(V), 3)); w = np.zeros(len(V))
     for b, iw in W.items():
         i = np.array([x[0] for x in iw]); k = np.array([x[1] for x in iw]); o[i] += k[:, None] * (H[i] @ m(b).T)[:, :3]; w[i] += k
-    r = m('root'); o[w < 1e-6] = (H[w < 1e-6] @ r.T)[:, :3]; w[w < 1e-6] = 1; return o / w[:, None]
+    r = m('root'); o[w < 1e-6] = (H[w < 1e-6] @ r.T)[:, :3]; w[w < 1e-6] = 1; o = o / w[:, None]; return (o, np.array([(m(b) @ np.r_[J[B[b]['head']], 1])[:3] for b in heads])) if heads else o
+
+# reduced skeleton for animation: pelvis, chest, head, arms, legs, and a bag that hangs from the hand
+HEADS = ['spine05', 'spine04', 'neck01', 'upperarm01.L', 'lowerarm01.L', 'upperarm01.R', 'lowerarm01.R', 'upperleg01.L', 'lowerleg01.L', 'foot.L', 'toe1-1.L', 'upperleg01.R', 'lowerleg01.R', 'foot.R', 'toe1-1.R']; BAG = 15
+def core(b):
+    """MakeHuman bone -> shares of the reduced bones."""
+    s = 4 if b.endswith('.R') else 0
+    for t, r in (('upperarm', ((3 + s // 2, 1),)), (('lowerarm', 'wrist', 'finger', 'metacarpal'), ((4 + s // 2, 1),)), ('upperleg', ((7 + s, 1),)), ('lowerleg', ((8 + s, 1),)), ('foot', ((9 + s, 1),)), ('toe', ((10 + s, 1),)), (('root', 'pelvis', 'spine05'), ((0, 1),)), ('spine04', ((0, .5), (1, .5))), (('spine', 'clavicle', 'shoulder', 'breast'), ((1, 1),)), ('neck01', ((1, .5), (2, .5)))):
+        if b.startswith(t): return r
+    return ((2, 1),)
+def rest():
+    e = {'spine03': [(X, 2)], 'neck01': [(X, 4)]}
+    for sd, k in (('L', 1), ('R', -1)): e |= {f'upperleg01.{sd}': [(Z, -k * 6.5)], f'foot.{sd}': [(Z, k * 5)], f'upperarm01.{sd}': [(Z, -k * 36)], f'lowerarm01.{sd}': [(X, 12), (Z, k * 3)], f'lowerarm02.{sd}': [('bone', TW * k)], f'wrist.{sd}': [('bone', TW * k)], f'clavicle.{sd}': [(Z, -k * 3)]} | {f'finger{f}-{j}.{sd}': [(Z, -k * 16)] for f in (2, 3, 4, 5) for j in (1, 2, 3)}
+    return e
 
 def walk(ph, amp=1.0, stand=False, rnd=random):
     s = math.sin(ph) * amp; c = math.cos(ph) * amp; e = {} ; q = lambda *a: list(a)
@@ -67,8 +81,13 @@ def rings(F, n, k):
     for i in range(1, k): hit = F[np.where(F >= 0, on[F], False).any(1)]; new = np.zeros(n, bool); new[hit[hit >= 0]] = True; new &= ~on; w[new] = i / k; on |= new
     return w
 
-def bake(D):
+def bake(D, rigged=False):
     V0, G = load_obj(f'{D}/3dobjs/base.obj'); rig = json.load(open(f'{D}/rigs/default.mhskel')); W = json.load(open(f'{D}/rigs/default_weights.mhw'))['weights']; n = len(V0); out = {}
+    CW = np.zeros((n, 16))
+    for b, iw in W.items():
+        for c_, share in core(b):
+            for i, k in iw: CW[i, c_] += k * share
+    CW[CW.sum(1) < 1e-6, 0] = 1; CW /= CW.sum(1, keepdims=True)
     dom = np.full(n, '', dtype='U24'); best = np.zeros(n)
     for b, iw in W.items():
         for i, k in iw:
@@ -99,7 +118,7 @@ def bake(D):
         tors = m & ~arm & (rel < .835) & (rel > .7); T[tors] -= (N * .22)[tors]; SF = G['helper-skirt']
         hem(T, TF[~any_(TF, leg) & ~any_(TF, hand | (fore if short else hand)) & ~any_(TF, (rel > (.815 if short or fit == 'shirt' else .835)) & (x < .62))], n); hem(T, TF[any_(TF, leg) & ~any_(TF, foot & (rel < .045))], n, 3); hem(T, SF[any_(SF, rel > tail) & ~(all_(SF, (x < .55) & (V[:, 2] > 0) & front) if opened else np.zeros(len(SF), bool))], n, 4)
         if opened: hem(T, TF[ga], n, 5)
-        hand_l = np.where(hand & m & (V[:, 0] > 0))[0]; hand_r = np.where(hand & m & (V[:, 0] < 0))[0]; al = np.concatenate([T, Th]); A = walk(ph, rnd.uniform(.8, 1.1), st, rnd); Q = pose(T, rig, W, A); Qh = pose(Th, rig, W, A)
+        hand_l = np.where(hand & m & (V[:, 0] > 0))[0]; hand_r = np.where(hand & m & (V[:, 0] < 0))[0]; al = np.concatenate([T, Th]); A = walk(ph, rnd.uniform(.8, 1.1), st, rnd); A = rest() if rigged else A; Q, JP = pose(T, rig, W, A, HEADS); Qh = pose(Th, rig, W, A)
         parts, mats, tone = [], [], {'caucasian': 'skin1', 'asian': 'skin2', 'african': 'skin3'}[race]; hc = 'hair_grey' if age == 'old' else rnd.choice(('hair1', 'hair2', 'hair3')) if race == 'caucasian' else 'hair1'
         up = rnd.choice({'suit': ('p_navy', 'p_grey', 'p_black'), 'tee': ('p_white', 'p_grey', 'p_navy', 'p_rust', 'p_sage'), 'shirt': ('p_sky', 'p_white', 'p_sky'), 'dress': ('p_rust', 'p_sage', 'p_navy', 'p_cream', 'p_black'), 'coat': ('p_camel', 'p_navy', 'p_grey', 'p_black'), 'skirt': ('p_white', 'p_cream', 'p_sky')}.get(fit, ('p_navy', 'p_olive', 'p_black', 'p_denim', 'p_camel', 'p_burg', 'p_grey')))
         lo = up if fit == 'suit' else rnd.choice(('p_denim', 'p_jean', 'p_black', 'p_navy', 'p_stone', 'p_grey')); inner = 'p_white' if fit == 'suit' else rnd.choice(('p_white', 'p_grey', 'p_cream', 'p_black', 'p_sky')); low_c = rnd.choice(('p_black', 'p_navy', 'p_camel', 'p_sage')) if fit == 'skirt' else up; leg_c = tone if bare and k % 3 else 'p_black'
@@ -111,20 +130,25 @@ def bake(D):
         put(TF[ub & g_], inner); put(TF[ub & ~g_], up); SF = G['helper-skirt']; open_ = all_(SF, (x < .55) & (V[:, 2] > 0) & front) if opened else np.zeros(len(SF), bool); put(SF[any_(SF, rel > tail) & ~open_], low_c)
         if not bald: F = B[all_(B, scalp)] + 0; parts.append(np.where(F >= 0, F + n, -1)); mats.extend([hc] * len(F))
         if long: face = (V[:, 2] > V[hm, 2].mean() + .22) & (rel < .965); put(HF[any_(HF, rel > low) & ~any_(HF, face)], hc)
-        F = np.concatenate(parts); QQ = np.concatenate([Q, Qh]); fl = 1 / 10; extra = []
+        F = np.concatenate(parts); QQ = np.concatenate([Q, Qh]); fl = 1 / 10; extra = []; WW = [CW, CW]; one = lambda b, n_: np.tile(np.eye(16)[b], (n_, 1)); grip, side_ = JP[0], 0; flat = np.zeros(len(F), bool)
         bag = [None, 'carrier', None, 'tote', 'pack', 'carrier', None, 'carrier'][k % 8]
         if bag in ('carrier', 'tote'):
-            i = hand_l if k % 4 < 2 else hand_r; h = Q[i]; c = np.array([h[:, 0].mean() + (.25 if k % 4 < 2 else -.25), np.percentile(h[:, 1], 25), h[:, 2].mean()]); w, hh_, dp = ((1.7, 2.2, .55), (1.25, 1.6, .5))[k % 3 == 0]; bc = rnd.choice(('bag_yellow', 'p_white', 'p_black', 'bag_kraft')) if bag == 'carrier' else 'p_tan'
+            i = hand_l if k % 4 < 2 else hand_r; h = Q[i]; c = np.array([h[:, 0].mean() + (.25 if k % 4 < 2 else -.25), np.percentile(h[:, 1], 25), h[:, 2].mean()]); grip, side_ = c, 1 if k % 4 < 2 else -1; w, hh_, dp = ((1.7, 2.2, .55), (1.25, 1.6, .5))[k % 3 == 0]; bc = rnd.choice(('bag_yellow', 'p_white', 'p_black', 'bag_kraft')) if bag == 'carrier' else 'p_tan'
             v = np.array([[c[0] + a * dp, c[1] - .9 - t_ * hh_, c[2] + b_ * w] for t_ in (0, 1) for a, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); extra.append((v, np.array([[4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]), bc))
             for a in (-1, 1): r_ = .07; v = np.array([p for b_ in (-.45, 0, .45) for p in ([c[0] + a * dp * (.2 if b_ == 0 else 1) - r_, c[1] - (.9 if b_ else -.05), c[2] + b_ * w - r_], [c[0] + a * dp * (.2 if b_ == 0 else 1) + r_, c[1] - (.9 if b_ else -.05), c[2] + b_ * w + r_])]); extra.append((v, np.array([[0, 1, 3, 2], [2, 3, 5, 4]]), 'p_black'))
         if bag == 'pack':
             tb = np.where(st_('spine01', 'spine02', 'spine03') & np.isin(np.arange(n), tights))[0]; c = Q[tb]; bz = c[:, 2].min(); y0, y1 = c[:, 1].min(), c[:, 1].max(); th = np.linspace(0, 2 * math.pi, 20, endpoint=False); rows = [np.stack([1.45 * r1 * np.sign(np.cos(th)) * np.abs(np.cos(th)) ** .6, np.full(20, yy), bz - .45 + .95 * r1 * np.sign(np.sin(th)) * np.abs(np.sin(th)) ** .6], 1) for yy, r1 in ((y0 + .1, .82), (y0 + .5, 1), (y1 - 1.0, 1), (y1 - .2, .85), (y1 + .1, .4))]; v = np.concatenate(rows); f = np.array([[r1 * 20 + i, r1 * 20 + (i + 1) % 20, (r1 + 1) * 20 + (i + 1) % 20, (r1 + 1) * 20 + i] for r1 in range(4) for i in range(20)]); extra.append((v, f, rnd.choice(('p_black', 'p_navy', 'p_olive'))))
-        for v, f, mt in extra: F = np.r_[F, f + len(QQ)]; QQ = np.r_[QQ, v]; mats += [mt] * len(f)
+        for v, f, mt in extra: F = np.r_[F, f + len(QQ)]; QQ = np.r_[QQ, v]; mats += [mt] * len(f); WW.append(one(1 if bag == 'pack' else BAG, len(v))); flat = np.r_[flat, np.full(len(f), bag != 'pack')]
         from scipy.spatial import ConvexHull
         for sd in (1, -1):                                       # shoes: slightly inflated hull of the posed foot, with a separate sole
-            fi = np.where(m & foot & (rel < (.034 if bare else .05)) & (V[:, 0] * sd > 0))[0]; P = Q[fi]; o = P.mean(0); P = P + (P - o) * np.array([.10, .06, .05]); h = ConvexHull(P); v = P[h.vertices]; mp = np.full(len(P), -1); mp[h.vertices] = np.arange(len(v)); f = mp[h.simplices]; cr = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); fl_ = (cr * h.equations[:, :3]).sum(1) < 0; f[fl_] = f[fl_][:, ::-1]; f = np.c_[f, np.full(len(f), -1)]; extra.append((v, f, shc))
+            fi = np.where(m & foot & (rel < (.034 if bare else .05)) & (V[:, 0] * sd > 0))[0]; P = Q[fi]; o = P.mean(0); P = P + (P - o) * np.array([.10, .06, .05]); h = ConvexHull(P); v = P[h.vertices]; mp = np.full(len(P), -1); mp[h.vertices] = np.arange(len(v)); f = mp[h.simplices]; cr = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); fl_ = (cr * h.equations[:, :3]).sum(1) < 0; f[fl_] = f[fl_][:, ::-1]; f = np.c_[f, np.full(len(f), -1)]; extra.append((v, f, shc)); WW.append(CW[fi[h.vertices]])
         for v, f, mt in extra[-2:]: F = np.r_[F, np.where(f >= 0, f + len(QQ), -1)]; QQ = np.r_[QQ, v]; mats += [mt] * len(f)
-        used = np.unique(F[F >= 0]); mp = np.full(len(QQ) + 1, -1); mp[used] = np.arange(len(used)); v = QQ[used]; body0 = used < n; v = np.c_[v[:, 0], -v[:, 2], v[:, 1]] * .1; v[:, 2] -= v[body0, 2].min(); v[:, :2] -= v[body0, :2].mean(0); v *= rnd.uniform(.97, 1.04) * (1.77 if sex == 'male' else 1.65) / (H * .1)
+        flat = np.r_[flat, np.zeros(len(F) - len(flat), bool)]; used = np.unique(F[F >= 0]); mp = np.full(len(QQ) + 1, -1); mp[used] = np.arange(len(used)); v = QQ[used]; body0 = used < n; tall = rnd.uniform(.97, 1.04) * (1.77 if sex == 'male' else 1.65) / (H * .1)
+        if rigged:                                               # +x forward, +y left
+            to = lambda p: np.c_[p[:, 2], p[:, 0], p[:, 1]] * .1; j = to(np.r_[JP, [grip]]); v = to(v); o = np.array([j[0, 0], j[0, 1], v[:, 2].min()]); v = (v - o) * tall; j = (j - o) * tall; ws = np.concatenate(WW)[used]; sole = []
+            for sd, b in ((1, 9), (-1, 13)): q = v[(v[:, 2] < .03) & (ws[:, [b, b + 1]].sum(1) > .6)]; sole.append([q[:, 0].min(), j[b + 1, 0], q[:, 0].max(), q[:, 1].mean()])
+            out |= {f'w{k}': ws.astype('f4'), f'j{k}': j.astype('f4'), f'c{k}': np.array(sole, 'f4'), f'b{k}': np.array(side_), f'l{k}': flat}
+        else: v = np.c_[v[:, 0], -v[:, 2], v[:, 1]] * .1; v[:, 2] -= v[body0, 2].min(); v[:, :2] -= v[body0, :2].mean(0); v *= tall
         out[f'v{k}'], out[f'f{k}'], out[f'm{k}'] = v.astype('f4'), np.where(F >= 0, mp[F], -1).astype('i4'), np.array(mats); out[f's{k}'] = np.array(st); print(k, sex, race, fit, bag, len(v), len(F), v.max(0).round(2), v.min(0).round(2))
-    os.makedirs(OUT, exist_ok=True); np.savez_compressed(f'{OUT}/people.npz', **out)
-if __name__ == '__main__': bake(sys.argv[1])
+    os.makedirs(OUT, exist_ok=True); np.savez_compressed(f'{OUT}/people_rig.npz' if rigged else f'{OUT}/people.npz', **out)
+if __name__ == '__main__': bake(sys.argv[1], 'rig' in sys.argv[2:])

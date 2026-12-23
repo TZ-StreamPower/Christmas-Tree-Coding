@@ -74,9 +74,11 @@ Windows 上不想手动操作 Blender 时，把 `windows/` 里的两个文件和
 
 - 拖动转视角，点地面走过去，W A S D 或方向键走动，Shift 加速，滚轮或双指变焦。
 - 它是实时画面，没有 Cycles 的完整光线追踪，画质低于 `renders/` 里的终稿。
-- 行人和车辆是静止的。
+- 行人和车辆会动。32 种行人各有 16 根骨骼，步态按标准关节角曲线计算，脚步由走过的距离驱动，着地的脚平均滑动约 0.05 m/s。车辆靠左行驶、跟车、刹车亮灯，遇到行人或镜头会停下。
+- 牛津圆环的红绿灯 80 秒一轮：摄政街放行、牛津街放行、全向行人过街（含对角线）。信号配时是按常见做法设定的，不是实测值；车辆只直行，不转弯。
+- 空格键或“更多”菜单可以暂停。系统设置了“减少动态效果”时，默认是暂停状态。
 
-数据包约 75 MB，不放在仓库里，用三个 `.blend` 重建（需要 Node 22，以及装有 bpy、embreex、scipy、shapely、opencv 的 Python；内存 16 GB）：
+数据包约 77 MB，不放在仓库里，用三个 `.blend` 重建（需要 Node 22，以及装有 bpy、embreex、scipy、shapely、opencv 的 Python；内存 16 GB）：
 
 ```bash
 mkdir -p /tmp/web && (cd /tmp/web && npm i meshoptimizer@1.3.0) && PY=python3 web/build.sh /tmp/london /tmp/web web/viewer/data
@@ -91,7 +93,7 @@ mkdir -p /tmp/web && (cd /tmp/web && npm i meshoptimizer@1.3.0) && PY=python3 we
 - `references/L-series/` L01–L11 原图。
 - `references/streetview/` 补充的 52 张街景照片，附坐标、作者与授权。
 - `references/CREDITS.md` 全部照片署名。
-- `assets/people.npz` 行人网格，由 `src/humans.py` 生成。
+- `assets/people.npz` 行人网格，`assets/people_rig.npz` 带骨骼的行人，都由 `src/humans.py` 生成。
 - `renders/` 渲染结果。
 - `web/` 浏览器漫游版的构建脚本和查看器。
 

@@ -3,6 +3,7 @@ Writes geo.npz: one entry per (mesh, mirrored) with welded corners, plus instanc
 import os, re, sys, numpy as np, bpy
 src, work, zone = sys.argv[1:4]; os.makedirs(work, exist_ok=True); bpy.ops.wm.open_mainfile(filepath=src)
 def arr(c, a, n, t='f4'): x = np.empty(len(c) * n, t); c.foreach_get(a, x); return x.reshape(-1, n) if n > 1 else x
+LAMP = {'sig_red': 'lens'}                                          # signal lamps are lit by the viewer
 mats = {}; V, I, M, H, N = [], [], [], [], []; vo = io = 0; keys = {}; inst = []
 def add(me, mirror, name, world=None):
     global vo, io
@@ -15,10 +16,12 @@ def add(me, mirror, name, world=None):
     F = [(f[lt[lt > i + 1] > i + 2], m[lt[lt > i + 1] > i + 2]) for i, (f, m) in enumerate(F)]; tri = np.concatenate([f for f, _ in F]); tm = np.concatenate([m for _, m in F])
     q = np.c_[lv, np.round(nl * 63).astype('i4'), np.round(uv * 200).astype('i4')]; h = np.ascontiguousarray(q).view([('', q.dtype)] * q.shape[1]).ravel(); _, first, inv = np.unique(h, return_index=True, return_inverse=True)
     v = np.c_[co[lv[first]], nl[first], uv[first]].astype('f4'); t = inv[tri].astype('u4'); p = v[:, :3]; a = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1); ok = a > 1e-9
-    g = np.array([mats.setdefault(re.sub(r'\.\d+$', '', m.name), len(mats)) for m in me.materials] or [mats.setdefault('white', len(mats))])
+    g = np.array([mats.setdefault(LAMP.get(k_ := re.sub(r'\.\d+$', '', m.name), k_), len(mats)) for m in me.materials] or [mats.setdefault('white', len(mats))])
     V.append(v); I.append(t[ok]); M.append(g[np.minimum(tm[ok], len(g) - 1)].astype('u1')); H.append((vo, len(v), io, int(ok.sum()))); N.append(name); vo += len(v); io += int(ok.sum()); return len(H) - 1
 dg = bpy.context.evaluated_depsgraph_get()
+moving = lambda o: o.type == 'MESH' and re.match(r"\('(person|veh)'", o.data.name) or o.type == 'FONT' and any(m and m.name.startswith('blindtext') for m in o.data.materials)
 for o in bpy.data.objects:
+    if moving(o): continue                                          # people and traffic are animated: see m1_movers.py
     w = np.array(o.matrix_world, 'f8')
     if o.type == 'FONT':
         e = o.evaluated_get(dg); me = e.to_mesh()
