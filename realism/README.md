@@ -68,6 +68,22 @@ python src/pack_scene.py /tmp/london/circus.blend london-circus.blend circus
 
 Windows 上不想手动操作 Blender 时，把 `windows/` 里的两个文件和 `london-*.blend` 放在同一个文件夹，双击 `render_all_views.bat`，会渲染全部机位到 `renders/`。
 
+## 浏览器漫游版
+
+`web/viewer/` 是可以在电脑和手机浏览器里走动的版本，三个分区各有白天和黄昏两种光线。渲染器用原生 WebGL2 写成，不依赖第三方库；颜色、环境光和室内灯光从 Blender 场景烘焙而来。
+
+- 拖动转视角，点地面走过去，W A S D 或方向键走动，Shift 加速，滚轮或双指变焦。
+- 它是实时画面，没有 Cycles 的完整光线追踪，画质低于 `renders/` 里的终稿。
+- 行人和车辆是静止的。
+
+数据包约 53 MB，不放在仓库里，用三个 `.blend` 重建（需要 Node 22，以及装有 bpy、embreex、scipy、shapely、opencv 的 Python；内存 16 GB）：
+
+```bash
+mkdir -p /tmp/web && (cd /tmp/web && npm i meshoptimizer@1.3.0) && PY=python3 web/build.sh /tmp/london /tmp/web web/viewer/data
+```
+
+然后在 `web/viewer/` 下启动任意静态文件服务器打开 `index.html`。
+
 ## 目录
 
 - `geo/` 地图数据。米制，原点在 Oxford Circus 中心，x 向东，y 向北。由 `src/fetch_geo.py` 生成。
@@ -77,6 +93,7 @@ Windows 上不想手动操作 Blender 时，把 `windows/` 里的两个文件和
 - `references/CREDITS.md` 全部照片署名。
 - `assets/people.npz` 行人网格，由 `src/humans.py` 生成。
 - `renders/` 渲染结果。
+- `web/` 浏览器漫游版的构建脚本和查看器。
 
 ## 授权
 

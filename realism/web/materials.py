@@ -34,6 +34,7 @@ def params(n):
     elif n in TINT:
         c, r, m, k = TINT[n]; v = re.search(r'var=([\d.]+)', k); p |= dict(color=c, rough=r, metal=m, var=float(v[1]) if v else .25, scale=float(sc[1]) if (sc := re.search(r'scale=([\d.]+)', k)) else 6., coat=1. if 'Coat' in k else 0.)
         if n == 'blind': p['color'] = tuple(x * .55 for x in c)                # behind glass
+        if n in ('room', 'roomfloor'): p['color'] = tuple(x * .4 for x in c)
         if n == 'headlamp': p['emit'] = (1.6, 1.52, 1.36)
         if n == 'tail': p['emit'] = (1.2, .036, .024)
         if n == 'opal': p['emit'] = (.15, .117, .075)

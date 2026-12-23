@@ -57,7 +57,7 @@ float shadow(vec3 n) {
   return v / 5.;
   #endif
 }
-vec3 env(vec3 r, float rough) { vec3 d = normalize(P + r * 26. - uCubeP); return textureLod(tCube, d, rough * uCubeM * 1.25).rgb; }
+vec3 env(vec3 r, float rough) { vec3 d = normalize(P + r * (26. + distance(P, uCam)) - uCubeP); return textureLod(tCube, d, rough * uCubeM * 1.25).rgb; }
 vec4 brick(vec2 p, float w, float h, float off, float m) {      // x: joint cover, y: id, zw: position in the brick
   float r = floor(p.y / h); vec2 q = vec2(p.x + (mod(r, 2.) > .5 ? off * w : 0.), p.y); float c = floor(q.x / w); vec2 f = vec2(q.x - c * w, q.y - r * h), e = min(f, vec2(w, h) - f), fw = max(fwidth(p), vec2(1e-5)); vec2 k = clamp((vec2(m) - e) / fw + .5, 0., 1.) * min(vec2(1.), 2. * m / fw + .15);
   return vec4(max(k.x, k.y), fract(sin(c * 127.1 + r * 311.7) * 43758.5453), f);
@@ -72,7 +72,7 @@ void main() {
   vec2 q = Q3(P); vec3 c = m0.rgb, em = m4.rgb; float rough = m1.x, metal = m1.y, ao = clamp(AO, 0., 1.), spec = .04, mir = 0., trans = 0., near = clamp(1.6 - dist / 14., 0., 1.);
   if (N.z > .75 && P.z < .05 && P.z > -.2) { vec2 g = (P.xy - uGnd.xy) * uGnd.zw; if (all(greaterThan(g, vec2(0.))) && all(lessThan(g, vec2(1.)))) ao = texture(tGnd, g).r; }
   #ifdef GLASS
-  vec2 w = (vec2(N5(q, 1.1), N5(q + 7.3, 1.1)) - .5) * .022; vec3 n = normalize(N + vec3(w, -w.x)); float cs = max(dot(n, V), 0.), F = min(pow(1. - cs, 5.) * .957 + .043, 1.); F = min(F * 1.75 + .015, 1.);
+  vec2 w = (vec2(N2(q, .9), N2(q + 7.3, .9)) - .5) * .011; vec3 n = normalize(N + vec3(w, -w.x)); float cs = max(dot(n, V), 0.), F = min(pow(1. - cs, 5.) * .957 + .043, 1.); F = min(F * 1.75 + .015, 1.);
   vec3 R = reflect(-V, n); vec3 rl = env(R, 0.); float dust = ramp(N7(q, 1.7), .45, .8, 0., .035); vec3 E = amb(N) + uSunE * max(dot(N, uSun), 0.) * .6;
   vec3 col = rl * F + dust * (1. - F) * .55 / PI * E; float T = (1. - F) * (1. - dust) * dot(m0.rgb, vec3(.333)); float fg = exp(-dist * uFogD); o = vec4(mix(uFog * (1. - T), col, fg), T);
   #else
@@ -107,7 +107,7 @@ void main() {
     vec2 p = P.xy; float pud = ty == 5 ? ramp(N5(p, .55), .69 - .15 * uWet, .77 - .12 * uWet, 0., 1.) : ramp(N5(p, .32) * .75 + N5(p, 1.7) * .25, .64 - .20 * uWet, .73 - .17 * uWet, 0., 1.), damp = max(pud, .58 * uWet); c *= mix(1., .45, damp); rough = mix(mix(rough, .28, damp), .035, pud); mir = damp; N = normalize(mix(N, vec3(0., 0., 1.), pud)); spec = .03;
   }
   #endif
-  float in_ = m3.w; if (m1.y == 0. && ty >= 1 && ty <= 6) in_ = 0.; vec3 E = amb(N); if (in_ > 0.) E = E * in_ + vec3(1., .9, .76) * AO * AO * 4.; else E *= mix(ao, 1., .12);
+  float in_ = m3.w; if (m1.y == 0. && ty >= 1 && ty <= 6) in_ = 0.; vec3 E = amb(N); if (in_ > 0.) E = E * in_ + vec3(1., .9, .76) * AO * AO * 6.5; else E *= mix(ao, 1., .12);
   float nl = dot(N, uSun), sh = (nl > 0. || trans > 0.) ? shadow(nl > 0. || trans == 0. ? G : -G) : 0.; vec3 S = uSunE * sh; vec3 dif = c * (1. - metal);
   vec3 col = dif / PI * (E + S * max(nl, 0.) * (1. - trans)); if (trans > 0.) col += dif * vec3(1.6, 1.9, .9) / PI * trans * (S * max(-nl, 0.) + amb(-N) * ao);
   #ifndef SIMPLE

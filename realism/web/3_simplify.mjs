@@ -4,7 +4,7 @@ const [dir, part = '0/1'] = process.argv.slice(2), [pi, pn] = part.split('/').ma
 const { MeshoptSimplifier: S } = await import(path.resolve(dir, '../node_modules/meshoptimizer/index.js')); await S.ready;
 const buf = (f, T) => { const b = fs.readFileSync(`${dir}/${f}`); return new T(b.buffer, b.byteOffset, b.byteLength / T.BYTES_PER_ELEMENT); };
 const V = buf('V.bin', Float32Array), I = buf('I.bin', Uint32Array), M = buf('M.bin', Uint8Array), P = JSON.parse(fs.readFileSync(`${dir}/plan.json`));
-const ERR = [.014, .085, .30], id = n => P.mats.indexOf(n), INDOOR = new Set(['room', 'roomfloor', 'blind', 'shopwall', 'shoplamp', 'lamp', 'cloth1', 'cloth2', 'cloth3', 'cloth4', 'shopwarm', 'shopdark'].map(id)), LEAF = id('leaf'), KEEP = [.30, .12, .04];
+const ERR = [.014, .06, .30], TEXT = new Set(['blindtext', 'signwhite', 'signblue', 'signred']), id = n => P.mats.indexOf(n), INDOOR = new Set(['room', 'roomfloor', 'blind', 'shopwall', 'shoplamp', 'lamp', 'cloth1', 'cloth2', 'cloth3', 'cloth4', 'shopwarm', 'shopdark'].map(id)), LEAF = id('leaf'), KEEP = [.30, .12, .04];
 const UVS = new Set(P.mats.flatMap((m, i) => /^(stone|stone_warm|stone_white|stone_old|terracotta_buff|brick|brick_yellow|slate|slate_green|poster\d)$/.test(m) ? [i] : [])), CLOTH = new Set(P.mats.flatMap((m, i) => /^cloth/.test(m) ? [i] : [])), IRON = id('black');
 function weld(v, i, L, k) {                                      // far levels: flat shading from derivatives, so corners share vertices
   const uv = UVS.has(k) && (L < 2 || /poster/.test(P.mats[k])), n = v.length / 8, map = new Map(), r = new Uint32Array(n), w = []; let c = 0;
@@ -44,7 +44,7 @@ P.geoms.forEach((g, gi) => {
   for (let L = g.fine; L < 3; L++) {
     const vs = [], is = []; let nv = 0, ni = 0;
     for (const [k, s] of by) {
-      if (L === 2 && INDOOR.has(k) || L > 0 && CLOTH.has(k)) continue; let v, i, e = ERR[L] * (SOFT(g.name) ? .6 : CLOTH.has(k) ? 6 : 1);
+      if (L === 2 && INDOOR.has(k) || L > 0 && CLOTH.has(k)) continue; let v, i, e = TEXT.has(P.mats[k]) ? [.003, .012, .06][L] : ERR[L] * (SOFT(g.name) ? .6 : CLOTH.has(k) ? 6 : 1);
       if (k === LEAF) [v, i] = leaves(s, KEEP[L]);
       else {
         [v, i] = weld(Float32Array.from(s.v), Uint32Array.from(s.i), L, k); const n = v.length / 8, at = new Float32Array(n * 5); for (let a = 0; a < n; a++) at.set(v.subarray(a * 8 + 3, a * 8 + 8), a * 5);
