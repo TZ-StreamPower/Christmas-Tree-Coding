@@ -31,6 +31,8 @@ def params(n):
     elif n.startswith('poster'): i = int(n[6:]) - 1; p |= dict(type=7, color=POSTER[i][0], tex=POSTER[i][1], emit=tuple(x * 1.15 for x in POSTER[i][2]), scale=i)
     elif n in GLASS: p |= dict(type=8, color=GLASS[n], rough=.02)
     elif n in EMIT: c, s = EMIT[n]; p |= dict(type=9, color=c, emit=tuple(x * s for x in c))
+    elif n.startswith('indicator_'): p |= dict(color=(.55, .2, .02), rough=.2, emit=(4.2, 1.5, .08), soot=2. if n.endswith('l') else 3.)      # lit by the turn signal of that side
+    elif n == 'figure': p |= dict(color=(.80, .80, .79), rough=.75, var=0.)      # white scale figures
     elif n in TINT:
         c, r, m, k = TINT[n]; v = re.search(r'var=([\d.]+)', k); p |= dict(color=c, rough=r, metal=m, var=float(v[1]) if v else .25, scale=float(sc[1]) if (sc := re.search(r'scale=([\d.]+)', k)) else 6., coat=1. if 'Coat' in k else 0.)
         if n.startswith(('p_', 'bag_')): p['layer'] = 1                          # cloth: the viewer varies its tint from person to person

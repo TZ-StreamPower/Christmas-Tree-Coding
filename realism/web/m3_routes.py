@@ -38,13 +38,44 @@ def lane(*sec):
         P.append(p)
     l = LineString(np.concatenate(P)).intersection(area.buffer(-5)); l = max(getattr(l, 'geoms', [l]), key=lambda g: g.length); m = int(l.length / 1.5); p = np.array([l.interpolate(i / m, normalized=True).coords[0] for i in range(m + 1)]); p0 = p.copy(); shapely.prepare(R); edge = R.boundary
     for it in range(420):                                        # smooth, stay near the mapped line, keep the swept width off kerbs and refuges
-        s = p.copy(); s[1:-1] += .5 * (p[:-2] + p[2:] - 2 * p[1:-1]); s += .012 * (p0 - s); g = shapely.points(s); d = shapely.distance(edge, g); near = np.array([edge.interpolate(edge.project(x)).coords[0] for x in g]) if it % 7 == 0 else near; v = s - near; e = np.hypot(*v.T); push = np.clip(1.62 - d, 0, .25); s += v / np.maximum(e, 1e-6)[:, None] * push[:, None] * .5; s[[0, -1]] = p0[[0, -1]]; p = s
+        s = p.copy(); s[1:-1] += .5 * (p[:-2] + p[2:] - 2 * p[1:-1]); s += .012 * (p0 - s); g = shapely.points(s); d = shapely.distance(edge, g); near = np.array([edge.interpolate(edge.project(x)).coords[0] for x in g]) if it % 7 == 0 else near; v = s - near; e = np.hypot(*v.T); push = np.clip(1.44 - d, 0, .25); s += v / np.maximum(e, 1e-6)[:, None] * push[:, None] * .5; s[[0, -1]] = p0[[0, -1]]; p = s
     d = shapely.distance(edge, shapely.points(p)); return p, float(d[4:-4].min())
+# side streets, from the main road outwards: (points, 'out' traffic leaves by it, 'in' traffic arrives by it); turns: from, to, 1 left / -1 right, share of the vehicles that may turn
+SIDE = dict(circus={}, selfridges=dict(dukeN=([(-654.2, -132.6), (-678, -61), (-693, -18)], 'out'), orchard=([(-824, -168.7), (-858, -55), (-866, -30)], 'in'), audley=([(-824, -168.7), (-812, -211), (-793, -271)], 'in'), dukeS=([(-654.2, -132.6), (-626, -222)], 'out')),
+ quadrant=dict(sack=([(262.1, -532.5), (245.8, -536.1), (221.8, -544.2), (216, -546.1), (220.3, -553.1), (306.1, -694), (311.9, -703.1)], 'out'), glass=([(270, -532), (325, -514)], 'in')))[zone]
+TURNS = dict(circus=[('N', 'W', 1, .22), ('S', 'E', 1, .22), ('E', 'N', 1, .25), ('W', 'S', 1, .25), ('S', 'W', -1, .22), ('E', 'S', -1, .22)],
+ selfridges=[('E', 'dukeN', 1, .3), ('W', 'dukeS', 1, .22), ('W', 'dukeN', -1, .22), ('orchard', 'E', 1, 1), ('audley', 'W', 1, 1)],
+ quadrant=[('W', 'sack', 1, .25), ('E', 'sack', -1, .25), ('glass', 'E', 1, 1)])[zone]
 lanes = {}
 for k, sec in Z['lanes'].items():
     p, d = lane(*sec); s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; e = dict(p=np.round(p, 2).tolist(), stop=None); lanes[k] = e
     if k in Z['stops']: x = LineString(p).intersection(LineString(Z['stops'][k]).buffer(.6)); e['stop'] = round(LineString(p).project(x.centroid) - .4, 2)
     print(zone, 'lane', k, 'length', round(s[-1]), 'least distance to a kerb', round(d, 2), 'stop', e['stop'])
+CAR = dict(L=5.3, W=2.0, f=1.7, r=-1.55); turns = []
+def sweep(l, s0, s1):                                            # least room to a kerb while the axles follow the line
+    s = np.arange(s0, s1, .4); f, r = [np.array([l.interpolate(v + e).coords[0] for v in s]) for e in (CAR['f'], CAR['r'])]; u = (f - r) / np.hypot(*(f - r).T)[:, None]; nn = np.c_[-u[:, 1], u[:, 0]]; c = r - u * CAR['r']; q = np.concatenate([c + u * a * CAR['L'] / 2 + nn * b * CAR['W'] / 2 for a in (-1, -.3, .3, 1) for b in (-1, 1)]); g = shapely.points(q); return float(np.where(shapely.contains_properly(R, g), 1, -1).__mul__(shapely.distance(R.boundary, g)).min())
+for k, (pts, way) in SIDE.items():
+    l = max((lambda g: getattr(g, 'geoms', [g]))(LineString(pts).intersection(area.buffer(-3))), key=lambda g: g.length); p = np.array(l.coords); u = p[0] - p[1]; p = np.r_[[p[0] + u / np.hypot(*u) * 14], p]; l = LineString(p); m = int(l.length / 1.5); p = np.array([l.interpolate(i / m, normalized=True).coords[0] for i in range(m + 1)]); shapely.prepare(R)
+    for it in range(300):                                        # the mapped lines bend sharply: smooth, then centre between the kerbs
+        s = p.copy(); s[1:-1] += .5 * (p[:-2] + p[2:] - 2 * p[1:-1]); t = np.gradient(s, axis=0); t /= np.hypot(*t.T)[:, None]; nn = np.c_[-t[:, 1], t[:, 0]]; dl, dr = [shapely.distance(R.boundary, shapely.points(s + nn * e)) for e in (.3, -.3)]; far = np.arange(len(s)) > 12; s += nn * (np.clip(dl - dr, -.1, .1) * far)[:, None]; p = s
+    SL = LineString(p); print(zone, 'side', k, 'length', round(SL.length), 'room', round(sweep(SL, 24, SL.length - 4), 2))
+    lanes[k] = dict(p=np.round(p if way == 'out' else p[::-1], 2).tolist(), stop=None, side=way)
+def turn(a, b, side, share):
+    A, B = LineString(lanes[a]['p']), LineString(lanes[b]['p']); X0 = A.intersection(B); X0 = getattr(X0, 'geoms', [X0])[0]; sa, sb = A.project(X0), B.project(X0); best = None
+    for da in np.arange(4, 17, 1):
+        for db in np.arange(4, 17, 1):
+            if max(da, db) > 1.9 * min(da, db): continue
+            p0, p1 = [np.array(v.coords[0]) for v in (A.interpolate(sa - da), B.interpolate(sb + db))]; ta, tb = [np.array(v.interpolate(w + .5).coords[0]) - np.array(v.interpolate(w - .5).coords[0]) for v, w in ((A, sa - da), (B, sb + db))]
+            t = np.linspace(0, 1, 25)[:, None]; c0, c1 = p0 + ta * da * .62, p1 - tb * db * .62; P = (1 - t) ** 3 * p0 + 3 * t * (1 - t) ** 2 * c0 + 3 * t * t * (1 - t) * c1 + t ** 3 * p1; d1 = np.diff(P, axis=0); an = np.unwrap(np.arctan2(d1[:, 1], d1[:, 0])); rad = float((np.hypot(*d1.T)[1:] / np.maximum(abs(np.diff(an)), 1e-6)).min())
+            pre = [A.interpolate(v).coords[0] for v in np.arange(sa - da - 14, sa - da - .2, 1)]; post = [B.interpolate(v).coords[0] for v in np.arange(sb + db + 1, min(sb + db + 14, B.length), 1)]; l = LineString(np.r_[pre, P, post]); room_ = sweep(l, 4, l.length - 4); q = min(rad, 11) + 14 * min(room_, .3)
+            if best is None or q > best[0]: best = (q, rad, room_, sa - da, sb + db, P)
+    _, rad, room_, s0, s1, P = best; C_ = LineString(P); con, hold = [], None
+    for k, e in lanes.items():                                   # where the curve comes near another lane
+        if k == a or e.get('side'): continue
+        l = LineString(e['p']); v = np.arange(0, C_.length + .1, .25); d = np.array([l.distance(C_.interpolate(x)) for x in v]); i = np.nonzero(d < 2.45)[0]
+        if len(i): w = [l.project(C_.interpolate(v[j])) for j in i]; con.append([k, round(min(w) - 2, 1), round(s1 + 4 if k == b else max(w) + 2, 1), round(float(v[i[-1]]), 1)]); hold = min(hold if hold is not None else 1e9, float(v[i[0]]) - .5)
+    turns.append(dict(a=a, b=b, side=side, share=share, s0=round(s0, 2), s1=round(s1, 2), p=np.round(P, 2).tolist(), v=round(min(5.5, math.sqrt(1.9 * rad)), 2), hold=None if hold is None else round(s0 + hold, 2), con=con)); print(zone, 'turn', a, b, 'radius', round(rad, 1), 'room', round(room_, 2), 'hold', turns[-1]['hold'], 'conflicts', con)
+for t in TURNS: turn(*t)
 # ---- obstacles from the simplified scene
 P = json.load(open(f'{work}/plan.json')); G = {g['g']: g for g in json.load(open(f'{work}/s0.json'))}; V = np.fromfile(f'{work}/sv0.bin', 'f4').reshape(-1, 9); I = np.fromfile(f'{work}/si0.bin', 'u4'); hit = np.zeros((n, n), bool); sig = []
 for g, *A in P['inst']:
@@ -106,11 +137,14 @@ for i in rng.permutation(len(xx)):
     a = math.atan2(gy[yy[i], xx[i]], gx[yy[i], xx[i]]); u = p + np.array([-math.sin(a), math.cos(a)]) * .95; j = ((u - o) / q).astype(int)
     if rng.random() < .45 and pave[j[1], j[0]]: idle += [[*p, a + 1.25], [*u, a - 1.25]]
     else: idle.append([*p, a + rng.uniform(-.7, .7)])
-pk = lambda b: base64.b64encode(gzip.compress(np.packbits(b, axis=1, bitorder='little').tobytes(), 9)).decode(); data = dict(lanes=lanes, signals=sig, routes=routes, stairs=stairs, idle=[[round(float(v), 2) for v in e] for e in idle], cross={k: [[round(v, 2) for v in p] for p in l.coords] for k, l in X_.items()}, grid=dict(o=[float(v) for v in o], q=q, n=n, free=pk(free), road=pk(onroad)))
+pk = lambda b: base64.b64encode(gzip.compress(np.packbits(b, axis=1, bitorder='little').tobytes(), 9)).decode(); data = dict(lanes=lanes, turns=turns, signals=sig, routes=routes, stairs=stairs, idle=[[round(float(v), 2) for v in e] for e in idle], cross={k: [[round(v, 2) for v in p] for p in l.coords] for k, l in X_.items()}, grid=dict(o=[float(v) for v in o], q=q, n=n, free=pk(free), road=pk(onroad)))
 json.dump(data, open(f'{out}/{zone}-move.json', 'w')); print(zone, 'signals', len(sig), 'idle', len(idle), 'file', os.path.getsize(f'{out}/{zone}-move.json') // 1000, 'kB')
 if len(sys.argv) > 4:
     im = np.full((n, n, 3), 255, 'u1'); im[onroad] = 190; im[free & ~onroad] = (205, 235, 205); im[free & onroad] = (170, 220, 235); im[solid] = (120, 130, 150); im = im[::-1].copy(); px = lambda p: np.c_[(np.asarray(p)[:, 0] - o[0]) / q, n - (np.asarray(p)[:, 1] - o[1]) / q].astype(int)
     for k, l in lanes.items(): cv2.polylines(im, [px(l['p'])], False, (0, 0, 220), 2)
+    for t in turns: cv2.polylines(im, [px(t['p'])], False, (0, 150, 0), 2)
+    for k, l in lanes.items():
+        if l.get('side'): print(k, 'solid cells on the way', int(sum(hit[int((y - o[1]) / q) + j, int((x - o[0]) / q) + i] for x, y in l['p'][10:] if abs(x - c0[0]) < Z['reach'] and abs(y - c0[1]) < Z['reach'] for i in range(-4, 5) for j in range(-4, 5))))
     for i, r in enumerate(routes): cv2.polylines(im, [px(np.array(r['p']) + (i % 4) * .15)], False, [(200, 60, 0), (0, 130, 0), (160, 0, 160), (0, 140, 200)][i % 4], 1)
     for e in idle: cv2.circle(im, tuple(map(int, px([e[:2]])[0])), 3, (0, 0, 0), -1)
     cv2.imwrite(sys.argv[4], im)

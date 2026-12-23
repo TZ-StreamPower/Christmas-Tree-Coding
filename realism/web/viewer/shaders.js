@@ -57,7 +57,7 @@ uniform sampler2D tMat, tNoise; uniform sampler2DArray tAlb, tNrm; uniform sampl
 uniform sampler2DShadow tSh0, tSh1; uniform mat4 uSM0, uSM1; uniform vec2 uShR; uniform vec3 uSkyUp; uniform sampler2D tGnd; uniform vec4 uGnd; uniform float uFrame, uWet, uDusk; uniform sampler2D tMirror; uniform vec2 uRes;
 uniform sampler2DShadow tSh2; uniform mat4 uSM2; uniform float uSh2R; uniform sampler2D tDyn; uniform vec4 uDyn;      // shadows and ground light of whatever moves
 #ifdef MOVER
-flat in vec4 EX;                                                     // fade, brake light, tint
+flat in vec4 EX;                                                     // fade, brake light, tint, turn signal
 #endif
 float ramp(float v, float a, float b, float c, float d) { return mix(c, d, clamp((v - a) / (b - a), 0., 1.)); }
 vec2 nq; vec2 Q3(vec3 p) { return vec2(p.x * .82 + p.y * .57 + p.z * .31, p.z * .93 - p.x * .37 + p.y * .44); }   // slanted projection: no stretching on walls or floors
@@ -106,7 +106,7 @@ void main() {
   #else
   if (ty == 9) { o = vec4(mix(uFog, min(em, vec3(6.)), exp(-dist * uFogD)), 1.); return; }
   #ifdef MOVER
-  if (ty == 0) { em *= 1. + m2.x * (EX.y - 1.); if (m2.y > .5) { vec3 k = fract(EX.z * vec3(7.13, 13.7, 29.1)); c = min(c * (.6 + .66 * k.x) * vec3(.88 + .24 * k.y, .93 + .14 * k.z, 1.12 - .24 * k.y), .8); } float a = N5(vec2(UV * 3.), m1.w); c *= 1. + (a - .5) * m1.z; }
+  if (ty == 0) { em *= m2.x < 1.5 ? 1. + m2.x * (EX.y - 1.) : step(.5, (m2.x < 2.5 ? 1. : -1.) * EX.w); if (m2.y > .5) { vec3 k = fract(EX.z * vec3(7.13, 13.7, 29.1)); c = min(c * (.6 + .66 * k.x) * vec3(.88 + .24 * k.y, .93 + .14 * k.z, 1.12 - .24 * k.y), .8); } float a = N5(vec2(UV * 3.), m1.w); c *= 1. + (a - .5) * m1.z; }
   else if (ty == 8) { c = vec3(.02); rough = .03; spec = .09; }
   #else
   if (ty == 7) { vec2 u = (UV + m1.w * vec2(3.7, 1.3)) * vec2(.42, .30); u += (vec2(N2(u, 1.), N2(u + 3.1, 1.)) - .5) * 1.1; float f = N2(u, 1.); vec3 k = mix(m0.rgb, m3.rgb, ramp(f, .38, .62, 0., 1.)); k = mix(k, em / 1.15, ramp(f, .56, .60, 0., .9)); o = vec4(mix(uFog, k * 1.15, exp(-dist * uFogD)), 1.); return; }
