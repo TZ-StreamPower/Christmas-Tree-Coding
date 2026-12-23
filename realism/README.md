@@ -66,6 +66,8 @@ python src/scene.py hero --zone circus --w 1920 --h 1080 --spp 40 --rot 60
 python src/pack_scene.py /tmp/london/circus.blend london-circus.blend circus
 ```
 
+Windows 上不想手动操作 Blender 时，把 `windows/` 里的两个文件和 `london-*.blend` 放在同一个文件夹，双击 `render_all_views.bat`，会渲染全部机位到 `renders/`。
+
 ## 目录
 
 - `geo/` 地图数据。米制，原点在 Oxford Circus 中心，x 向东，y 向北。由 `src/fetch_geo.py` 生成。
