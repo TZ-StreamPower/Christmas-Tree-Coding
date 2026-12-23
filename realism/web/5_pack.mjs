@@ -20,8 +20,8 @@ const geoms = G.map(g => {
     const f = g.fine + k === 0 ? 'fine' : 'base', ve = E.encodeVertexBuffer(new Uint8Array(v, 0, n * 16), n, 16), ie = E.encodeIndexBuffer(new Uint8Array(idx.buffer), ni, 4); return [n, ni, tr.length, ...put(f, ve), ...put(f, ie)];
   }) };
 });
-const inst = new Float32Array(P.inst.flat()), extra = [['inst', new Uint8Array(inst.buffer)], ['walk', fs.readFileSync(`${dir}/walk.bin`)], ['day', fs.readFileSync(`${dir}/vol_day.bin`)], ['dusk', fs.readFileSync(`${dir}/vol_dusk.bin`)]], ex = {}; for (const [k, b] of extra) ex[k] = put('base', new Uint8Array(b));
-const head = { zone, geoms, mats: P.mats, instances: P.inst.length, extra: ex, walk: JSON.parse(fs.readFileSync(`${dir}/walk.json`)), vol };
-fs.writeFileSync(`${out}/${zone}.json`, JSON.stringify(head));
-for (const f of ['base', 'fine']) { const b = Buffer.concat(files[f]), z = zlib.gzipSync(b, { level: 9 }); fs.writeFileSync(`${out}/${zone}-${f}.bin`, z); console.log(zone, f, (b.length / 1e6).toFixed(1), 'MB raw,', (z.length / 1e6).toFixed(1), 'MB gz'); }
-console.log('header', (fs.statSync(`${out}/${zone}.json`).size / 1e6).toFixed(2), 'MB');
+const inst = new Float32Array(P.inst.flat()), extra = [['inst', new Uint8Array(inst.buffer)], ['walk', fs.readFileSync(`${dir}/walk.bin`)], ['day', fs.readFileSync(`${dir}/vol_day.bin`)], ['dusk', fs.readFileSync(`${dir}/vol_dusk.bin`)], ['gnd', fs.readFileSync(`${dir}/gnd.bin`)]], ex = {}; for (const [k, b] of extra) ex[k] = put('base', new Uint8Array(b));
+const head = { zone, geoms, mats: P.mats, instances: P.inst.length, extra: ex, walk: JSON.parse(fs.readFileSync(`${dir}/walk.json`)), vol, gnd: JSON.parse(fs.readFileSync(`${dir}/gnd.json`)) };
+head.bytes = {};
+for (const f of ['base', 'fine']) { const b = Buffer.concat(files[f]), z = zlib.gzipSync(b, { level: 9 }); fs.writeFileSync(`${out}/${zone}-${f}.bin`, z); head.bytes[f] = z.length; console.log(zone, f, (b.length / 1e6).toFixed(1), 'MB raw,', (z.length / 1e6).toFixed(1), 'MB gz'); }
+fs.writeFileSync(`${out}/${zone}.json`, JSON.stringify(head)); console.log('header', (fs.statSync(`${out}/${zone}.json`).size / 1e6).toFixed(2), 'MB');

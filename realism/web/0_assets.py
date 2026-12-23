@@ -6,7 +6,7 @@ for i, t in enumerate(LAYERS):
     rd = lambda m: cv2.resize(cv2.imread(f'{T}/{t}/{m}.jpg'), (1024, 1024), interpolation=cv2.INTER_AREA)
     n, r = rd('nor'), rd('rough'); w(f'a{i}', rd('diff'), 84); w(f'n{i}', np.dstack([r[:, :, 0], n[:, :, 1], n[:, :, 2]]), 84)      # RGB = normal x, normal y, roughness
 for n, f, k in (('day', 'kloofendal_48d_partly_cloudy_puresky', 1), ('dusk', 'kloppenheim_06_puresky', 1)):
-    h = cv2.imread(f'{T}/sky/{f}.hdr', cv2.IMREAD_UNCHANGED).astype('f4'); h = cv2.resize(h, (4096, 2048), interpolation=cv2.INTER_AREA)[:1088]; m = 8.; e = np.sqrt(np.clip(h / m, 0, 1)); w(f'sky_{n}', (e * 255 + .5).astype('u1'), 90)
+    h = cv2.imread(f'{T}/sky/{f}.hdr', cv2.IMREAD_UNCHANGED).astype('f4'); h = cv2.resize(h, (4096, 2048), interpolation=cv2.INTER_AREA)[:1088]; m = 2.; e = np.sqrt(np.clip(h / m, 0, 1)); w(f'sky_{n}', (e * 255 + .5).astype('u1'), 97)
 rng = np.random.default_rng(2); N = 512
 def fbm(per, octs, rough):
     tot = np.zeros((N, N)); amp = 1.; y, x = np.mgrid[0:N, 0:N] / N

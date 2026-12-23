@@ -12,7 +12,7 @@ PBR = dict(slate=(1, .4, (.62, .64, .70), .6, .8, 3), slate_green=(1, .42, (.78,
 src = open(os.path.join(T, '..', 'src', 'materials.py')).read(); TINT = {}
 num = r'\(([\d., ]+)\)'
 for m in re.finditer(r"'(\w+)': lambda: tinted\('\w+', " + num + r", ([\d.]+)(?:, ([\d.]+))?([^)]*)", src): TINT[m[1]] = (tuple(float(x) for x in m[2].split(',')), float(m[3]), float(m[4] or 0), m[5])
-for m in re.finditer(r"(\w+)=\(\(([\d., ]+)\), ([\d.]+)\)", src): TINT[m[1]] = (tuple(float(x) for x in m[2].split(',')), .22, float(m[3]), 'Coat scale=3')
+for m in re.finditer(r"(\w+)=\(\(([\d., ]+)\), ([\d.]+)\)", src): TINT[m[1]] = (tuple(float(x) for x in m[2].split(',')), .22, float(m[3]), 'Coat var=.04 scale=3')
 for m in re.finditer(r"\b((?:p|bag)_\w+)=\(([\d., ]+)\)", src): TINT[m[1]] = (tuple(float(x) for x in m[2].split(',')), .88, 0, 'var=.16, scale=30')
 for k, c in dict(hair1=(.018, .012, .009), hair2=(.10, .055, .028), hair_grey=(.38, .37, .35), hair3=(.24, .155, .075)).items(): TINT[k] = (c, .55, 0, 'var=.35, scale=45')
 for k, c in dict(skin1=(.47, .275, .195), skin2=(.43, .27, .17), skin3=(.10, .052, .032)).items(): TINT[k] = (c, .5, 0, 'var=.08, scale=25')
@@ -20,7 +20,7 @@ EMIT = {m[1]: (tuple(float(x) for x in m[2].split(',')), float(m[3])) for m in r
 EMIT |= {'signred': ((.75, .02, .015), 1.1), 'signblue': ((.01, .035, .32), 1.1), 'signwhite': ((1, .98, .94), 1.5), 'shoplamp': ((1, .90, .76), 22), 'lamp': ((1, .84, .64), 5)}
 POSTER = [((.62, .55, .46), (.24, .16, .11), (.75, .70, .62)), ((.10, .16, .26), (.42, .52, .60), (.72, .38, .22)), ((.55, .10, .08), (.24, .03, .03), (.80, .66, .52)), ((.70, .70, .68), (.38, .40, .42), (.06, .06, .07)), ((.60, .42, .12), (.78, .66, .40), (.12, .10, .08)), ((.08, .14, .10), (.28, .36, .22), (.70, .66, .54))]
 GLASS = dict(glass=(.86, .91, .89), shopglass=(.95, .97, .96), busglass=(.52, .56, .55), busglass_o=(.3, .33, .33))
-INDOOR = dict(room=.14, roomfloor=.14, blind=.0, shopwall=.95, shopwarm=.8, shopdark=.6, cloth1=.8, cloth2=.8, cloth3=.8, cloth4=.8, bus_cream=.35, seat=.3, bus_floor=.3)
+INDOOR = dict(timber=.4, room=.07, roomfloor=.07, shopwall=.07, shopwarm=.07, shopdark=.07, cloth1=.07, cloth2=.07, cloth3=.07, cloth4=.07, bus_cream=.3, seat=.3, bus_floor=.3)   # share of outdoor light; the rest comes from baked lamps
 LIFT = dict(asphalt_patch=1, buslane=1, buff=1, iron=2, paint=3, paint_yellow=3, paint_red=3)
 def params(n):
     p = dict(name=n, type=0, color=(.5, .5, .5), rough=.6, metal=0., var=.15, soot=0., scale=1., layer=0, tex=(1, 1, 1), sat=1., emit=(0, 0, 0), indoor=INDOOR.get(n, 0.), lift=LIFT.get(n, 0), coat=0.)
@@ -33,6 +33,7 @@ def params(n):
     elif n in EMIT: c, s = EMIT[n]; p |= dict(type=9, color=c, emit=tuple(x * s for x in c))
     elif n in TINT:
         c, r, m, k = TINT[n]; v = re.search(r'var=([\d.]+)', k); p |= dict(color=c, rough=r, metal=m, var=float(v[1]) if v else .25, scale=float(sc[1]) if (sc := re.search(r'scale=([\d.]+)', k)) else 6., coat=1. if 'Coat' in k else 0.)
+        if n == 'blind': p['color'] = tuple(x * .55 for x in c)                # behind glass
         if n == 'headlamp': p['emit'] = (1.6, 1.52, 1.36)
         if n == 'tail': p['emit'] = (1.2, .036, .024)
         if n == 'opal': p['emit'] = (.15, .117, .075)

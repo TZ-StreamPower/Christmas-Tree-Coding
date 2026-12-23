@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>伦敦西区实景漫游</title>
+<meta name="claude:search" content="可在浏览器中自由走动的三维伦敦街景：牛津圆环、摄政街弧廊和塞尔福里奇百货一段的牛津街。支持白天与黄昏雨后两种光线、预设机位、屋顶俯瞰和自动漫步，电脑和手机都能打开。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="三维街景。拖动转动视角，点击地面走过去，W A S D 或方向键走动。"></canvas>
+<img id="poster" alt="">
+<header><h1>伦敦西区实景漫游</h1><p id="where"></p></header>
+<div id="load" role="status"><div id="bar"><i></i></div><span id="loadtext">正在载入</span></div>
+<p id="hint" hidden></p>
+<div id="goal" hidden></div>
+<div id="stick" hidden aria-hidden="true"><i></i></div>
+<div id="menu" role="menu" hidden></div>
+<nav id="dock" aria-label="场景控制">
+  <div id="zones" role="group" aria-label="区域"></div>
+  <div id="tools">
+    <button id="spots" aria-haspopup="menu" aria-expanded="false">机位</button>
+    <button id="time" aria-pressed="false">黄昏</button>
+    <button id="air" aria-pressed="false">俯瞰</button>
+    <button id="stroll" aria-pressed="false">自动漫步</button>
+    <button id="more" aria-haspopup="menu" aria-expanded="false" aria-label="更多设置">更多</button>
+  </div>
+</nav>
+<div id="fail" hidden><p></p><button id="retry">重新载入</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

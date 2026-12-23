@@ -30,20 +30,22 @@ const LIGHT = `
 const float PI = 3.14159265;
 uniform vec3 uCam, uSun, uSunE, uFog; uniform float uFogD, uSkyK; uniform vec2 uSkyR;
 uniform sampler2D tSky;
-vec3 skyAt(vec3 d) { vec2 r = vec2(d.x * uSkyR.x - d.y * uSkyR.y, d.x * uSkyR.y + d.y * uSkyR.x); float u = -atan(r.y, r.x) / (2. * PI) + .5, v = (.5 - asin(clamp(d.z, -1., 1.)) / PI) * (2048. / 1088.); vec3 c = textureLod(tSky, vec2(u, min(v, .955)), 0.).rgb; return c * c * 8. * uSkyK; }
+vec3 skyAt(vec3 d) { vec2 r = vec2(d.x * uSkyR.x - d.y * uSkyR.y, d.x * uSkyR.y + d.y * uSkyR.x); float u = -atan(r.y, r.x) / (2. * PI) + .5, v = (.5 - asin(clamp(d.z, -1., 1.)) / PI) * (2048. / 1088.); vec3 c = textureLod(tSky, vec2(u, min(v, .955)), 0.).rgb; return c * c * 2. * uSkyK; }
 `;
 export const skyVS = HEAD + `uniform mat4 uInv; out vec3 D; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); vec4 a = uInv * vec4(p, 1., 1.), b = uInv * vec4(p, -1., 1.); D = a.xyz / a.w - b.xyz / b.w; gl_Position = vec4(p, .9999999, 1.); }`;
 export const skyFS = HEAD + LIGHT + `in vec3 D; out vec4 o;
-void main() { vec3 d = normalize(D); vec3 c = skyAt(d); if (d.z < .0) { float t = uCam.z / max(-d.z, 1e-4); c = mix(vec3(.10, .10, .098) / PI * (uSunE * uSun.z + uFog * 2.2), uFog, 1. - exp(-t * uFogD * 3.)); } o = vec4(c, 1.); }`;
+uniform float uFrame; float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+void main() { vec3 d = normalize(D); float a = 6.2832 * fract(ign(gl_FragCoord.xy) + uFrame * .618034), k = fract(ign(gl_FragCoord.yx + 31.) + uFrame * .7548777); vec3 c = skyAt(normalize(d + vec3(cos(a), sin(a) * .7, sin(a)) * k * .0045));   // small random offsets hide 8-bit steps
+  if (d.z < .0) { float t = uCam.z / max(-d.z, 1e-4); c = mix(vec3(.10, .10, .098) / PI * (uSunE * uSun.z + uFog * 2.2), uFog, 1. - exp(-t * uFogD * 3.)); } o = vec4(c, 1.); }`;
 
 export const sceneFS = (def = '') => HEAD + def + LIGHT + `
 in vec3 P; in vec3 vN; in vec2 UV; in float AO; flat in int MT; out vec4 o;
 uniform sampler2D tMat, tNoise; uniform sampler2DArray tAlb, tNrm; uniform sampler3D tV0, tV1; uniform vec4 uVol, uVolD; uniform samplerCube tCube; uniform vec3 uCubeP; uniform float uCubeM;
-uniform sampler2DShadow tSh0, tSh1; uniform mat4 uSM0, uSM1; uniform vec2 uShR; uniform float uFrame, uWet, uDusk; uniform sampler2D tMirror; uniform vec2 uRes;
+uniform sampler2DShadow tSh0, tSh1; uniform mat4 uSM0, uSM1; uniform vec2 uShR; uniform vec3 uSkyUp; uniform sampler2D tGnd; uniform vec4 uGnd; uniform float uFrame, uWet, uDusk; uniform sampler2D tMirror; uniform vec2 uRes;
 float ramp(float v, float a, float b, float c, float d) { return mix(c, d, clamp((v - a) / (b - a), 0., 1.)); }
 vec2 nq; vec2 Q3(vec3 p) { return vec2(p.x * .82 + p.y * .57 + p.z * .31, p.z * .93 - p.x * .37 + p.y * .44); }   // slanted projection: no stretching on walls or floors
 float N5(vec2 q, float s) { return texture(tNoise, q * s / 16.).r; } float N2(vec2 q, float s) { return texture(tNoise, q * s / 16.).g; } float N7(vec2 q, float s) { return texture(tNoise, q * s / 16.).b; }
-vec3 amb(vec3 n) { vec3 c = (P + n * .8 - uVol.xyz) / uVol.w; vec3 t = (c + .5) / uVolD.xyz, a = texture(tV0, t).rgb, b = texture(tV1, t).rgb; return PI * a * a * uVolD.w * max(1. + 4. * dot(b - .50196, n), .15); }
+vec3 amb(vec3 n) { vec3 c = (P + n * 1.15 - uVol.xyz) / uVol.w; vec3 t = (c + .5) / uVolD.xyz, a = texture(tV0, t).rgb, b = texture(tV1, t).rgb; return PI * a * a * uVolD.w * max(1. + 4. * dot(b - .50196, n), .15) * (1. + max(n.z, 0.) * uSkyUp); }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 float shadow(vec3 n) {
   if (uSunE.x < .01) return 0.; vec3 p = P + n * .035 + uSun * .02; vec4 s = uSM1 * vec4(p, 1.); bool nearMap = all(lessThan(abs(s.xy - .5), vec2(.485))); if (!nearMap) { p += n * .06 + uSun * .05; s = uSM0 * vec4(p, 1.); if (any(greaterThan(abs(s.xy - .5), vec2(.499)))) return 1.; }
@@ -68,15 +70,16 @@ void main() {
   vec4 m0 = texelFetch(tMat, ivec2(MT, 0), 0), m1 = texelFetch(tMat, ivec2(MT, 1), 0), m2 = texelFetch(tMat, ivec2(MT, 2), 0), m3 = texelFetch(tMat, ivec2(MT, 3), 0), m4 = texelFetch(tMat, ivec2(MT, 4), 0);
   int ty = int(m0.w + .5); vec3 V = uCam - P; float dist = length(V); V /= dist; vec3 G = normalize(cross(dFdx(P), dFdy(P))); if (dot(G, V) < 0.) G = -G; vec3 N = dot(vN, vN) > .1 ? normalize(vN) : G; if (dot(N, G) < 0.) N = -N;
   vec2 q = Q3(P); vec3 c = m0.rgb, em = m4.rgb; float rough = m1.x, metal = m1.y, ao = clamp(AO, 0., 1.), spec = .04, mir = 0., trans = 0., near = clamp(1.6 - dist / 14., 0., 1.);
+  if (N.z > .75 && P.z < .05 && P.z > -.2) { vec2 g = (P.xy - uGnd.xy) * uGnd.zw; if (all(greaterThan(g, vec2(0.))) && all(lessThan(g, vec2(1.)))) ao = texture(tGnd, g).r; }
   #ifdef GLASS
   vec2 w = (vec2(N5(q, 1.1), N5(q + 7.3, 1.1)) - .5) * .022; vec3 n = normalize(N + vec3(w, -w.x)); float cs = max(dot(n, V), 0.), F = min(pow(1. - cs, 5.) * .957 + .043, 1.); F = min(F * 1.75 + .015, 1.);
   vec3 R = reflect(-V, n); vec3 rl = env(R, 0.); float dust = ramp(N7(q, 1.7), .45, .8, 0., .035); vec3 E = amb(N) + uSunE * max(dot(N, uSun), 0.) * .6;
-  vec3 col = rl * F + dust * (1. - F) * .55 / PI * E; float T = (1. - F) * (1. - dust) * dot(m0.rgb, vec3(.333)); float fg = exp(-dist * uFogD); o = vec4(mix(uFog * (1. - T), col, fg), T); return;
-  #endif
+  vec3 col = rl * F + dust * (1. - F) * .55 / PI * E; float T = (1. - F) * (1. - dust) * dot(m0.rgb, vec3(.333)); float fg = exp(-dist * uFogD); o = vec4(mix(uFog * (1. - T), col, fg), T);
+  #else
   if (ty == 9) { o = vec4(mix(uFog, min(em, vec3(6.)), exp(-dist * uFogD)), 1.); return; }
   if (ty == 7) { vec2 u = (UV + m1.w * vec2(3.7, 1.3)) * vec2(.42, .30); u += (vec2(N2(u, 1.), N2(u + 3.1, 1.)) - .5) * 1.1; float f = N2(u, 1.); vec3 k = mix(m0.rgb, m3.rgb, ramp(f, .38, .62, 0., 1.)); k = mix(k, em / 1.15, ramp(f, .56, .60, 0., .9)); o = vec4(mix(uFog, k * 1.15, exp(-dist * uFogD)), 1.); return; }
   if (ty == 1 || ty == 2) {
-    float big = N5(q, .22), mid = N7(q, 2.2); vec3 b0 = c; c = mix(b0 * .9, min(b0 * 1.07, 1.), ramp(big, .35, .65, 0., 1.)); c = mix(c, b0 * .72, ramp(mid, .3, .75, 0., .22));
+    float big = N5(q, .22), mid = N7(q, 2.2); vec3 b0 = c * .94; c = mix(b0 * .9, min(b0 * 1.07, 1.), ramp(big, .35, .65, 0., 1.)); c = mix(c, b0 * .72, ramp(mid, .3, .75, 0., .22));
     #ifndef SIMPLE
     if (ty == 1) { vec4 b = brick(UV, 1.05, .42, .5, .0045); c *= mix(mix(vec3(.82, .815, .80), vec3(1.04, 1.03, 1.), b.y), vec3(.50, .48, .45), b.x); }
     float st = N5(dot(UV, UV) > 0. ? UV * vec2(3.2, .16) : vec2(dot(q, vec2(3., 0.)), P.z * .16), 1.); c = mix(c, vec3(.20, .185, .16), ramp(st, .52, .78, 0., .38) * m2.x * (1. - smoothstep(.6, .9, N.z)));
@@ -88,7 +91,7 @@ void main() {
     #ifndef SIMPLE
     vec3 t = texture(tNrm, vec3(u, m2.y)).rgb; rough = mix(.45, 1., t.b); if (near > 0.) N = bumpN(N, t * 2. - 1., u, near * (ty == 3 ? .9 : .6));
     #endif
-    if (ty == 4) { vec2 p = P.xy; if (m4.w < .5 || m2.z > .72) { c *= mix(1., .45, ramp(N2(p, 1.9), .62, .70, 0., .5)); c *= mix(.72, 1.33, ramp(N5(p, 55.), .35, .7, 0., 1.)); c *= mix(1., 1.45, ramp(N5(p, .09), .35, .7, 0., .5)); c *= mix(1., .55, ramp(N7(p, .55), .56, .72, 0., .55)); } }
+    if (ty == 4) { vec2 p = P.xy; if (m4.w < .5 || m2.z > .72) { c *= mix(1., .45, ramp(N2(p, 1.9), .62, .74, 0., .28)); c *= mix(.72, 1.33, ramp(N5(p, 55.), .35, .7, 0., 1.)) * vec3(1.13, 1.12, 1.17); c *= mix(1., 1.45, ramp(N5(p, .09), .35, .7, 0., .3)); c *= mix(1., .55, ramp(N7(p, .55), .56, .76, 0., .36)); } }
   } else if (ty == 5) {
     vec2 p = P.xy, v = vec2(p.x * .9725 - p.y * .2328, p.x * .2328 + p.y * .9725); bool fl = m1.w > .5; vec4 b = fl ? brick(v, .62, .31, .42, .006) : brick(v, .2, .1, .42, .012); vec3 g = texture(tAlb, vec3(p * 1.7, 3.)).rgb;
     c = mix(c, g * vec3(1.6, 1.65, 1.75), .55); c *= mix(mix(vec3(.66, .67, .70), vec3(1.14, 1.10, 1.02), b.y), vec3(.33, .32, .3), b.x); c = mix(c, vec3(.12, .115, .105), ramp(N7(p, .5), .5, .75, 0., .4));
@@ -96,15 +99,15 @@ void main() {
     if (near > 0.) { vec2 k = floor(p * 2.1), f = fract(p * 2.1), h = fract(sin(vec2(dot(k, vec2(127.1, 311.7)), dot(k, vec2(269.5, 183.3)))) * 43758.5453) * .8 + .1; c = mix(c, vec3(.09), .7 * near * smoothstep(.028, .02, length(f - h))); }
     #endif
     rough = ramp(N5(p, 3.), .3, .7, .55, .8);
-  } else if (ty == 6) { c = mix(vec3(.035, .075, .018), vec3(.105, .16, .035), ramp(N5(q, 1.6), .3, .7, 0., 1.)); trans = .38; ao = mix(1., ao, .8); }
+  } else if (ty == 6) { c = mix(vec3(.035, .075, .018), vec3(.105, .16, .035), ramp(N5(q, 1.6), .3, .7, 0., 1.)); c *= .72; trans = .32; ao = ao * ao; }
   else if (ty == 8) { c = vec3(.02); rough = .03; spec = .09; }
   else { float a = N5(q, m1.w); c = mix(c * (1. - m1.z), min(c * (1. + m1.z), 1.), ramp(a, .3, .7, 0., 1.)); rough *= ramp(N5(q, m1.w * 2.3), .3, .7, .8, 1.2); }
   #ifndef SIMPLE
-  if (uWet > 0. && N.z > .8 && P.z < .35 && P.z > -.05) {
-    vec2 p = P.xy; float pud = ty == 5 ? ramp(N5(p, .55), .66 - .15 * uWet, .74 - .12 * uWet, 0., 1.) : ramp(N5(p, .32) * .75 + N5(p, 1.7) * .25, .64 - .20 * uWet, .73 - .17 * uWet, 0., 1.), damp = max(pud, .58 * uWet); c *= mix(1., .45, damp); rough = mix(mix(rough, .28, damp), .035, pud); mir = damp; N = normalize(mix(N, vec3(0., 0., 1.), pud)); spec = .03;
+  if (uWet > 0. && N.z > .8 && P.z < .05 && P.z > -.2) {
+    vec2 p = P.xy; float pud = ty == 5 ? ramp(N5(p, .55), .69 - .15 * uWet, .77 - .12 * uWet, 0., 1.) : ramp(N5(p, .32) * .75 + N5(p, 1.7) * .25, .64 - .20 * uWet, .73 - .17 * uWet, 0., 1.), damp = max(pud, .58 * uWet); c *= mix(1., .45, damp); rough = mix(mix(rough, .28, damp), .035, pud); mir = damp; N = normalize(mix(N, vec3(0., 0., 1.), pud)); spec = .03;
   }
   #endif
-  float in_ = m3.w; if (m1.y == 0. && ty >= 1 && ty <= 6) in_ = 0.; vec3 E = amb(N); if (in_ > 0.) E = E * .18 + in_ * (uDusk > .5 ? vec3(2.6, 2.3, 1.85) : vec3(1.5, 1.4, 1.25)); E *= mix(ao, 1., .12);
+  float in_ = m3.w; if (m1.y == 0. && ty >= 1 && ty <= 6) in_ = 0.; vec3 E = amb(N); if (in_ > 0.) E = E * in_ + vec3(1., .9, .76) * AO * AO * 4.; else E *= mix(ao, 1., .12);
   float nl = dot(N, uSun), sh = (nl > 0. || trans > 0.) ? shadow(nl > 0. || trans == 0. ? G : -G) : 0.; vec3 S = uSunE * sh; vec3 dif = c * (1. - metal);
   vec3 col = dif / PI * (E + S * max(nl, 0.) * (1. - trans)); if (trans > 0.) col += dif * vec3(1.6, 1.9, .9) / PI * trans * (S * max(-nl, 0.) + amb(-N) * ao);
   #ifndef SIMPLE
@@ -112,14 +115,15 @@ void main() {
   if (sh > 0. && nl > 0.) { vec3 H = normalize(V + uSun); float nh = max(dot(N, H), 0.), a2 = a * a, d = nh * nh * (a2 - 1.) + 1., D = a2 / (PI * d * d), k = a * .5, G_ = .25 / ((nl * (1. - k) + k) * (nv * (1. - k) + k)); col += S * nl * min(D * G_, 40.) * (f0 + (1. - f0) * pow(1. - max(dot(V, H), 0.), 5.)); }
   vec4 r_ = rough * vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a4 = min(r_.x * r_.x, exp2(-9.28 * nv)) * r_.x + r_.y; vec2 AB = vec2(-1.04, 1.04) * a4 + r_.zw; float so = clamp(pow(nv + ao, exp2(-10. * rough - 1.)) - 1. + ao, 0., 1.);
   vec3 L = in_ > 0. ? E / PI : mix(env(R, rough), amb(R) / PI, smoothstep(.35, .7, rough)); if (R.z < 0. && mir == 0.) L *= mix(1., .55, smoothstep(0., .5, -R.z)); vec3 Fr = f0 * AB.x + AB.y;
-  if (mir > 0.) { vec2 s = gl_FragCoord.xy / uRes; vec2 wv = (vec2(N5(P.xy, 9.), N5(P.xy + 5., 9.)) - .5) * (rough * .22 + .004); L = textureLod(tMirror, s + wv * vec2(.35, 1.), clamp(rough * 13., 0., 5.)).rgb; so = 1.; float f = .02 + .98 * pow(1. - nv, 5.); Fr = vec3(mix(f * .55, f, smoothstep(.3, .05, rough))); }
+  if (mir > 0.) { vec2 s = gl_FragCoord.xy / uRes; vec2 wv = (vec2(N5(P.xy, 9.), N5(P.xy + 5., 9.)) - .5) * (rough * .09 + .004); L = textureLod(tMirror, s + wv * vec2(.35, 1.), clamp(rough * 11., 0., 4.)).rgb; so = mix(.3, 1., ao); float f = .02 + .98 * pow(1. - nv, 5.); Fr = vec3(mix(f * .4, f, smoothstep(.3, .05, rough))); }
   col += L * Fr * so;
-  if (m2.w > .5 && in_ == 0.) { float f = .04 + .96 * pow(1. - nv, 5.); col = col * (1. - f) + env(reflect(-V, N), 0.) * f * mix(.4, 1., ao); if (sh > 0. && nl > 0.) { float nh = max(dot(N, normalize(V + uSun)), 0.); col += S * nl * f * min(pow(nh, 1800.) * 120., 60.); } }
+  if (m2.w > .5 && in_ == 0.) { float f = .04 + .96 * pow(1. - nv, 5.); col = col * (1. - f) + env(reflect(-V, N), 0.) * f * mix(.75, 1., ao); if (sh > 0. && nl > 0.) { float nh = max(dot(N, normalize(V + uSun)), 0.); col += S * nl * f * min(pow(nh, 1800.) * 120., 60.); } }
   if (ty == 8) col = env(R, .0) * min((.043 + .957 * pow(1. - nv, 5.)) * 1.75 + .015, 1.) + vec3(.012) * E;
   #else
   if (ty == 8) col = skyAt(reflect(-V, N) * vec3(1., 1., sign(reflect(-V, N).z))) * .12 + .01 * E;
   #endif
   col += min(em, vec3(8.)); o = vec4(mix(uFog, col, exp(-dist * uFogD)), 1.);
+  #endif
 }`;
 
 export const quadVS = HEAD + `out vec2 S; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); S = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
