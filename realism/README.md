@@ -76,7 +76,7 @@ Windows 上不想手动操作 Blender 时，把 `windows/` 里的两个文件和
 - 它是实时画面，没有 Cycles 的完整光线追踪，画质低于 `renders/` 里的终稿。
 - 行人和车辆是静止的。
 
-数据包约 53 MB，不放在仓库里，用三个 `.blend` 重建（需要 Node 22，以及装有 bpy、embreex、scipy、shapely、opencv 的 Python；内存 16 GB）：
+数据包约 75 MB，不放在仓库里，用三个 `.blend` 重建（需要 Node 22，以及装有 bpy、embreex、scipy、shapely、opencv 的 Python；内存 16 GB）：
 
 ```bash
 mkdir -p /tmp/web && (cd /tmp/web && npm i meshoptimizer@1.3.0) && PY=python3 web/build.sh /tmp/london /tmp/web web/viewer/data
