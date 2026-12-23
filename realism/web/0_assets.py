@@ -1,5 +1,5 @@
 """Shared viewer assets: texture layers, skies, noise and a colour table sampled from Blender's AgX view. Usage (python with bpy): 0_assets.py <out dir>"""
-import math, os, sys, numpy as np, cv2, bpy
+import base64, json, math, os, sys, numpy as np, cv2, bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from materials import LAYERS, T
 out = sys.argv[1]; os.makedirs(out, exist_ok=True); w = lambda n, a, q: cv2.imwrite(f'{out}/{n}.webp', a, [cv2.IMWRITE_WEBP_QUALITY, q])
 for i, t in enumerate(LAYERS):
@@ -19,4 +19,4 @@ cv2.imwrite(f'{out}/noise.png', (np.dstack([fbm(16, 5, .55), fbm(16, 2, .5), fbm
 n = 33; g = 2 ** np.linspace(-11, 7, n); r, gg, b = np.meshgrid(g, g, g, indexing='ij'); px = np.stack([r, gg, b, np.ones_like(r)], -1).transpose(2, 1, 0, 3).reshape(n * n, n, 4); s = bpy.context.scene; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_depth = '16'; s.render.image_settings.color_mode = 'RGB'; s.view_settings.view_transform = 'AgX'
 for k, look, ex in (('day', 'AgX - High Contrast', .5), ('dusk', 'AgX - Medium High Contrast', 2.9)):
     im = bpy.data.images.new(k, n, n * n, float_buffer=True, alpha=False); im.colorspace_settings.name = 'Linear Rec.709'; im.pixels.foreach_set(px.astype('f4').ravel()); im.update(); s.view_settings.look = look; s.view_settings.exposure = ex; im.save_render(f'/tmp/lut_{k}.png', scene=s)
-    a = cv2.imread(f'/tmp/lut_{k}.png', cv2.IMREAD_UNCHANGED)[::-1, :, ::-1]; print(k, a.shape, a.dtype, 'grey .18 ->', np.interp(math.log2(.18), np.linspace(-11, 7, n), [a[i * n + i, i, 1] / 65535 for i in range(n)]).round(3)); (a / 65535 * 255 + .5).astype('u1').tofile(f'{out}/lut_{k}.bin')
+    a = cv2.imread(f'/tmp/lut_{k}.png', cv2.IMREAD_UNCHANGED)[::-1, :, ::-1]; print(k, a.shape, a.dtype, 'grey .18 ->', np.interp(math.log2(.18), np.linspace(-11, 7, n), [a[i * n + i, i, 1] / 65535 for i in range(n)]).round(3)); json.dump([base64.b64encode((a / 65535 * 255 + .5).astype('u1').tobytes()).decode()], open(f'{out}/lut_{k}.json', 'w'))

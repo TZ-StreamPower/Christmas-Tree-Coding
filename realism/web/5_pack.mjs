@@ -22,6 +22,6 @@ const geoms = G.map(g => {
 });
 const inst = new Float32Array(P.inst.flat()), extra = [['inst', new Uint8Array(inst.buffer)], ['walk', fs.readFileSync(`${dir}/walk.bin`)], ['day', fs.readFileSync(`${dir}/vol_day.bin`)], ['dusk', fs.readFileSync(`${dir}/vol_dusk.bin`)], ['gnd', fs.readFileSync(`${dir}/gnd.bin`)]], ex = {}; for (const [k, b] of extra) ex[k] = put('base', new Uint8Array(b));
 const head = { zone, geoms, mats: P.mats, instances: P.inst.length, extra: ex, walk: JSON.parse(fs.readFileSync(`${dir}/walk.json`)), vol, gnd: JSON.parse(fs.readFileSync(`${dir}/gnd.json`)) };
-head.bytes = {};
-for (const f of ['base', 'fine']) { const b = Buffer.concat(files[f]), z = zlib.gzipSync(b, { level: 9 }); fs.writeFileSync(`${out}/${zone}-${f}.bin`, z); head.bytes[f] = z.length; console.log(zone, f, (b.length / 1e6).toFixed(1), 'MB raw,', (z.length / 1e6).toFixed(1), 'MB gz'); }
+head.bytes = {};                                                    // page hosts often serve only text and pictures, so the packed bytes go out as a JSON array of base64 rows
+for (const f of ['base', 'fine']) { const b = Buffer.concat(files[f]), z = zlib.gzipSync(b, { level: 9 }); const rows = []; for (let i = 0; i < z.length; i += 196608) rows.push(JSON.stringify(z.subarray(i, i + 196608).toString('base64'))); const j = `[${rows.join(',\n')}]`; fs.writeFileSync(`${out}/${zone}-${f}.json`, j); head.bytes[f] = j.length; console.log(zone, f, (b.length / 1e6).toFixed(1), 'MB raw,', (z.length / 1e6).toFixed(1), 'MB gz'); }
 fs.writeFileSync(`${out}/${zone}.json`, JSON.stringify(head)); console.log('header', (fs.statSync(`${out}/${zone}.json`).size / 1e6).toFixed(2), 'MB');
