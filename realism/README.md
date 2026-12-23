@@ -60,6 +60,12 @@ python src/scene.py hero --zone circus --w 1920 --h 1080 --spp 40 --rot 60
 
 雨后黄昏的材质在建模时写入，要用 `--wet .8 --dusk 1` 重新生成场景，不能只换天空。镜头列表在 `src/scene.py` 的 `SHOTS`。
 
+把建好的场景打包成可以单独打开的 `.blend`（贴图、天空和机位都在文件里，用 Blender 5.3 或更新版本打开，拖动时间轴切换机位）：
+
+```bash
+python src/pack_scene.py /tmp/london/circus.blend london-circus.blend circus
+```
+
 ## 目录
 
 - `geo/` 地图数据。米制，原点在 Oxford Circus 中心，x 向东，y 向北。由 `src/fetch_geo.py` 生成。
