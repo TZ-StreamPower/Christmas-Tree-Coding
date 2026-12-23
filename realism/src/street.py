@@ -97,7 +97,7 @@ def street(C, area, holes=None, circus=True):
             poly(m, lane.buffer(1.42, cap_style='flat').intersection(R.buffer(-.55)), z - .002, 'buslane'); offline(m, LineString(lane.coords), -1.55, .22, z, 'paint')
             for t_ in np.arange(9, lane.length - 6, 34):
                 a_, b_ = np.array(lane.interpolate(t_).coords[0]), np.array(lane.interpolate(t_ + 1).coords[0]); d_ = b_ - a_
-                for i, w_ in enumerate(('BUS', 'LANE')): c_ = a_ + d_ * i * 2.6; V_.text(w_, .82, 'paint', [[d_[1], d_[0] * 2.4, 0, c_[0]], [-d_[0], d_[1] * 2.4, 0, c_[1]], [0, 0, 1, z - .001], [0, 0, 0, 1]], C.col)
+                for i, w_ in enumerate(('LANE', 'BUS')): c_ = a_ + d_ * i * 2.6; V_.text(w_, .82, 'paint', [[d_[1], d_[0] * 2.4, 0, c_[0]], [-d_[0], d_[1] * 2.4, 0, c_[1]], [0, 0, 1, z - .001], [0, 0, 0, 1]], C.col)
         for l in [g_ for r, g_ in C.roads if r.get('name') == 'Oxford Street' and g_.intersects(area)]:
             offline(m, LineString(np.array(l.coords)[:, :2]), 0, .1, z, 'paint', (3, 3))
     for _ in range(46 if circus else 90):                      # covers, gullies and utility reinstatements
