@@ -102,9 +102,9 @@ class Feet:
         s.cam, s.o = cam, []; leg = lambda: join([(tube([(-.30, 0, .86), (-.10, 0, .50), (-.03, 0, .10)], [.088, .076, .068], 8), 0), (([(-.10, y * .036, z) for y in (-1, 1) for z in (0, .10)] + [(.09, y * .052, z) for y in (-1, 1) for z in (0, .085)] + [(.205, y * .036, z) for y in (-1, 1) for z in (0, .045)], [(0, 1, 3, 2), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3), (4, 8, 9, 5), (6, 7, 11, 10), (5, 9, 11, 7), (8, 10, 11, 9), (0, 2, 6, 4), (4, 6, 10, 8)]), 1)])
         for i in range(2): P, F, M = leg(); o = mesh(f'own{i}', P, F, [mat('own_leg'), mat('own_shoe')], M); o.pass_index = 900 + i; s.o.append(o)
     def put(s, f):
-        x, y, z, yaw, pit, _, _, d = s.cam[f]; show = z > .9
+        x, y, z, yaw, pit, _, _, d = s.cam[f]; show = z > .1; sink = min(0, z - 1.55)               # when he goes down, his legs go down with him
         for i, o in enumerate(s.o):
-            v = (d - s.cam[max(f - 4, 0)][7]) * 6; w = min(1, v / 1.0); ph = (d / 1.56 + i / 2) % 1; e = ((.3 - ph) * 1.56 if ph < .6 else (-.3 + (ph - .6) / .4 * .6) * 1.56) * .55 * w; up = math.sin(max(0, ph - .6) / .4 * math.pi) * .10 * w; sd = (.105 if i else -.105); ca, sa = math.cos(yaw), math.sin(yaw); fx = .27 + e + (.05 if i else 0) * (1 - w); o.matrix_world = Matrix([[ca, -sa, 0, x + ca * fx - sa * sd], [sa, ca, 0, y + sa * fx + ca * sd], [0, 0, 1, up], [0, 0, 0, 1]]) @ Matrix.Rotation(math.radians(7 * (1 if i else -1)), 4, 'Z'); o.hide_render = not show
+            v = (d - s.cam[max(f - 4, 0)][7]) * 6; w = min(1, v / 1.0); ph = (d / 1.56 + i / 2) % 1; e = ((.3 - ph) * 1.56 if ph < .6 else (-.3 + (ph - .6) / .4 * .6) * 1.56) * .55 * w; up = math.sin(max(0, ph - .6) / .4 * math.pi) * .10 * w + sink; sd = (.105 if i else -.105); ca, sa = math.cos(yaw), math.sin(yaw); fx = .27 + e + (.05 if i else 0) * (1 - w); o.matrix_world = Matrix([[ca, -sa, 0, x + ca * fx - sa * sd], [sa, ca, 0, y + sa * fx + ca * sd], [0, 0, 1, up], [0, 0, 0, 1]]) @ Matrix.Rotation(math.radians(7 * (1 if i else -1)), 4, 'Z'); o.hide_render = not show
 class Hands:
     """The walker's own hands: one skin over a simple skeleton, in the camera's space. They come up to the forehead, then over the eyes."""
     def __init__(s, act='hand'):
