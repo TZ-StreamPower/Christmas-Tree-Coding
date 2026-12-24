@@ -3,7 +3,7 @@ Usage: render.py <act> <work dir> <blend dir> <movers dir> [--w 1920 --h 1080 --
 import argparse, json, math, os, sys, time, numpy as np; H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, H + '/../src']
 import bpy, bmesh; from mathutils import Matrix; import blend, scene as S, shots, OpenEXR, extras
 p = argparse.ArgumentParser(); [p.add_argument(x) for x in ('act', 'work', 'blends', 'movers')]
-for k, v in dict(w=1920, h=1080, spp=3, step=2, to=10 ** 9, mirror=0, shard=0, shards=1).items(): p.add_argument('--' + k, type=int, default=v)
+for k, v in dict(w=1920, h=1080, spp=3, step=2, to=10 ** 9, mirror=0, dusk=0, shard=0, shards=1).items(): p.add_argument('--' + k, type=int, default=v)
 p.add_argument('--from', type=int, default=0, dest='a'); p.add_argument('--tag', default=''); a = p.parse_args(); A = shots.ACTS[a.act]; cam = shots.path(a.act); t0 = time.time()
 bpy.ops.wm.open_mainfile(filepath=f"{a.blends}/{A['zone']}_dusk.blend"); s = bpy.context.scene; S.lookdev(s, .8, 'kloppenheim_06_puresky', 100, .06, 0); s.view_settings.view_transform = 'Raw'
 base = lambda n: n.split('.')[0]; kill = [o for o in s.objects if o.type == 'FONT' and any(m and base(m.name) == 'blindtext' for m in o.data.materials) or base(o.data.name).startswith(("('veh'", "('person'"))]; veh = {k: bpy.data.meshes.get(f"('veh', '{k}')") for k in ('bus', 'cab', 'van')}; [m.__setattr__('use_fake_user', True) for m in veh.values() if m]
@@ -32,7 +32,7 @@ if not os.path.exists(cull):
             R, U, F = shots.basis(cam[f][3] + dy, dp, 0); C.matrix_world = Matrix([[R[0], U[0], -F[0], cam[f][0]], [R[1], U[1], -F[1], cam[f][1]], [R[2], U[2], -F[2], max(cam[f][2], .4)], [0, 0, 0, 1]]); co.lens = 11; shoot(tmp, 640, 360, 1); seen |= set(np.unique(layers(tmp)['Object Index.X']).astype(int))
     json.dump([obs[n - 1].name for n in sorted(seen) if n > 0], open(cull, 'w'))
 keep = set(json.load(open(cull))); near = lambda o: min(np.hypot(cam[::12, 0] - o.matrix_world.translation.x, cam[::12, 1] - o.matrix_world.translation.y)) < 34; bpy.data.batch_remove([o for o in obs if o.name not in keep and not near(o)]); bpy.data.orphans_purge(do_recursive=True); print(f"{len(keep)} seen, {sum(o.type == 'MESH' for o in s.objects)} of {len(obs)} objects kept, {time.time() - t0:.0f}s", flush=True)
-step = extras.build(a.act, A, s, json.load(open(f'{a.movers}/{a.act}-movers.json')) if os.path.exists(f'{a.movers}/{a.act}-movers.json') else None, veh, a.movers, cam, bool(a.mirror))
+step = extras.build(a.act, A, s, json.load(open(f'{a.movers}/{a.act}-movers.json')) if os.path.exists(f'{a.movers}/{a.act}-movers.json') else None, veh, a.movers, cam, bool(a.mirror), bool(a.dusk))
 names = sorted({base(m.name) for m in bpy.data.materials})
 for m in bpy.data.materials: m.pass_index = names.index(base(m.name)) + 1
 json.dump([''] + names, open(f'{a.work}/{a.act}{a.tag}-mats.json', 'w')); c.use_denoising = True; c.denoising_prefilter = 'FAST'

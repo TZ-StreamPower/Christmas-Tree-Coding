@@ -1,7 +1,7 @@
 """Film, step 4: put every frame together at 24 a second. Usage: comp.py <act> <work dir> <out dir> [--shard i --shards n --from a --to b --every k]
 The camera moves on ones, people and cars on twos: in-between frames are the last picture seen from the new eye point, by depth."""
 import argparse, json, math, os, numpy as np, cv2; from numba import njit; from PIL import Image, ImageDraw, ImageFont
-import ink, shots, eldritch as X_; from ink import hexc
+import ink, shots, dusk, eldritch as X_; from ink import hexc
 HERE = os.path.dirname(os.path.abspath(__file__)); FONT = HERE + '/fonts/Bangers-Regular.ttf'; W, H = 1920, 1080
 def beat(t, rate=66): p = (t * rate / 60) % 1; return math.exp(-((p - .08) / .05) ** 2) + .6 * math.exp(-((p - .30) / .06) ** 2)
 @njit(cache=True, fastmath=True)
@@ -20,11 +20,13 @@ def splat(z, X, Y, Z, H, W):
 def rays(cam, x, y): R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; return F.astype('f4') + ((x - W / 2 + .5) / f)[..., None] * R.astype('f4') - ((y - H / 2 + .5) / f)[..., None] * U.astype('f4')
 def project(cam, P): R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; q = P - cam[:3]; z = q @ F; zz = np.where(np.abs(z) < 1e-3, 1e-3, z); return q @ R / zz * f + W / 2 - .5, -(q @ U) / zz * f + H / 2 - .5, z
 GY, GX = np.mgrid[0:H, 0:W].astype('f4')
-def view(q, cam):
+def view(q, cam, q2=None):
     """q seen from another camera."""
     P = q['cam'][:3] + rays(q['cam'], GX, GY) * np.minimum(q['z'], 5000)[..., None]; x, y, z = project(cam, P); t = splat(q['z'], x.astype('f4'), y.astype('f4'), z.astype('f4'), H, W); hole = t > 1e8; k = np.ones((5, 5), 'u1'); back = cv2.dilate(np.where(hole, 0, t), k); t = np.where(hole, np.where(back > 0, back, 5000), t).astype('f4')
-    P = cam[:3] + rays(cam, GX, GY) * t[..., None]; x, y, z = project(q['cam'], P); x, y = x.astype('f4'), y.astype('f4'); lin = lambda im: cv2.remap(im, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); near = lambda im: cv2.remap(im, x, y, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
-    return dict(rgb=lin(q['rgb'].astype('f4')), alb=lin(q['alb']), nrm=np.clip(lin(q['nrm'].astype('f4')), -127, 127).astype('i1'), E=lin(q['E']), z=np.where(near(q['z']) > 2500, 1e10, t), mat=near(q['mat']), obj=near(q['obj']), cam=cam)
+    P = cam[:3] + rays(cam, GX, GY) * t[..., None]; x, y, z = project(q['cam'], P); x, y = x.astype('f4'), y.astype('f4'); out = (x < 0) | (y < 0) | (x > W - 1) | (y > H - 1) | (z <= 0); lin = lambda im: cv2.remap(im, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); near = lambda im: cv2.remap(im, x, y, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
+    o = dict(rgb=lin(q['rgb'].astype('f4')), alb=lin(q['alb']), nrm=np.clip(lin(q['nrm'].astype('f4')), -127, 127).astype('i1'), E=lin(q['E']), z=np.where(near(q['z']) > 2500, 1e10, t), mat=near(q['mat']), obj=near(q['obj']), cam=cam)
+    if q2 is not None and out.mean() > .001: b = view(q2(), cam); o = {k: v if k == 'cam' else np.where(out[..., None] if v.ndim == 3 else out, b[k], v) for k, v in o.items()}      # what has just come into view is on the next picture
+    return o
 # ---------------------------------------------------------------- things drawn on the page
 def over(im, layer): a = layer[..., 3:].astype('f4') / 255; im[:] = im * (1 - a) + layer[..., :3].astype('f4') / 255 * a
 def letters(txt, size, fill=('ffe04a', 'ff5a1a'), rot=0, shear=0, pop=1., extrude=10, edge='0a0522', drip=0, seed=1):
@@ -85,6 +87,7 @@ TRUTH = {'crack': [(4.35, 5.35, [(90, 110), (690, 60), (640, 930), (40, 880)]), 
 # The slips. (from, to, how): full, torn strips, or an eye-shaped hole. Never more than three in a second: faster flicker can hurt people.
 FLASH = {'gilt': [(6.70, 6.78, 'full'), (8.46, 8.58, 'tear'), (9.62, 9.72, 'full'), (10.20, 10.50, 'eye'), (11.00, 11.30, 'tear'), (11.75, 11.88, 'full'), (12.20, 12.62, 'tear'), (12.95, 13.35, 'full'), (13.65, 14.5, 'full')],
  'crack': [(0, .22, 'full'), (.85, .98, 'tear'), (1.45, 1.90, 'full'), (2.40, 2.50, 'tear'), (2.95, 3.60, 'full'), (4.10, 4.24, 'full'), (5.42, 5.62, 'tear'), (5.80, 6.42, 'full')], 'gilt2': [(1.72, 1.80, 'full'), (2.60, 2.72, 'tear'), (3.52, 3.60, 'full'), (3.86, 4.05, 'full'), (4.75, 9, 'full')]}
+PLAIN = {'gilt': [(0, 12.2)], 'crack': [(3.60, 4.10), (6.42, 9.75)], 'gilt2': [(0, 99)]}; SEEP = {'gilt': ([6.6, 8.4, 10.2, 12.2], [0, .16, .52, 1])}      # when the city is itself; how far the ink has soaked through it
 LOAD = {'gilt': ([0, 6.5, 9, 11, 13, 14.5], [0, 0, .12, .30, .65, .9]), 'crack': ([0, 1, 3, 5, 6.35, 6.6, 9.6, 10.6], [.8, .45, .7, .9, 1, .0, .08, .9]), 'rot': ([0, 1.5, 4, 8, 10.5, 12.5, 14], [1, .35, .25, .4, .8, 1, 1]), 'gilt2': ([0, 1.0, 2.6, 4.7, 4.8, 6], [.3, 0, .1, .2, .8, 1])}      # how much is coming in
 MURMUR = ['LOOK UP', 'IT SEES YOU', 'KEEP WALKING', 'SMILE', 'DO NOT BLINK', 'BUY SOMETHING', 'WHO IS UNDER HERE', 'IT IS AWAKE', 'NICE COAT', 'MIND THE GAP', 'DEEPER', 'YOU ARE LATE', 'WE NEVER LEFT', 'IT PAYS FOR EVERYTHING']
 def murmurs(im, t, amt):
@@ -97,27 +100,33 @@ def torn(t, seed, kind):
     m = np.zeros((H, W), bool); j = np.cumsum(g.normal(0, 5, W)); j -= np.linspace(0, j[-1], W)
     for _ in range(int(3 + 4 * g.random())): y = g.uniform(0, H); h = g.uniform(30, 190); s = g.uniform(-.22, .22); m |= np.abs(GY - y - (GX - W / 2) * s - j) < h * (.55 + .45 * np.sin(GX / 170 + y))
     return m
-def make(act, f, P, PM, work, mats, cam_all, cache):
-    t = f / 24; s = f - f % 2; src = lambda tag, n, mir=False: cache.setdefault((tag, n), ink.load(f'{work}/{act}{tag}/{n:04d}.npz', mir)); q = src('_f', s)
-    if f != s: q = view(q, cam_all[f])
-    hb = beat(t) if act == 'rot' else 0; look = dict(act='gilt', pal='gilt', expo=9, rot=0.); under = dict(act='rot', pal='rot', expo=4.6, rot=1., heart=.4)
+def make(act, f, P, PN, PM, work, mats, cam_all, cache):
+    t = f / 24; s = f - f % 2; src = lambda tag, n, mir=False: cache.setdefault((tag, n), ink.load(f'{work}/{act}{tag}/{n:04d}.npz', mir)); after = lambda tag, mir=False: (lambda: src(tag, s + 2, mir)) if os.path.exists(f'{work}/{act}{tag}/{s + 2:04d}.npz') else None; fetch = lambda tag: view(src(tag, s), cam_all[f], after(tag)) if f != s else src(tag, s)
+    hb = beat(t) if act == 'rot' else 0; plain = any(a <= t < b for a, b in PLAIN.get(act, [])) and os.path.exists(f'{work}/{act}_n/{s:04d}.npz'); seep = float(np.interp(t, *SEEP[act])) if act in SEEP else 0. if plain else 1.
+    look = dict(act='gilt', pal='gilt', expo=9, rot=0.); under = dict(act='rot', pal='rot', expo=4.6, rot=1., heart=.4)
     if act == 'crack': look['rot'] = float(np.interp(t, [0, 2.5, 5, 7, 9, 10.6], [.24, .33, .41, .43, .50, .95]))
     if act == 'rot': look = dict(under, heart=hb)
-    hit = [(a, k) for a, b, k in FLASH.get(act, []) if a <= t < b]; fl = bool(hit) and hit[0][1] == 'full'; load = float(np.interp(t, *LOAD[act])); two = int(t * 12); base = q
-    def other(t, q=q, heart=.6):                                                               # the same view of the other city
+    q = fetch('_n' if plain else '_f'); PG = P; P = PN if plain else P; under['expo'] = 8 if plain else 4.6
+    hit = [(a, k) for a, b, k in FLASH.get(act, []) if a <= t < b]; fl = bool(hit) and hit[0][1] == 'full'; load = float(np.interp(t, *LOAD[act])); two = int(t * 12)
+    def other(t, heart=.6):                                                               # the same view of the other city
         g = dict(X_.summon(q, act, t), gaze=(X_.SUN[act] + 1.5 * math.sin(t * 5), 17 if act in ('gilt', 'gilt2') else 27, 13 if act != 'crack' else 11, float(np.clip(abs(((t * .31 + .3) % 1) - .0) * 14, .1, 1)))); o, x = P(g, t, **dict(under, heart=heart, regi=1 + load)); o = np.ascontiguousarray(o); near = g['obj'] < 4000; dk = np.clip((g['z'] - 9) / 55, 0, 1) * np.clip(1.2 - x['P'][..., 2] / 22, .35, 1) * (g['z'] < 2500) * near; o = np.ascontiguousarray((o * (1 - .62 * dk[..., None]) + np.array([.05, .0, .07]) * .62 * dk[..., None]).astype('f4')); X_.sigil(o, x['P'], g['z'], P.cls['ground'][q['mat'].astype('i4')] & near, act, t, .75 + .25 * math.sin(t * 9)); X_.windows(o, dict(g, z=np.where(near, g['z'], 0)), P.cls['glaze'], t, .62); flakes(o, g, t, 'fly', 420) if q['cam'][2] > .6 else None; return o, x
     if act == 'gilt': look['expo'] = float(np.interp(q['cam'][2], [-1.3, .9], [2.6, 9]))
-    bright = act != 'rot' and not fl; im, x = other(t, heart=hb if act == 'rot' else .6) if act == 'rot' or fl else P(q, t, **dict(look, regi=1 + load * 1.6)); im = np.ascontiguousarray(im)
-    if bright and load < .01 and t > 3: X_.windows(im, q, P.cls['glaze'], t * .6, .03)
+    def plainly(q):
+        w = (q['cam'][:3] + rays(q['cam'], GX, GY) * np.minimum(q['z'], 5000)[..., None]).astype('f4'); im = dusk.look(P, q, t, float(np.interp(q['cam'][2], [-1.3, .9], [2.4, 5]))) if act == 'gilt' else dusk.look(P, q, t); x = dict(P=w)
+        if 0 < seep < 1:                                                                           # ink and gold soak through the photograph, from the ground up
+            g = fetch('_f'); o, _ = PG(g, t, **dict(look, regi=1 + load * 1.6)); o = np.ascontiguousarray(o); glints(o, g, t, 1.); e = np.where((q['z'] > 2500)[..., None], q['cam'][:3] + rays(q['cam'], GX, GY) * 60, w).astype('f4'); n = ink.field(e, np.ones((H, W), bool), .16, 5, 51., np.zeros((H, W), 'f4')); d = seep * 1.12 - (n - .5) * 1.5 - .42 - np.clip(e[..., 2], 0, 40) * .006 + (P.dot2 - .5) * .035; m = np.clip(d * 40, 0, 1)[..., None]; e1 = np.clip(1 - np.abs(d - .012) * 60, 0, 1)[..., None]; e2 = np.clip(1 - np.abs(d + .03) * 26, 0, 1)[..., None]; im = im * (1 - e2 * .75) + np.array([1, .55, .10], 'f4') * e2 * .75; im = im * (1 - m) + o * m; im = im * (1 - e1) + np.array([.04, .02, .13], 'f4') * e1
+        return im, x
+    bright = act != 'rot' and not fl; im, x = other(t, heart=hb if act == 'rot' else .6) if act == 'rot' or fl else plainly(q) if plain else P(q, t, **dict(look, regi=1 + load * 1.6)); im = np.ascontiguousarray(im)
+    if bright and plain and act == 'gilt' and 5.2 < t < 6.8: X_.windows(im, q, P.cls['glaze'], t * .6, .03)
     if bright and load > .05 and not (act == 'crack' and t > 6.5): X_.windows(im, q, P.cls['glaze'], t, .06 + load * .34)
     if act == 'crack' and f >= 150:                                                               # the puddle: another city, the right way down
-        m = src('_fm', s, True); mc = cam_all[f] * [1, 1, -1, 1, -1, -1, 1, 1] - [0, 0, .22, 0, 0, 0, 0, 0]; m = view(m, mc) if f != s else m; m = dict(X_.summon(m, act, t), gaze=(183, 62, 17, float(np.interp(t, [7.6, 8.3], [.05, 1])))); mi, _ = PM(m, t, **dict(under, heart=beat(t))); mi = np.ascontiguousarray(mi); X_.windows(mi, dict(m, z=np.where(m['obj'] < 4000, m['z'], 0)), PM.cls['glaze'], t, .7); mi = mi[::-1]
+        m = src('_fm', s, True); mc = cam_all[f] * [1, 1, -1, 1, -1, -1, 1, 1] - [0, 0, .22, 0, 0, 0, 0, 0]; m = view(m, mc, after('_fm', True)) if f != s else m; m = dict(X_.summon(m, act, t), gaze=(183, 62, 17, float(np.interp(t, [7.6, 8.3], [.05, 1])))); mi, _ = PM(m, t, **dict(under, heart=beat(t))); mi = np.ascontiguousarray(mi); X_.windows(mi, dict(m, z=np.where(m['obj'] < 4000, m['z'], 0)), PM.cls['glaze'], t, .7); mi = mi[::-1]
         w = x['P']; g = np.array(P.names + [''], object); ground = P.cls['ground'][q['mat'].astype('i4')] & (w[..., 2] < .05); dx, dy = w[..., 0] - shots.PUD[0] + .12, w[..., 1] - shots.PUD[1] - .42; an = np.arctan2(dy, dx); rr = np.hypot(dx / 1.25, dy / .92); wob = .13 * np.sin(an * 3 + 1) + .07 * np.sin(an * 5 + 2.2) + .04 * np.sin(an * 9 + t); grow = float(np.interp(t, [6.2, 7.3, 9.3, 10.2, 10.5], [.35, .74, .92, 1.6, 9])); d = rr - grow * (1 + wob); mask = np.clip(-d * 60, 0, 1) * ground; far = np.hypot(dx, dy); rip = sum(np.sin((far - (t - a) * 1.1) * 34) * np.exp(-((far - (t - a) * 1.1) / .13) ** 2) * math.exp(-(t - a) * 1.0) for a in (6.6, 7.5, 8.35, 9.1, 9.8) if t > a); rip = np.zeros_like(far) + rip; amp = 26 * np.clip(1.6 / np.maximum(q['z'], .3), .3, 3); r2 = cv2.remap(mi.copy(), (GX + rip * amp * dx / (far + .1)).astype('f4'), (GY + rip * amp * .8).astype('f4'), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         ring = np.clip((rip - .45) * 5, 0, 1)[..., None] * .75; r2 = r2 * (1 - ring) + np.array([.93, 1, .72], 'f4') * ring; im = im * (1 - mask[..., None]) + r2 * mask[..., None]; e = np.clip(1.15 - np.abs(d) * 30, 0, 1) * ground; im = im * (1 - e[..., None]) + np.array([.04, .02, .13], 'f4') * e[..., None]; e = np.clip(1.1 - np.abs(d + .055) * 55, 0, 1) * ground; im = im * (1 - e[..., None] * .9) + np.array([1, .95, .75], 'f4') * e[..., None] * .9
     im = np.ascontiguousarray(im.astype('f4'))
     pan = TRUTH.get(act, []); live = [(a, b, p) for a, b, p in pan if a <= t < b]
-    if bright: glints(im, q, t, 1.0 if act != 'crack' else .8)
-    if q['cam'][2] > .6: bright and flakes(im, q, t, 'gold', 620)
+    if bright and not plain: glints(im, q, t, 1.0 if act != 'crack' else .8)
+    if q['cam'][2] > .6: bright and (not plain or 0 < seep) and flakes(im, q, t, 'gold', 620 if not plain else int(620 * seep))
     if live:
         o, _ = other(t); [panel(im, o, p, t - a) for a, b, p in live]
     if hit and not fl:                                                                             # a tear in the page
@@ -128,13 +137,12 @@ def make(act, f, P, PM, work, mats, cam_all, cache):
         im = np.ascontiguousarray(im.astype('f4')); load > .25 and murmurs(im, t, (load - .15) * (1.15 if act != 'rot' else .6)); r_ = np.hypot((GX - W / 2) / W, (GY - H / 2) / H) * 2; im = im * (1 - np.clip((r_ - .95 + .28 * load * (1 + .5 * beat(t))) * 1.3, 0, 1) * min(1, load * 1.1))[..., None]; im = np.ascontiguousarray(im.astype('f4'))
     if act != 'rot' or t > .3:                                                                     # quick turns: smear and speed lines
         i = min(f, len(cam_all) - 2); dv = np.abs(cam_all[i + 1, 3:6] - cam_all[i, 3:6]); w = float(dv[0] * 57.3); go = np.clip((w - 3.0) / 6, 0, 1)
-        if go > 0: im = np.ascontiguousarray(smear(im, 90 * go, cam_all[i, 5])); speed(im, go * .8, two, ang=float(cam_all[i, 5]))
+        if go > 0: im = np.ascontiguousarray(smear(im, 90 * go, cam_all[i, 5])); (plain and seep < .3) or speed(im, go * .8, two, ang=float(cam_all[i, 5]))
     T = lambda a, b: a <= t < b; j = np.random.default_rng(two); shake = j.uniform(-5, 5, 2); pop = lambda a: 1 + .5 * math.exp(-(t - a) * 14) * math.cos((t - a) * 30)
     if act == 'gilt':
         lids(im, min(1, t * 1.6) if t < .8 else 1, two)
-        if T(1.0, 2.9): caption(im, 'LONDON. GOLDEN HOUR.', 70, 70, t - 1.0)
-        for n, a in enumerate((3.5, 4.0, 4.5, 5.0)):
-            if T(a, a + .42): stamp(im, letters('CLACK', 96, ('fff3b0', 'ff8a2a'), rot=14 if n % 2 else -12), 420 + 1060 * (n % 2) + shake[0], 800 - 60 * n + shake[1], pop(a))
+        if T(1.0, 2.9): caption(im, 'LONDON. NEARLY NIGHT. EVERYTHING IS FINE.', 70, 70, t - 1.0)
+        if T(6.0, 7.6): caption(im, 'WHY IS EVERYONE LOOKING AT ME?', 70, 940, t - 6.0)
         if T(8.0, 9.3): stamp(im, letters('VRRRROOOM', 190, ('ffe04a', 'e01022'), rot=7, shear=-.25, extrude=16), 760 + (t - 8.0) * 420, 330 + shake[1], pop(8.0))
         if T(8.9, 10.1): caption(im, 'EVERYTHING GLITTERS.', 70, 940, t - 8.9)
         if T(11.6, 13.4): caption(im, "DID THAT WINDOW JUST BLINK?", 1230, 70, t - 11.6)
@@ -161,9 +169,9 @@ def make(act, f, P, PM, work, mats, cam_all, cache):
         if t > 5.80: im = im * max(0, 1 - (t - 5.80) / .10)
     v = 1 - .20 * np.clip(np.hypot((GX - W / 2) / W, (GY - H / 2) / H) * 2 - .75, 0, 1); return np.clip(im * v[..., None], 0, 1)
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); [p.add_argument(x) for x in ('act', 'work', 'out')]; [p.add_argument('--' + k, type=int, default=v) for k, v in dict(shard=0, shards=1, to=10 ** 9, every=1).items()]; p.add_argument('--from', type=int, default=0, dest='a'); a = p.parse_args(); cam = shots.path(a.act); m = lambda t: json.load(open(f'{a.work}/{a.act}{t}-mats.json')); P = ink.Press(W, H, m('_f')); PM = ink.Press(W, H, m('_fm')) if a.act == 'crack' and os.path.exists(f'{a.work}/crack_fm-mats.json') else None; os.makedirs(f'{a.out}/{a.act}', exist_ok=True); cache = {}
+    p = argparse.ArgumentParser(); [p.add_argument(x) for x in ('act', 'work', 'out')]; [p.add_argument('--' + k, type=int, default=v) for k, v in dict(shard=0, shards=1, to=10 ** 9, every=1).items()]; p.add_argument('--from', type=int, default=0, dest='a'); a = p.parse_args(); cam = shots.path(a.act); m = lambda t: json.load(open(f'{a.work}/{a.act}{t}-mats.json')); P = ink.Press(W, H, m('_f' if os.path.exists(f'{a.work}/{a.act}_f-mats.json') else '_n')); PN = ink.Press(W, H, m('_n')) if os.path.exists(f'{a.work}/{a.act}_n-mats.json') else None; PM = ink.Press(W, H, m('_fm')) if a.act == 'crack' and os.path.exists(f'{a.work}/crack_fm-mats.json') else None; os.makedirs(f'{a.out}/{a.act}', exist_ok=True); cache = {}
     L = list(range(a.a, min(a.to, len(cam)), a.every)); n = math.ceil(len(L) / a.shards)
     for f in L[a.shard * n:(a.shard + 1) * n]:
         o = f'{a.out}/{a.act}/{f:04d}.png'
-        if os.path.exists(o) or not os.path.exists(f'{a.work}/{a.act}_f/{f - f % 2:04d}.npz'): continue
-        cache = {k: v for k, v in cache.items() if k[1] >= f - 2}; im = make(a.act, f, P, PM, a.work, None, cam, cache); cv2.imwrite(o + '.part.png', (im[..., ::-1] * 255 + .5).astype('u1'), [cv2.IMWRITE_PNG_COMPRESSION, 1]); os.rename(o + '.part.png', o)
+        if os.path.exists(o) or not any(os.path.exists(f'{a.work}/{a.act}{q}/{f - f % 2:04d}.npz') for q in ('_f', '_n')): continue
+        cache = {k: v for k, v in cache.items() if k[1] >= f - 2}; im = make(a.act, f, P, PN, PM, a.work, None, cam, cache); cv2.imwrite(o + '.part.png', (im[..., ::-1] * 255 + .5).astype('u1'), [cv2.IMWRITE_PNG_COMPRESSION, 1]); os.rename(o + '.part.png', o)

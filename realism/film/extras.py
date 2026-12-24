@@ -38,11 +38,14 @@ class Crowd:
             elif k % 4 == 2: more(ball((cx - .024, 0, top - .062), (.104, .090, .088), 1), 5, 2)
             else: a = [(cx - .005, 0, top - .06 + z) for z in (0, .012, .013, .085)]; more(tube(a, [.24, .23, .10, .075], 12), 5, 2)                          # wide-brimmed hat
             if k % 8 == 0 and not rot: hb = np.array(q['j'][4]); more(tube([(.05, hb[1], .72), (.09, hb[1] * 1.1, .0)], [.012, .010], 6), 5, 4)                           # cane
-            P, F, _ = join(parts); s.kind.append((P, F, M, np.concatenate(w)))
-    def put(s, frame):
+            P, F, _ = join(parts); s.kind.append((P, F, M, np.concatenate(w))); s.neck = getattr(s, 'neck', []) + [np.array([cx, 0, hd[:, 2].min()])]
+    def put(s, frame, eye=None, stare=None):
         on = set()
         for n, k, m in frame['people']:
-            P, F, M, W = s.kind[k]; T = np.array(m).reshape(16, 3, 4); X = np.einsum('vb,bij,vj->vi', W, T, np.c_[P, np.ones(len(P))]); num = n; n = (n, k); on.add(n)
+            P, F, M, W = s.kind[k]; T = np.array(m).reshape(16, 3, 4)
+            if stare:                                                                             # every head turns to keep you in sight, and later turns too far
+                c = T[2, :, :3] @ s.neck[k] + T[2, :, 3]; f = T[2, :, :3] @ [1, 0, 0]; far = math.hypot(eye[0] - c[0], eye[1] - c[1]); d = (math.atan2(eye[1] - c[1], eye[0] - c[0]) - math.atan2(f[1], f[0]) + math.pi) % (2 * math.pi) - math.pi; d = max(-1, min(1, d / math.radians(stare[1]))) * math.radians(stare[1]) * stare[0] * max(0, min(1, (38 - far) / 10)); ca, sa = math.cos(d), math.sin(d); Q = np.array([[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]]); T[2, :, :3] = Q @ T[2, :, :3]; T[2, :, 3] = Q @ (T[2, :, 3] - c) + c
+            X = np.einsum('vb,bij,vj->vi', W, T, np.c_[P, np.ones(len(P))]); num = n; n = (n, k); on.add(n)
             if n not in s.live: o = s.live[n] = mesh(f'crowd{num}-{k}', X, F, s.mats, M); o.pass_index = 2000 + num
             else: me = s.live[n].data; me.vertices.foreach_set('co', X.astype('f4').ravel()); me.update()
             s.live[n].hide_render = False
@@ -106,9 +109,10 @@ def carcass(s, cars):
     for q, off, roll, kind, hd in ((58, 4.4, -13, 'bus', 9), (33, -4.6, 78, 'cab', 30), (84, -4.2, 9, 'bus', 186)):                      # what is left of the traffic
         x, y = C(q, off); o = blend.link(cars.me[kind], 'wreck'); o.matrix_world = Matrix.Translation((x, y, -.11 if roll < 40 else .62)) @ Matrix.Rotation(math.radians(191 + hd), 4, 'Z') @ Matrix.Rotation(math.radians(roll), 4, 'X'); o.pass_index = 1900 + q
     glow = point((*C(41), 7.5), (1, .10, .08), 900, 1.2); return ho, R0, glow
-def build(act, A, s, movers, veh, mdir, cam, mirror):
+def build(act, A, s, movers, veh, mdir, cam, mirror, dusk=False):
     rot = act == 'rot'; crowd = Crowd(mdir, rot); cars = Cars(veh); feet = Feet(cam) if act == 'crack' and not mirror else None; hs = None; red = None
-    if act in ('gilt', 'gilt2'): sun(193 + 4, 8, (1, .58, .22), 2.1); sun(300, 38, (.45, .3, 1), .10, 20)
+    if dusk: sun(197, 5, (1, .42, .40), .30, 6); sun(300, 62, (.52, .36, 1), .34, 50)                 # the ordinary city: the sun has gone, violet sky, lamps on
+    elif act in ('gilt', 'gilt2'): sun(193 + 4, 8, (1, .58, .22), 2.1); sun(300, 38, (.45, .3, 1), .10, 20)
     if act == 'gilt': passage(s)
     if act == 'crack': sun(150, 15, (1, .55, .24), 2.1); sun(330, 35, (.4, .35, 1), .10, 20)
     if rot:
@@ -117,7 +121,7 @@ def build(act, A, s, movers, veh, mdir, cam, mirror):
         sun(200, 24, (.62, 1, .30), .85, 4); sun(60, 30, (.62, .25, 1), .22, 25); hs = carcass(s, cars)
     if mirror: [o.__setattr__('hide_render', True) for o in s.objects if o.type == 'MESH' and o.data.name.split('.')[0] in ('ground', 'kerb', 'kerbjoint', 'marks', 'yellow')]
     def step(f):
-        if movers: q = movers[min(f // 2, len(movers) - 1)]; crowd.put(q); cars.put(q)
+        if movers: q = movers[min(f // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'gilt' else (1, 180) if dusk else None); cars.put(q)
         if feet: feet.put(f)
         if hs: b = beat(f / 24); k = 1 + .10 * b; hs[0].matrix_world = hs[1] @ Matrix.Diagonal((k, k, 1 + .05 * b, 1)); hs[2].data.energy = 500 + 2600 * b
     return step
