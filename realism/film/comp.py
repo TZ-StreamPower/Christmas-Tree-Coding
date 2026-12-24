@@ -20,6 +20,14 @@ def splat(z, X, Y, Z, H, W):
 def rays(cam, x, y): R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; return F.astype('f4') + ((x - W / 2 + .5) / f)[..., None] * R.astype('f4') - ((y - H / 2 + .5) / f)[..., None] * U.astype('f4')
 def project(cam, P): R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; q = P - cam[:3]; z = q @ F; zz = np.where(np.abs(z) < 1e-3, 1e-3, z); return q @ R / zz * f + W / 2 - .5, -(q @ U) / zz * f + H / 2 - .5, z
 GY, GX = np.mgrid[0:H, 0:W].astype('f4')
+def bleed(im, t):
+    """The body in three stages, each arriving on a heartbeat: every colour there is; then only blood, bone and gold; then blood and ink."""
+    k1 = float(np.interp(t, [4.60, 4.72], [0, 1])); k2 = float(np.interp(t, [9.05, 9.17], [0, 1]))
+    if k1 == 0: return im
+    l = np.clip(im @ np.array([.42, .46, .12], 'f4'), 0, 1); r, g, b = im[..., 0], im[..., 1], im[..., 2]; red = np.clip((r - np.maximum(g, b) * 1.25 - .10) * 5, 0, 1); gold = np.clip((np.minimum(r, g * 1.25) - b * 1.7 - .22) * 4, 0, 1) * np.clip((r - g) * 9, 0, 1); keep = np.maximum(red, gold)[..., None]
+    v = np.clip((l - .10) * 1.45, 0, 1)[..., None]; bone = hexc('0b0912') * (1 - v) + hexc('efe6cf') * v; one = bone * (1 - keep) + im * keep; im = im * (1 - k1) + one * k1
+    if k2 == 0: return im.astype('f4')
+    v = np.clip((l - .06) * 1.7, 0, 1); two = np.stack([np.interp(v, [0, .22, .5, .80, 1], [c[i] for c in map(hexc, ('08040a', '3c0410', 'b80e22', 'f0503a', 'fff0d8'))]) for i in range(3)], -1); return (im * (1 - k2) + two * k2).astype('f4')
 def warp(q, cam):
     """q seen from another camera, and where it has nothing to show."""
     zq = np.minimum(q['z'], 5000).astype('f4'); m3 = cv2.medianBlur(zq, 3); mess = cv2.boxFilter((np.abs(zq - m3) > .05 * m3).astype('f4'), -1, (21, 21)) > .05; zq = np.where(mess, cv2.medianBlur(cv2.medianBlur(m3, 5), 5), zq)     # shop glass is half pane, half room: take the greater part
@@ -144,6 +152,7 @@ def make(act, f, P, PN, PM, work, mats, cam_all, cache):
     pan = TRUTH.get(act, []); live = [(a, b, p) for a, b, p in pan if a <= t < b]
     if bright and not plain: glints(im, q, t, 1.0 if act != 'crack' else .8)
     if q['cam'][2] > .6: bright and not plain and flakes(im, q, t, 'gold', 620)
+    if act == 'rot': im = np.ascontiguousarray(bleed(im, t))
     if live:
         o, _ = other(t); [panel(im, o, p, t - a) for a, b, p in live]
     if hit and not fl:                                                                             # a tear in the page
