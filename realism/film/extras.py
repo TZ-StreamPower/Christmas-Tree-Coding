@@ -99,6 +99,7 @@ class Hands:
             for x0, x1, r0, r1 in ((-.020, -.033, .0165, .0125), (-.007, -.011, .0185, .0140), (.008, .011, .0190, .0140), (.020, .031, .0165, .0130)): add(np.c_[x0 + (x1 - x0) * w, -.004 + .100 * w, -.002 + .004 * np.sin(w * 3)], r0 + (r1 - r0) * w)
             for x in (-.012, .010): add(np.c_[x + 0 * w, -.15 + .16 * w, 0 * w], .0205 - .001 * w)
             P, F, _ = join(parts); P = P * [-sd, 1, 1]; o = mesh(f'hand{sd}', P, F, [mat('own_skin', rough=.5)], smooth=True); m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .0026; m.use_smooth_shade = True; m = o.modifiers.new('s', 'SMOOTH'); m.iterations = 9; m.factor = .5
+            bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me      # bake the skin once
             P, F = tube(np.c_[np.zeros(8), np.linspace(-.075, -.42, 8), np.zeros(8)], np.linspace(.041, .062, 8), 14, 3, .05); c = mesh(f'sleeve{sd}', P, F, [mat('own_sleeve')], smooth=True); c.parent = o; o.pass_index = 950 + sd; c.pass_index = 953 + sd; s.o.append(o); o.parent = bpy.context.scene.camera
     def put(s, t):
         T = [0, .45, .95, 1.25, 1.7, 2.15, 2.5, 2.75, 3.0, 3.25, 3.65, 4.0]                       # wrist x, y, depth, turn of the fingers inwards, tilt

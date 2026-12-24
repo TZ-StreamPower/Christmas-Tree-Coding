@@ -153,7 +153,9 @@ def make(act, f, P, PN, PM, work, mats, cam_all, cache):
         if not plain and 3.9 < t < 4.7: speed(im, .8 * math.sin((t - 3.9) / .8 * math.pi), two)
     if act == 'gilt':
         if T(.10, 1.6): caption(im, 'I.  THE SHINE', 70, 70, t - .10)
-        if T(.45, 1.7): stamp(im, letters('VRRRROOOM', 170, ('ffe04a', 'e01022'), rot=7, shear=-.25, extrude=16), 760 + (t - .45) * 420, 330 + shake[1], pop(.45))
+        if T(.35, 1.1): stamp(im, letters('VRRRROOOM', 170, ('ffe04a', 'e01022'), rot=7, shear=-.25, extrude=16), 760 + (t - .35) * 420, 330 + shake[1], pop(.35))
+        if T(1.12, 1.72): stamp(im, letters('HOOOONK', 230, ('fff6d0', 'ff2a1a'), rot=-6, shear=.2, extrude=18), 900 + shake[0] * 2, 640 + shake[1] * 2, pop(1.12) * (1 + (t - 1.12) * .9))      # the 390 goes straight through you
+        if T(1.66, 1.80): n = 1 - (t - 1.66) / .14; im = np.ascontiguousarray((1 - (1 - im) * (1 - .75 * n * np.array([1, .95, .8]))).astype('f4'))
         if T(2.05, 3.7): caption(im, 'DID THAT WINDOW JUST BLINK?', 1230, 70, t - 2.05)
     if act == 'crack':
         if T(.5, 2.6): caption(im, 'II.  THE CRACK', 70, 70, t - .5)
