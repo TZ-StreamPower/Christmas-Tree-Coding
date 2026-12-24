@@ -1,7 +1,7 @@
 """Film, step 4: put every frame together at 24 a second. Usage: comp.py <act> <work dir> <out dir> [--shard i --shards n --from a --to b --every k]
 The camera moves on ones, people and cars on twos: in-between frames are the last picture seen from the new eye point, by depth."""
 import argparse, json, math, os, numpy as np, cv2; from numba import njit; from PIL import Image, ImageDraw, ImageFont
-import ink, shots; from ink import hexc
+import ink, shots, eldritch as X_; from ink import hexc
 HERE = os.path.dirname(os.path.abspath(__file__)); FONT = HERE + '/fonts/Bangers-Regular.ttf'; W, H = 1920, 1080
 def beat(t, rate=66): p = (t * rate / 60) % 1; return math.exp(-((p - .08) / .05) ** 2) + .6 * math.exp(-((p - .30) / .06) ** 2)
 @njit(cache=True, fastmath=True)
@@ -56,13 +56,13 @@ def glints(im, q, t, amount):
 rngp = np.random.default_rng(12); PB = rngp.random((900, 3)); PV = rngp.normal(0, 1, (900, 3)); PS = rngp.random(900)
 def flakes(im, q, t, kind, n):
     """Gold leaf in the air over the bright city; over the other one the same specks are flies."""
-    cam = q['cam']; box = np.array([26, 26, 9.]); two = math.floor(t * 12) / 12; p = PB[:n] * box + (np.array([.5, .2, -.42]) * t + .35 * np.sin(t * (1 + PS[:n, None]) + PV[:n]) if kind == 'gold' else .5 * np.sin(two * (5 + 4 * PS[:n, None]) + PV[:n] * 5) + .10 * np.sin(two * 41 + PV[:n] * 9)); c = cam[:3] - [box[0] / 2, box[1] / 2, 2.2]; P = c + (p - c) % box; x, y, z = project(cam, P); ok = (z > .35) & (x > 0) & (y > 0) & (x < W - 1) & (y < H - 1); f = cam[6] / 36 * W
+    cam = q['cam']; box = np.array([26, 26, 9.]); two = math.floor(t * 12) / 12; p = PB[:n] * box + (np.array([.5, .2, -.42]) * t + .35 * np.sin(t * (1 + PS[:n, None]) + PV[:n]) if kind == 'gold' else .5 * np.sin(two * (5 + 4 * PS[:n, None]) + PV[:n] * 5) + .10 * np.sin(two * 41 + PV[:n] * 9)); c = cam[:3] - [box[0] / 2, box[1] / 2, 2.2]; P = c + (p - c) % box; x, y, z = project(cam, P); ok = (z > (.35 if kind == 'gold' else 1.3)) & (x > 0) & (y > 0) & (x < W - 1) & (y < H - 1); f = cam[6] / 36 * W
     for i in np.argsort(-z):
         if not ok[i]: continue
         if q['z'][int(y[i]), int(x[i])] < z[i]: continue
-        r = f / z[i] * (.020 if kind == 'gold' else .012) * (.6 + PS[i])
+        r = f / z[i] * (.020 if kind == 'gold' else .022) * (.6 + PS[i])
         if r < 1.0: continue
-        r = min(r, 34); a = t * (2 + 3 * PS[i]) + i
+        r = min(r, 34 if kind == 'gold' else 15); a = t * (2 + 3 * PS[i]) + i
         if kind == 'gold': w = abs(math.cos(t * (3 + 4 * PS[i]) + i)); pts = np.array([[-1, -.7 * w], [.8, -1 * w], [1, .6 * w], [-.7, 1 * w]]) * r; R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]); pts = ((pts @ R.T + [x[i], y[i]]) * 16).astype('i4'); cv2.fillPoly(im, [pts], (1., .95, .66) if w > .62 else (1., .70, .10) if w > .25 else (.75, .32, .06), cv2.LINE_AA, 4); (r > 5) and cv2.polylines(im, [pts], True, (.14, .04, .20), 1 + int(r > 14), cv2.LINE_AA, 4)
         else: X, Y = int(x[i]), int(y[i]); fl = .5 + .5 * (int(t * 24 + i) % 2); [cv2.ellipse(im, (int(X + sd * r * .8), int(Y - r * .5)), (max(1, int(r * .95)), max(1, int(r * .4 * fl))), sd * 35, 0, 360, (.80, .90, .62), -1, cv2.LINE_AA) for sd in (-1, 1)]; cv2.ellipse(im, (X, Y), (max(1, int(r)), max(1, int(r * .62))), math.degrees(a), 0, 360, (.03, .01, .04), -1, cv2.LINE_AA)
 def speed(im, amt, seed, cx=W / 2, cy=H / 2, ang=None, col=(.04, .02, .13)):
@@ -81,28 +81,51 @@ def smear(im, px, ang):
 def panel(im, other, pts, age):
     k = min(1, age * 9); p = np.array(pts, float); c = p.mean(0); p = c + (p - c) * (.6 + .4 * k + .05 * math.sin(age * 30) * math.exp(-age * 9)); m = np.zeros((H, W), 'f4'); o = np.zeros((H, W), 'f4'); cv2.fillPoly(o, [((c + (p - c) * 1.0 + 12) * 16).astype('i4')], 1, cv2.LINE_AA, 4); im *= (1 - o * .8)[..., None]; q = (p * 16).astype('i4'); cv2.fillPoly(m, [q], 1, cv2.LINE_AA, 4); im[:] = im * (1 - m[..., None]) + other * m[..., None]; cv2.polylines(im, [q], True, (.98, .95, .86), 15, cv2.LINE_AA, 4); cv2.polylines(im, [q], True, (.04, .01, .08), 4, cv2.LINE_AA, 4)
 # ---------------------------------------------------------------- the acts
-TRUTH = {'gilt': [(10.15, 11.35, [(1010, 70), (1500, 30), (1430, 640), (930, 600)]), (10.40, 11.35, [(300, 330), (850, 280), (800, 930), (240, 890)]), (10.65, 11.35, [(1490, 420), (1880, 390), (1850, 1030), (1400, 1000)])], 'crack': [(4.35, 5.35, [(90, 110), (690, 60), (640, 930), (40, 880)]), (4.6, 5.35, [(1240, 90), (1840, 150), (1790, 560), (1180, 520)])]}
-FLASH = {'gilt2': [(1.72, 1.80), (1.88, 1.96), (3.52, 3.60), (3.68, 3.84), (4.75, 9)]}
+TRUTH = {'crack': [(4.35, 5.35, [(90, 110), (690, 60), (640, 930), (40, 880)]), (4.6, 5.35, [(1240, 90), (1840, 150), (1790, 560), (1180, 520)])]}
+# The slips. (from, to, how): full, torn strips, or an eye-shaped hole. Never more than three in a second: faster flicker can hurt people.
+FLASH = {'gilt': [(6.70, 6.78, 'full'), (8.46, 8.58, 'tear'), (9.62, 9.72, 'full'), (10.20, 10.50, 'eye'), (11.00, 11.30, 'tear'), (11.75, 11.88, 'full'), (12.20, 12.62, 'tear'), (12.95, 13.35, 'full'), (13.65, 14.5, 'full')],
+ 'crack': [(0, .22, 'full'), (.85, .98, 'tear'), (1.45, 1.90, 'full'), (2.40, 2.50, 'tear'), (2.95, 3.60, 'full'), (4.10, 4.24, 'full'), (5.42, 5.62, 'tear'), (5.80, 6.42, 'full')], 'gilt2': [(1.72, 1.80, 'full'), (2.60, 2.72, 'tear'), (3.52, 3.60, 'full'), (3.86, 4.05, 'full'), (4.75, 9, 'full')]}
+LOAD = {'gilt': ([0, 6.5, 9, 11, 13, 14.5], [0, 0, .12, .30, .65, .9]), 'crack': ([0, 1, 3, 5, 6.35, 6.6, 9.6, 10.6], [.8, .45, .7, .9, 1, .0, .08, .9]), 'rot': ([0, 1.5, 4, 8, 10.5, 12.5, 14], [1, .35, .25, .4, .8, 1, 1]), 'gilt2': ([0, 1.0, 2.6, 4.7, 4.8, 6], [.3, 0, .1, .2, .8, 1])}      # how much is coming in
+MURMUR = ['LOOK UP', 'IT SEES YOU', 'KEEP WALKING', 'SMILE', 'DO NOT BLINK', 'BUY SOMETHING', 'WHO IS UNDER HERE', 'IT IS AWAKE', 'NICE COAT', 'MIND THE GAP', 'DEEPER', 'YOU ARE LATE', 'WE NEVER LEFT', 'IT PAYS FOR EVERYTHING']
+def murmurs(im, t, amt):
+    two = int(t * 6); g = np.random.default_rng(two + 77); g0 = two * 5
+    for i in range(int(amt * 15)):
+        a = g.uniform(0, 6.28); x, y = W / 2 + math.cos(a) * W * g.uniform(.27, .47), H / 2 + math.sin(a) * H * g.uniform(.28, .47); stamp(im, letters(MURMUR[(i + int(g0)) % len(MURMUR)], int(g.uniform(24, 74)), ('f6f0c0', 'c8ff5a') if i % 3 else ('ff5a6a', 'b0102a'), rot=g.uniform(-38, 38), extrude=2), x, y, 1, .88)
+def torn(t, seed, kind):
+    g = np.random.default_rng(seed)
+    if kind == 'eye': u = (GX / W - .5) * 2; k = min(1, t * 9); return np.abs(GY / H - .5) * 2 < (1 - np.clip(np.abs(u) / .92, 0, 1) ** 2) * .86 * k
+    m = np.zeros((H, W), bool); j = np.cumsum(g.normal(0, 5, W)); j -= np.linspace(0, j[-1], W)
+    for _ in range(int(3 + 4 * g.random())): y = g.uniform(0, H); h = g.uniform(30, 190); s = g.uniform(-.22, .22); m |= np.abs(GY - y - (GX - W / 2) * s - j) < h * (.55 + .45 * np.sin(GX / 170 + y))
+    return m
 def make(act, f, P, PM, work, mats, cam_all, cache):
     t = f / 24; s = f - f % 2; src = lambda tag, n, mir=False: cache.setdefault((tag, n), ink.load(f'{work}/{act}{tag}/{n:04d}.npz', mir)); q = src('_f', s)
     if f != s: q = view(q, cam_all[f])
-    hb = beat(t) if act == 'rot' else 0; look = dict(act='gilt', pal='gilt', expo=9, rot=0.); under = dict(act='rot', pal='rot', expo=9, rot=1., heart=.4)
+    hb = beat(t) if act == 'rot' else 0; look = dict(act='gilt', pal='gilt', expo=9, rot=0.); under = dict(act='rot', pal='rot', expo=4.6, rot=1., heart=.4)
     if act == 'crack': look['rot'] = float(np.interp(t, [0, 2.5, 5, 7, 9, 10.6], [.24, .33, .41, .43, .50, .95]))
     if act == 'rot': look = dict(under, heart=hb)
-    fl = any(a <= t < b for a, b in FLASH.get(act, [])); 
-    if fl: look = dict(under, heart=.8)
+    hit = [(a, k) for a, b, k in FLASH.get(act, []) if a <= t < b]; fl = bool(hit) and hit[0][1] == 'full'; load = float(np.interp(t, *LOAD[act])); two = int(t * 12); base = q
+    def other(t, q=q, heart=.6):                                                               # the same view of the other city
+        g = dict(X_.summon(q, act, t), gaze=(X_.SUN[act] + 1.5 * math.sin(t * 5), 17 if act in ('gilt', 'gilt2') else 27, 13 if act != 'crack' else 11, float(np.clip(abs(((t * .31 + .3) % 1) - .0) * 14, .1, 1)))); o, x = P(g, t, **dict(under, heart=heart, regi=1 + load)); o = np.ascontiguousarray(o); near = g['obj'] < 4000; dk = np.clip((g['z'] - 9) / 55, 0, 1) * np.clip(1.2 - x['P'][..., 2] / 22, .35, 1) * (g['z'] < 2500) * near; o = np.ascontiguousarray((o * (1 - .62 * dk[..., None]) + np.array([.05, .0, .07]) * .62 * dk[..., None]).astype('f4')); X_.sigil(o, x['P'], g['z'], P.cls['ground'][q['mat'].astype('i4')] & near, act, t, .75 + .25 * math.sin(t * 9)); X_.windows(o, dict(g, z=np.where(near, g['z'], 0)), P.cls['glaze'], t, .62); flakes(o, g, t, 'fly', 420) if q['cam'][2] > .6 else None; return o, x
     if act == 'gilt': look['expo'] = float(np.interp(q['cam'][2], [-1.3, .9], [2.6, 9]))
-    im, x = P(q, t, **look); bright = look['act'] == 'gilt'; two = int(t * 12)
+    bright = act != 'rot' and not fl; im, x = other(t, heart=hb if act == 'rot' else .6) if act == 'rot' or fl else P(q, t, **dict(look, regi=1 + load * 1.6)); im = np.ascontiguousarray(im)
+    if bright and load < .01 and t > 3: X_.windows(im, q, P.cls['glaze'], t * .6, .03)
+    if bright and load > .05 and not (act == 'crack' and t > 6.5): X_.windows(im, q, P.cls['glaze'], t, .06 + load * .34)
     if act == 'crack' and f >= 150:                                                               # the puddle: another city, the right way down
-        m = src('_fm', s, True); mc = cam_all[f] * [1, 1, -1, 1, -1, -1, 1, 1] - [0, 0, .22, 0, 0, 0, 0, 0]; m = view(m, mc) if f != s else m; mi, _ = PM(m, t, **dict(under, heart=beat(t))); mi = mi[::-1]
+        m = src('_fm', s, True); mc = cam_all[f] * [1, 1, -1, 1, -1, -1, 1, 1] - [0, 0, .22, 0, 0, 0, 0, 0]; m = view(m, mc) if f != s else m; m = dict(X_.summon(m, act, t), gaze=(183, 62, 17, float(np.interp(t, [7.6, 8.3], [.05, 1])))); mi, _ = PM(m, t, **dict(under, heart=beat(t))); mi = np.ascontiguousarray(mi); X_.windows(mi, dict(m, z=np.where(m['obj'] < 4000, m['z'], 0)), PM.cls['glaze'], t, .7); mi = mi[::-1]
         w = x['P']; g = np.array(P.names + [''], object); ground = P.cls['ground'][q['mat'].astype('i4')] & (w[..., 2] < .05); dx, dy = w[..., 0] - shots.PUD[0] + .12, w[..., 1] - shots.PUD[1] - .42; an = np.arctan2(dy, dx); rr = np.hypot(dx / 1.25, dy / .92); wob = .13 * np.sin(an * 3 + 1) + .07 * np.sin(an * 5 + 2.2) + .04 * np.sin(an * 9 + t); grow = float(np.interp(t, [6.2, 7.3, 9.3, 10.2, 10.5], [.35, .74, .92, 1.6, 9])); d = rr - grow * (1 + wob); mask = np.clip(-d * 60, 0, 1) * ground; far = np.hypot(dx, dy); rip = sum(np.sin((far - (t - a) * 1.1) * 34) * np.exp(-((far - (t - a) * 1.1) / .13) ** 2) * math.exp(-(t - a) * 1.0) for a in (6.6, 7.5, 8.35, 9.1, 9.8) if t > a); rip = np.zeros_like(far) + rip; amp = 26 * np.clip(1.6 / np.maximum(q['z'], .3), .3, 3); r2 = cv2.remap(mi.copy(), (GX + rip * amp * dx / (far + .1)).astype('f4'), (GY + rip * amp * .8).astype('f4'), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         ring = np.clip((rip - .45) * 5, 0, 1)[..., None] * .75; r2 = r2 * (1 - ring) + np.array([.93, 1, .72], 'f4') * ring; im = im * (1 - mask[..., None]) + r2 * mask[..., None]; e = np.clip(1.15 - np.abs(d) * 30, 0, 1) * ground; im = im * (1 - e[..., None]) + np.array([.04, .02, .13], 'f4') * e[..., None]; e = np.clip(1.1 - np.abs(d + .055) * 55, 0, 1) * ground; im = im * (1 - e[..., None] * .9) + np.array([1, .95, .75], 'f4') * e[..., None] * .9
     im = np.ascontiguousarray(im.astype('f4'))
     pan = TRUTH.get(act, []); live = [(a, b, p) for a, b, p in pan if a <= t < b]
     if bright: glints(im, q, t, 1.0 if act != 'crack' else .8)
-    if q['cam'][2] > .6: flakes(im, q, t, 'gold' if bright else 'fly', 620 if bright else 420)
+    if q['cam'][2] > .6: bright and flakes(im, q, t, 'gold', 620)
     if live:
-        o, _ = P(q, t, **under); o = np.ascontiguousarray(o); flakes(o, q, t, 'fly', 300); [panel(im, o, p, t - a) for a, b, p in live]
+        o, _ = other(t); [panel(im, o, p, t - a) for a, b, p in live]
+    if hit and not fl:                                                                             # a tear in the page
+        o, _ = other(t); m = torn(t - hit[0][0], two // 2 + 5, hit[0][1]).astype('f4'); m = cv2.GaussianBlur(m, (0, 0), .8); rim = np.clip(cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23))) - m, 0, 1)[..., None]; im = im * (1 - rim) + np.array([.98, .95, .86], 'f4') * rim; im = np.ascontiguousarray((im * (1 - m[..., None]) + o * m[..., None]).astype('f4'))
+    if load > .02:                                                                                 # too much of everything
+        im = X_.warp(im, t, .55 * load ** 1.3 * (1.5 if fl else 1)); e = 42 * load ** 1.5 * (.6 + .4 * math.sin(t * 7.3))
+        if e > 3: g1, g2 = [cv2.warpAffine(im, np.float32([[1.0 + .03 * load, 0, s_ * e - .015 * load * W], [0, 1 + .03 * load, -.015 * load * H]]), (W, H), borderMode=cv2.BORDER_REFLECT) for s_ in (-1, 1)]; k = .34 * load; im = im * (1 - k) + k * np.stack([g1[..., 0], im[..., 1] * .5 + g1[..., 1] * .25 + g2[..., 1] * .25, g2[..., 2]], -1)
+        im = np.ascontiguousarray(im.astype('f4')); load > .25 and murmurs(im, t, (load - .15) * (1.15 if act != 'rot' else .6)); r_ = np.hypot((GX - W / 2) / W, (GY - H / 2) / H) * 2; im = im * (1 - np.clip((r_ - .95 + .28 * load * (1 + .5 * beat(t))) * 1.3, 0, 1) * min(1, load * 1.1))[..., None]; im = np.ascontiguousarray(im.astype('f4'))
     if act != 'rot' or t > .3:                                                                     # quick turns: smear and speed lines
         i = min(f, len(cam_all) - 2); dv = np.abs(cam_all[i + 1, 3:6] - cam_all[i, 3:6]); w = float(dv[0] * 57.3); go = np.clip((w - 3.0) / 6, 0, 1)
         if go > 0: im = np.ascontiguousarray(smear(im, 90 * go, cam_all[i, 5])); speed(im, go * .8, two, ang=float(cam_all[i, 5]))
@@ -114,7 +137,7 @@ def make(act, f, P, PM, work, mats, cam_all, cache):
             if T(a, a + .42): stamp(im, letters('CLACK', 96, ('fff3b0', 'ff8a2a'), rot=14 if n % 2 else -12), 420 + 1060 * (n % 2) + shake[0], 800 - 60 * n + shake[1], pop(a))
         if T(8.0, 9.3): stamp(im, letters('VRRRROOOM', 190, ('ffe04a', 'e01022'), rot=7, shear=-.25, extrude=16), 760 + (t - 8.0) * 420, 330 + shake[1], pop(8.0))
         if T(8.9, 10.1): caption(im, 'EVERYTHING GLITTERS.', 70, 940, t - 8.9)
-        if T(11.6, 13.4): caption(im, "DON'T LOOK TOO CLOSELY.", 1310, 70, t - 11.6)
+        if T(11.6, 13.4): caption(im, "DID THAT WINDOW JUST BLINK?", 1230, 70, t - 11.6)
     if act == 'crack':
         if T(2.0, 3.9): caption(im, 'SHE KEEPS HER FACE ON.', 70, 70, t - 2.0)
         for n, a in enumerate((6.6, 7.5, 8.35, 9.1)):

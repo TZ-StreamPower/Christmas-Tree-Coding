@@ -1,7 +1,7 @@
 """Film, step 5: the sound, all of it synthesised here. One tune in two states: the bright one, and the same tune gone off. The picture decides which is heard.
 Usage: sound.py <out.wav>"""
 import math, sys, wave, numpy as np; from scipy.signal import butter, sosfilt, fftconvolve
-import shots; from comp import TRUTH, FLASH
+import shots; from comp import TRUTH, FLASH, LOAD
 SR = 48000; ACT = ['gilt', 'crack', 'rot', 'gilt2']; N = {a: len(shots.path(a)) / 24 for a in ACT}; T0 = {}; t = 0
 for a in ACT: T0[a] = t; t += N[a]
 D = t; n = int((D + .0) * SR); tt = np.arange(n) / SR; rng = np.random.default_rng(5); hz = lambda m: 440 * 2 ** ((m - 69) / 12)
@@ -40,7 +40,7 @@ ir = np.stack([filt(noise(2.2), [250, 5200], 'band') * np.exp(-ax(2.2) * 2.6) fo
 u = np.arange(n) / SR; pos = np.cumsum(.5 * (1 + .022 * np.sin(2 * np.pi * .7 * u) + .012 * np.sin(2 * np.pi * 3.1 * u))) ; off = np.stack([np.interp(pos, np.arange(music.shape[1]), music[c]) for c in (0, 1)]); off = np.round(off * 28) / 28; hold = np.repeat(off[:, ::7], 7, 1)[:, :n]; off = filt(hold, 2300); off = wet(np.tanh(off * 1.6), .5); drone = sum(np.sin(2 * np.pi * f * u + 2 * np.sin(2 * np.pi * .11 * u + i)) for i, f in enumerate((36.7, 38.9, 55, 58.3, 110.7))) * .05; drone = np.tanh(drone * 2) * (1 + .4 * np.sin(2 * np.pi * .23 * u)); off = off * .8 + drone * .5
 sw = np.zeros(n); mark = lambda a, x, y, v=1.: sw.__setitem__(slice(int((T0[a] + x) * SR), int((T0[a] + y) * SR)), v)
 for a, L_ in TRUTH.items(): mark(a, min(x[0] for x in L_), max(x[1] for x in L_), .85)
-mark('rot', 0, N['rot']); [mark('gilt2', x, min(y, N['gilt2'])) for x, y in FLASH['gilt2']]; mark('crack', 7.0, 10.6, .55); sw = filt(sw, 60, o=1); m = music[:, :n]
+mark('rot', 0, N['rot']); [mark(a, x, min(y, N[a]), 1 if k == 'full' else .75) for a in FLASH for x, y, k in FLASH[a]]; mark('crack', 7.0, 10.6, .55); sw = filt(sw, 60, o=1); m = music[:, :n]
 low = filt(m, 420); cz = np.concatenate([np.interp(np.arange(int(round(N[a] * SR))) / SR * 24, np.arange(len(shots.path(a))), shots.path(a)[:, 2]) for a in ACT])[:n]; cz = np.pad(cz, (0, n - len(cz)), 'edge'); air = np.clip((cz + 1.2) / 2.4, 0, 1); air[int(T0['crack'] * SR):] = 1; m = low * (1 - air) * 1.5 + m * air; mix = wet(m, .22) * (1 - sw) * .95 + off * sw * 1.05
 # --- the street
 fx = np.zeros((2, n + SR * 3)); pn = np.cumsum(rng.normal(0, 1, (2, n)), 1); city = filt(filt(rng.normal(0, 1, (2, n)), [70, 900], 'band', 1), 700) * (1 + .35 * np.sin(2 * np.pi * .17 * u)) * .10; fx[:, :n] += city * (.35 + .65 * air) * (1 - .8 * sw); tun = filt(rng.normal(0, 1, (2, n)), [38, 130], 'band'); fx[:, :n] += tun * .5 * (1 - air)
@@ -62,7 +62,16 @@ wh = lambda l, up=1: filt(noise(l), [400, 5200], 'band') * (np.linspace(0, 1, in
 for a, L_ in TRUTH.items():
     for q in L_: add(fx, glitch(), T0[a] + q[0], .30, rng.uniform(-.7, .7)); add(fx, sub(.5, 140, 40), T0[a] + q[0], .4)
     add(fx, glitch()[::-1], T0[a] + L_[0][1] - .05, .25)
-for q in FLASH['gilt2']: add(fx, glitch(), T0['gilt2'] + q[0], .34); add(fx, sub(.5, 120, 36), T0['gilt2'] + q[0], .5)
+for a in FLASH:
+    for q in FLASH[a]: add(fx, glitch(), T0[a] + q[0], .30, rng.uniform(-.6, .6)); add(fx, sub(.5, 120, 36), T0[a] + q[0], .5)
+# too much of everything: whispers, a ringing in the ears, a choir that is not one
+ld = np.interp(u, np.concatenate([T0[a] + np.minimum(LOAD[a][0], N[a] - .002) for a in ACT]), np.concatenate([LOAD[a][1] for a in ACT]))
+for i in range(150):
+    at = rng.uniform(7, D - 1); g = ld[int(at * SR)]
+    if rng.random() > g * 1.2: continue
+    l = rng.uniform(.5, 1.3); x = ax(l); w_ = sum(filt(noise(l), [f, f * 1.25], 'band') for f in (rng.uniform(900, 1700), rng.uniform(2200, 3600), 5200)) * np.clip(np.sin(2 * np.pi * rng.uniform(3, 5.5) * x + rng.random() * 6) + .25, 0, 1) * np.sin(np.pi * x / l); add(fx, w_, at, .30 * (.4 + g), rng.choice((-.95, .95)) * rng.uniform(.6, 1))
+fx[:, :n] += (np.sin(2 * np.pi * 6230 * u) + .6 * np.sin(2 * np.pi * 6241 * u)) * .020 * ld ** 2.2
+ch = np.stack([sum(np.sin(2 * np.pi * hz(m) * (1 + .006 * np.sin(2 * np.pi * (.9 + .13 * j) * u + j + c)) * u + j) / (1 + j * .15) for j, m in enumerate((38, 45, 50, 51, 57, 58, 63))) for c in (0, 1)]); fx[:, :n] += filt(np.tanh(ch * .6), [140, 1500], 'band') * .20 * np.maximum(sw, .7 * ld ** 2)
 for i, a in enumerate((6.6, 7.5, 8.35, 9.1)): x = ax(.22); add(echo * 0 + fx if 0 else fx, wet(np.repeat((np.sin(2 * np.pi * np.cumsum(620 + 1500 * x + i * 90) / SR) * env(.22, .002, .045))[None], 2, 0), 0) , T0['crack'] + a, .5 + .08 * i, .3)
 add(fx, wh(.75), T0['crack'] + 9.75, .5); x = ax(1.8); add(fx, filt(noise(1.8), [180, 5200], 'band') * np.exp(-x * 4) + .8 * np.sin(2 * np.pi * np.cumsum(70 - 20 * x) / SR) * np.exp(-x * 3), T0['rot'] - .18, .75)
 for i in range(26): l = rng.uniform(.05, .14); x = ax(l); add(fx, np.sin(2 * np.pi * np.cumsum(rng.uniform(180, 520) + 2600 * x) / SR) * np.sin(np.pi * x / l), T0['rot'] + rng.uniform(.05, 1.7), .12, rng.uniform(-1, 1))
