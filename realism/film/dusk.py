@@ -16,7 +16,7 @@ def glare(hot, amt, t):
     g = cv2.GaussianBlur(s, (0, 0), 3)
     for sc, c in ((-.55, (1, .55, .75)), (-1.2, (.5, .7, 1)), (.42, (.6, 1, .7)), (-.28, (1, .8, .4))): M = np.float32([[sc, 0, W / 8 * (1 - sc)], [0, sc, H / 8 * (1 - sc)]]); o += cv2.GaussianBlur(cv2.warpAffine(g, M, (W // 4, H // 4)), (0, 0), 5) * np.array(c, 'f4') * .55
     o += cv2.GaussianBlur(s, (0, 0), 60) * 2.0; return cv2.resize(o, (W, H), interpolation=cv2.INTER_CUBIC) * amt
-def look(P, q, t, k=0., expo=6.2):
+def look(P, q, t, k=0., expo=6.2, taint=0.):
     """P: the press of this act, for its tables. Linear light in, a photograph out."""
     H, W = q['z'].shape; cam = q['cam']; R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; D = F.astype('f4') + ((P.x - W / 2 + .5) / f)[..., None] * R.astype('f4') - ((P.y - H / 2 + .5) / f)[..., None] * U.astype('f4'); d = D / np.linalg.norm(D, axis=-1, keepdims=True); sky = q['z'] > 2500; mt = q['mat'].astype('i4'); ob = q['obj'].astype('i4'); c = q['rgb'].astype('f4').copy(); fig = P.cls['fig'][mt]; z = np.minimum(q['z'], 5000)
     if fig.any():                                                                                  # dark coats, pale faces with nothing on them
@@ -26,6 +26,8 @@ def look(P, q, t, k=0., expo=6.2):
     if 'own_skin' in P.i:                                                                          # skin: blood under it at the edges, creases, a little shine from the wet street
         m = mt == P.i['own_skin']
         if m.any(): fr = np.clip(1 - np.abs((q['nrm'].astype('f4') / 127 * -d).sum(-1)), 0, 1); w = cam[:3] + D * z[..., None]; loc = np.stack([(w - cam[:3]) @ v.astype('f4') for v in (R, U, F)], -1).astype('f4'); n = ink.field(loc, m, 90., 4, 5., np.zeros((H, W), 'f4')); n2 = ink.field(loc, m, 420., 3, 8., np.zeros((H, W), 'f4')); sh = (.72 + .55 * n) * (.86 + .28 * n2); c = np.where(m[..., None], c * sh[..., None] * (np.array([1, .96, .92], 'f4') + (np.array([1.08, .78, .70], 'f4') - 1) * fr[..., None] ** 1.5 * .8) * .82, c)
+        if m.any() and taint > 0:                                                                  # what it left under the skin: black veins that draw back as you look
+            w_ = ink.field(loc, m, 26., 4, 31., np.zeros((H, W), 'f4')); v_ = np.abs(ink.field(loc + (w_[..., None] - .5) * .03, m, 38., 4, 47., np.zeros((H, W), 'f4')) * 2 - 1); ve = np.clip((.085 * taint - v_) * 26, 0, 1) * np.clip((taint * 1.35 - w_) * 7, 0, 1) * m; bl = np.clip((.30 * taint - v_) * 5, 0, 1) * np.clip((taint * 1.35 - w_) * 5, 0, 1) * m; c = c * (1 - bl[..., None] * np.array([.35, .62, .40], 'f4')) * (1 - .93 * ve[..., None])
     stone = np.array([n.startswith(('stone', 'brick', 'render', 'granite', 'terracotta', 'oxblood', 'concrete')) for n in P.names] + [False])[mt] & ~sky                     # lamps on the ledges wash the walls, as they do all over the West End
     if stone.any():
         N = q['nrm'].astype('f4') / 127; w = cam[:3] + D * z[..., None]; h = np.hypot(N[..., 0], N[..., 1]); u = (-N[..., 1] * w[..., 0] + N[..., 0] * w[..., 1]) / np.maximum(h, .3); a = np.zeros_like(u)

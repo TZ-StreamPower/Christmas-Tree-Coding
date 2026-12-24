@@ -89,8 +89,8 @@ TRUTH = {'crack': [(4.35, 5.35, [(90, 110), (690, 60), (640, 930), (40, 880)]), 
 # The slips. (from, to, how): full, torn strips, or an eye-shaped hole. Never more than three in a second: faster flicker can hurt people.
 FLASH = {'dusk': [(8.90, 8.98, 'tear')], 'gilt': [(.95, 1.25, 'eye'), (1.75, 2.02, 'tear'), (2.40, 2.55, 'full'), (2.90, 3.25, 'tear'), (3.55, 3.95, 'full'), (4.25, 5.1, 'full')],
  'crack': [(0, .22, 'full'), (.85, .98, 'tear'), (1.45, 1.90, 'full'), (2.40, 2.50, 'tear'), (2.95, 3.60, 'full'), (4.10, 4.24, 'full'), (5.42, 5.62, 'tear'), (5.80, 6.42, 'full')], 'gilt2': [(3.52, 3.60, 'full'), (3.86, 4.05, 'full'), (4.75, 9, 'full')]}
-LOAD = {'dusk': ([0, 5.5, 7.5, 9.5], [0, 0, .12, .30]), 'hand': ([0, 1, 2.4, 3.5, 3.7, 5.5], [.30, .50, .75, .55, .05, .03]), 'gilt': ([0, 1.4, 3, 4, 5], [.03, .16, .45, .75, .95]), 'crack': ([0, 1, 3, 5, 6.35, 6.6, 9.6, 10.6], [.8, .45, .7, .9, 1, .0, .08, .9]), 'rot': ([0, 1.5, 4, 8, 10.5, 12.5, 14], [1, .35, .25, .4, .8, 1, 1]), 'gilt2': ([0, 1.0, 2.6, 4.7, 4.8, 6], [.3, 0, .0, .15, .8, 1])}      # how much is coming in
-PLAIN = {'dusk': [(0, 99)], 'hand': [(0, 86 / 24)], 'gilt2': [(0, 99)]}; RICH = {'dusk': ([0, 4.5, 9.5], [0, .12, .80]), 'hand': ([0, 2, 9], [.80, 1, 1]), 'gilt2': ([0, 3.4, 4.7], [0, .1, .5])}      # when the city is itself; how rich its dusk has become
+LOAD = {'calm': ([0, 9], [0, 0]), 'wake': ([0, 1.5, 3.9], [.42, .14, .0]), 'dusk': ([0, 5.5, 7.5, 9.5], [0, 0, .12, .30]), 'hand': ([0, 1, 2.4, 3.5, 3.7, 5.5], [.30, .50, .75, .55, .05, .03]), 'gilt': ([0, 1.4, 3, 4, 5], [.03, .16, .45, .75, .95]), 'crack': ([0, 1, 3, 5, 6.35, 6.6, 9.6, 10.6], [.8, .45, .7, .9, 1, .0, .08, .9]), 'rot': ([0, 1.5, 4, 8, 10.5, 12.5, 14], [1, .35, .25, .4, .8, 1, 1]), 'gilt2': ([0, 1.0, 2.6, 4.7, 4.8, 6], [0, 0, .0, .15, .8, 1])}      # how much is coming in
+PLAIN = {'calm': [(0, 99)], 'wake': [(0, 99)], 'dusk': [(0, 99)], 'hand': [(0, 86 / 24)], 'gilt2': [(0, 99)]}; RICH = {'calm': ([0, 9], [0, 0]), 'wake': ([0, 2.6], [.35, 0]), 'dusk': ([0, 4.5, 9.5], [0, .12, .80]), 'hand': ([0, 2, 9], [.80, 1, 1]), 'gilt2': ([0, 3.4, 4.7], [0, .1, .5])}      # when the city is itself; how rich its dusk has become
 MURMUR = ['LOOK UP', 'IT SEES YOU', 'KEEP WALKING', 'SMILE', 'DO NOT BLINK', 'BUY SOMETHING', 'WHO IS UNDER HERE', 'IT IS AWAKE', 'NICE COAT', 'MIND THE GAP', 'DEEPER', 'YOU ARE LATE', 'WE NEVER LEFT', 'IT PAYS FOR EVERYTHING']
 def murmurs(im, t, amt):
     two = int(t * 5); g = np.random.default_rng(two + 77); g0 = two * 5; put = []
@@ -118,7 +118,13 @@ def make(act, f, P, PN, PM, work, mats, cam_all, cache):
         g = dict(X_.summon(q, act, t), gaze=(X_.SUN[act] + 1.5 * math.sin(t * 5), 17 if act in ('gilt', 'gilt2') else 27, 13 if act != 'crack' else 11, float(np.clip(abs(((t * .31 + .3) % 1) - .0) * 14, .1, 1)))); o, x = P(g, t, **dict(under, heart=heart, regi=1 + load)); o = np.ascontiguousarray(o); near = g['obj'] < 4000; dk = np.clip((g['z'] - 9) / 55, 0, 1) * np.clip(1.2 - x['P'][..., 2] / 22, .35, 1) * (g['z'] < 2500) * near; o = np.ascontiguousarray((o * (1 - (.62 if act != 'rot' else .18) * dk[..., None]) + np.array([.05, .0, .07]) * .62 * dk[..., None]).astype('f4')); X_.sigil(o, x['P'], g['z'], P.cls['ground'][q['mat'].astype('i4')] & near, act, t, .75 + .25 * math.sin(t * 9)); X_.windows(o, dict(g, z=np.where(near, g['z'], 0)), P.cls['glaze'], t, .62); flakes(o, g, t, 'fly', 420) if q['cam'][2] > .6 else None; return o, x
     
     def plainly(q):
-        w = (q['cam'][:3] + rays(q['cam'], GX, GY) * np.minimum(q['z'], 5000)[..., None]).astype('f4'); im = dusk.look(P, q, t, rich, float(np.interp(q['cam'][2], [-1.3, .9], [3.4, 6.2]))); x = dict(P=w)
+        w = (q['cam'][:3] + rays(q['cam'], GX, GY) * np.minimum(q['z'], 5000)[..., None]).astype('f4'); im = dusk.look(P, q, t, rich, float(np.interp(q['cam'][2], [-1.3, .9], [3.4, 6.2])), taint=float(np.interp(t, [.6, 2.4], [1, 0])) if act == 'wake' else 0.); x = dict(P=w)
+        if act == 'wake' and t < 1.75:                                                             # and one more thing, closing in each palm
+            im = np.ascontiguousarray(im)
+            for o_ in (951, 949):
+                m = cv2.resize((q['obj'] == o_).astype('u1'), (W // 4, H // 4), interpolation=cv2.INTER_NEAREST); m[[0, -1]] = 0; m[:, [0, -1]] = 0
+                if m.sum() < 400: continue
+                dt = cv2.distanceTransform(m, cv2.DIST_L2, 5); _, r_, _, (px, py) = cv2.minMaxLoc(dt); X_.almond(im, px * 4, py * 4, r_ * 4 * .66, r_ * 4 * .40, (0, -.2), float(np.interp(t, [1.05, 1.2, 1.3, 1.7], [1, .25, .55, .02])), np.ones((H, W), bool))
         return im, x
     bright = act != 'rot' and not fl; im, x = other(t, heart=hb if act == 'rot' else .6) if act == 'rot' or fl else plainly(q) if plain else P(q, t, **dict(look, regi=1 + load * 1.6)); im = np.ascontiguousarray(im)
     if plain and act == 'dusk' and 4.6 < t < 7.2: X_.windows(im, q, P.cls['glaze'], t * .6, .03)
@@ -149,8 +155,15 @@ def make(act, f, P, PN, PM, work, mats, cam_all, cache):
     T = lambda a, b: a <= t < b; j = np.random.default_rng(two); shake = j.uniform(-5, 5, 2); pop = lambda a: 1 + .5 * math.exp(-(t - a) * 14) * math.cos((t - a) * 30)
     if act == 'dusk':
         lids(im, min(1, t * 1.6) if t < .8 else float(np.interp(t, [8.05, 8.13, 8.22, 8.36], [1, .02, .02, 1])), two, True)
-        if T(1.0, 3.6): caption(im, 'LONDON. NEARLY NIGHT. EVERYTHING IS FINE.', 70, 70, t - 1.0)
+        if T(1.5, 3.5): caption(im, 'HOW DID I GET DOWN HERE?', 70, 940, t - 1.5)
         if T(6.4, 8.0): caption(im, 'WHY IS EVERYONE LOOKING AT ME?', 70, 940, t - 6.4)
+    if act == 'calm':
+        if t < 1.3: im = np.ascontiguousarray((im * min(1, max(0, t - .1) / 1.2) ** 1.5).astype('f4'))
+        lids(im, float(np.interp(t, [5.22, 5.40], [1, 0])), two, True)
+        if T(1.5, 4.3): caption(im, 'LONDON. NEARLY NIGHT. EVERYTHING IS FINE.', 70, 70, t - 1.5)
+    if act == 'wake':
+        lids(im, float(np.interp(t, [.10, .55, .75, .9, 1.2], [0, .75, .30, .55, 1])), two, True)
+        if T(2.0, 3.8): caption(im, 'THERE. ALL CLEAN.', 70, 940, t - 2.0)
     if act == 'hand':
         if T(.35, 1.9): caption(im, 'JUST TIRED. JUST THE LIGHTS.', 70, 940, t - .35)
         o = float(np.interp(t, [2.35, 2.62, 3.22, 3.32, 3.42, 3.52, 3.66, 3.76, 3.90], [1, 0, 0, .5, .55, 0, 0, .7, 1]))
@@ -181,7 +194,6 @@ def make(act, f, P, PN, PM, work, mats, cam_all, cache):
         if T(9.0, 10.9): caption(im, 'STILL BEATING. STILL HUNGRY.', 1190, 960, t - 9.0, True)
         lids(im, float(np.interp(t, [12.3, 12.45, 12.6, 13.0, 13.55, 14], [1, .45, .85, .8, .0, 0])), two)
     if act == 'gilt2':
-        lids(im, float(np.interp(t, [0, .25, .75], [0, .02, 1])), two)
         if t > 1.2:
             L = letters('GUILT', 430, ('e8c35a', '8a1030'), rot=3, extrude=26, edge='0b0309', drip=.55, seed=5) if fl else letters('GILT', 430, ('fff0b0', 'ffab1a'), rot=3, extrude=26)
             stamp(im, L, W / 2 + (shake[0] * 2 if fl else 0), H * .44 + (60 if fl else 0), pop(1.2))

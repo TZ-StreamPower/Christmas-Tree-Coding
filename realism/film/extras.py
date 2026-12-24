@@ -87,8 +87,8 @@ class Feet:
             v = (d - s.cam[max(f - 4, 0)][7]) * 6; w = min(1, v / 1.0); ph = (d / 1.56 + i / 2) % 1; e = ((.3 - ph) * 1.56 if ph < .6 else (-.3 + (ph - .6) / .4 * .6) * 1.56) * .55 * w; up = math.sin(max(0, ph - .6) / .4 * math.pi) * .10 * w; sd = (.105 if i else -.105); ca, sa = math.cos(yaw), math.sin(yaw); fx = .27 + e + (.05 if i else 0) * (1 - w); o.matrix_world = Matrix([[ca, -sa, 0, x + ca * fx - sa * sd], [sa, ca, 0, y + sa * fx + ca * sd], [0, 0, 1, up], [0, 0, 0, 1]]) @ Matrix.Rotation(math.radians(7 * (1 if i else -1)), 4, 'Z'); o.hide_render = not show
 class Hands:
     """The walker's own hands: one skin over a simple skeleton, in the camera's space. They come up to the forehead, then over the eyes."""
-    def __init__(s):
-        s.o = []
+    def __init__(s, act='hand'):
+        s.o = []; s.act = act
         for sd in (1, -1):                                                                          # right, left. +y fingers, -z palm, +x thumb (left hand; the right is its mirror)
             parts = []; add = lambda pts, r: (parts.append((tube(pts, r, 12), 0)), parts.append((ball(pts[-1], (r[-1],) * 3, 2), 0)), parts.append((ball(pts[0], (r[0],) * 3, 2), 0)))
             for x, y, l, r, sp in ((-.033, .092, .062, .0074, -.16), (-.011, .100, .077, .0084, -.04), (.011, .101, .083, .0087, .04), (.032, .094, .073, .0085, .13)):
@@ -105,7 +105,10 @@ class Hands:
         T = [0, .45, .95, 1.25, 1.7, 2.15, 2.5, 2.75, 3.0, 3.25, 3.65, 4.0]                       # wrist x, y, depth, turn of the fingers inwards, tilt
         K = [[(.34, -.60, .34, 15, 0), (.27, -.30, .27, 35, 0), (.155, .015, .175, 66, 8), (.135, .060, .150, 74, 10), (.120, .066, .145, 77, 10), (.130, .050, .145, 70, 8), (.066, -.085, .095, 22, 4), (.058, -.100, .080, 18, 2), (.066, -.088, .084, 25, 5), (.062, -.104, .084, 19, 2), (.20, -.22, .20, 18, 0), (.36, -.65, .34, 10, 0)],
              [(.36, -.70, .34, 10, 0)] * 5 + [(.25, -.34, .25, 18, 0), (.066, -.090, .097, 20, 3), (.060, -.082, .084, 25, 5), (.066, -.102, .080, 18, 2), (.061, -.088, .086, 23, 4), (.23, -.26, .22, 14, 0), (.38, -.70, .34, 8, 0)]]
-        for o, k, sd in zip(s.o, K, (1, -1)): x, y, z, a, b = [np.interp(t, T, [q[i] for q in k]) for i in range(5)]; o.matrix_parent_inverse = Matrix(); o.matrix_basis = Matrix.Translation((sd * x, y, -z)) @ Matrix.Rotation(math.radians(sd * a), 4, 'Z') @ Matrix.Rotation(math.radians(b - 12), 4, 'X') @ Matrix.Rotation(math.pi, 4, 'Y'); o.hide_render = t > 4.0; [setattr(c, 'hide_render', t > 4.0) for c in o.children]
+        if s.act == 'wake':                                                                         # held out in front, shaking less and less, then let fall
+            T = [0, .9, 1.9, 2.5, 3.1, 9]; K = [[(.082, -.105, .235, 6, -6), (.080, -.095, .225, 9, -2), (.086, -.110, .240, 5, -8), (.12, -.17, .26, 2, -14), (.26, -.52, .33, 0, -20), (.3, -.8, .34, 0, -20)], [(.080, -.112, .240, 9, -3), (.084, -.100, .230, 5, -8), (.082, -.112, .238, 8, -4), (.11, -.18, .26, 4, -12), (.25, -.55, .33, 0, -20), (.3, -.8, .34, 0, -20)]]
+        off = 4.0 if s.act == 'hand' else 3.3; am = max(0, 1 - t / 2.6) if s.act == 'wake' else 0
+        for o, k, sd in zip(s.o, K, (1, -1)): x, y, z, a, b = [np.interp(t, T, [q[i] for q in k]) + am * n * math.sin(t * w + i * 2 + sd) for i, (n, w) in enumerate(((.0022, 47), (.0026, 53), (.001, 31), (1.0, 43), (1.6, 37)))]; o.matrix_parent_inverse = Matrix(); o.matrix_basis = Matrix.Translation((sd * x, y, -z)) @ Matrix.Rotation(math.radians(sd * a), 4, 'Z') @ Matrix.Rotation(math.radians(b - 12), 4, 'X') @ Matrix.Rotation(math.pi, 4, 'Y'); o.hide_render = t > off; [setattr(c, 'hide_render', t > off) for c in o.children]
 def carcass(s, cars):
     """The rotten street. The city is an animal: ribs spring from the façades, a spine runs over the road, a heart hangs in it."""
     bone, flesh, sinew, heart, vein = mat('bone', (.62, .6, .5)), mat('flesh', (.35, .1, .1), rough=.3), mat('sinew', (.4, .12, .14), rough=.3), mat('heart', (.5, .03, .05), .35, .2), mat('vein', (.2, .05, .16), rough=.3); C = lambda q, off=0: np.array(shots.on3(q, off)); n = 0
@@ -131,7 +134,7 @@ def carcass(s, cars):
         x, y = C(q, off); o = blend.link(cars.me[kind], 'wreck'); o.matrix_world = Matrix.Translation((x, y, -.11 if roll < 40 else .62)) @ Matrix.Rotation(math.radians(191 + hd), 4, 'Z') @ Matrix.Rotation(math.radians(roll), 4, 'X'); o.pass_index = 1900 + q
     glow = point((*C(41), 7.5), (1, .10, .08), 900, 1.2); return ho, R0, glow
 def build(act, A, s, movers, veh, mdir, cam, mirror, dusk=False):
-    rot = act == 'rot'; crowd = Crowd(mdir, rot); cars = Cars(veh); feet = Feet(cam) if act in ('crack', 'hand') and not mirror else None; hs = None; hands = Hands() if act == 'hand' else None
+    rot = act == 'rot'; crowd = Crowd(mdir, rot); cars = Cars(veh); feet = Feet(cam) if act in ('crack', 'hand', 'wake') and not mirror else None; hs = None; hands = Hands(act) if act in ('hand', 'wake') else None
     if dusk: sun(197, 5, (1, .42, .40), .30, 6); sun(300, 62, (.52, .36, 1), .34, 50)                 # the ordinary city: the sun has gone, violet sky, lamps on
     elif A['zone'] == 'circus': sun(193 + 4, 8, (1, .58, .22), 2.1); sun(300, 38, (.45, .3, 1), .10, 20)
     if act in ('gilt', 'dusk'): passage(s)
@@ -142,8 +145,8 @@ def build(act, A, s, movers, veh, mdir, cam, mirror, dusk=False):
         sun(200, 24, (.62, 1, .30), .85, 4); sun(60, 30, (.62, .25, 1), .22, 25); hs = carcass(s, cars)
     if mirror: [o.__setattr__('hide_render', True) for o in s.objects if o.type == 'MESH' and o.data.name.split('.')[0] in ('ground', 'kerb', 'kerbjoint', 'marks', 'yellow')]
     def step(f):
-        g = f if act != 'hand' else shots.CUT + (f if f < A['shut'] else f - len(cam))
-        if movers: q = movers[min(g // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'dusk' else (1, 180) if dusk else None); cars.put(q)
+        g = f if act != 'hand' and act != 'wake' else len(cam) - 1 - f if act == 'wake' else shots.CUT + (f if f < A['shut'] else f - len(cam))
+        if movers: q = movers[min(g // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'dusk' else (float(np.interp(f / 24, [3.9, 4.9], [0, 1])), 180) if act == 'calm' else (1, 180) if dusk else None); cars.put(q)
         if feet: feet.put(f)
         if hands: hands.put(f / 24)
         if hs: b = beat(f / 24); k = 1 + .10 * b; hs[0].matrix_world = hs[1] @ Matrix.Diagonal((k, k, 1 + .05 * b, 1)); hs[2].data.energy = 500 + 2600 * b
