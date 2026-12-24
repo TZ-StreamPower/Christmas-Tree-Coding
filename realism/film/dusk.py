@@ -20,7 +20,12 @@ def look(P, q, t, k=0., expo=6.2, taint=0.):
     """P: the press of this act, for its tables. Linear light in, a photograph out."""
     H, W = q['z'].shape; cam = q['cam']; R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; D = F.astype('f4') + ((P.x - W / 2 + .5) / f)[..., None] * R.astype('f4') - ((P.y - H / 2 + .5) / f)[..., None] * U.astype('f4'); d = D / np.linalg.norm(D, axis=-1, keepdims=True); sky = q['z'] > 2500; mt = q['mat'].astype('i4'); ob = q['obj'].astype('i4'); c = q['rgb'].astype('f4').copy(); fig = P.cls['fig'][mt]; z = np.minimum(q['z'], 5000)
     if fig.any():                                                                                  # dark coats, pale faces with nothing on them
-        r = (ob * 7919) % 997; pick = lambda C, i: np.stack([hexc(x) ** 2.2 for x in C])[i % len(C)]; b = np.where((mt == P.i['fig_head'])[..., None], hexc('d9b9a6') ** 2.2, np.where((mt == P.i['fig_hat'])[..., None], pick(('241c22', '3a2a26', '15151c'), r // 5), np.where(((mt == P.i['fig_leg']) | (mt == P.i['fig_shoe']))[..., None], pick(('1c1f2c', '2a2a30', '17171d', '3a3440'), r // 11), pick(('23283a', '5a4a42', '3a2f3a', '6a6258', '20242c', '4e2630', '2e4248', '1a1a22'), r)))); c = np.where(fig[..., None], c * b / .22, c)
+        r = (ob * 7919) % 997; pick = lambda C, i: np.stack([hexc(x) ** 2.2 for x in C])[i % len(C)]; b = np.where((mt == P.i['fig_head'])[..., None], hexc('d9b9a6') ** 2.2, np.where((mt == P.i['fig_hat'])[..., None], pick(('241c22', '3a2a26', '15151c'), r // 5), np.where(((mt == P.i['fig_leg']) | (mt == P.i['fig_shoe']))[..., None], pick(('1c1f2c', '2a2a30', '17171d', '3a3440'), r // 11), pick(('23283a', '5a4a42', '3a2f3a', '6a6258', '20242c', '4e2630', '2b3138', '1a1a22'), r)))); c = np.where(fig[..., None], c * b / .22, c)
+    if fig.any():                                                                                  # a scarf where neck meets coat, for those who come close
+        hd = (mt == P.i['fig_head']) & (z < 7)
+        for o_ in np.unique(ob[hd]) if hd.any() else ():
+            m = hd & (ob == o_)
+            if m.sum() > 1500: h_ = cam[2] + D[..., 2][m] * z[m]; lo, hi = np.percentile(h_, (1, 99)); e = np.zeros_like(m); e[m] = h_ < lo + .43 * (hi - lo); c = np.where(e[..., None], q['rgb'].astype('f4') * hexc(('4a1f28', '2c2a33', '51463a')[int(o_) % 3]) ** 2.2 / .22, c)
     for m, h in (('own_skin', 'a68672'), ('own_sleeve', '23283c'), ('own_leg', '23263a'), ('own_shoe', '8e1a24')):
         if m in P.i: c = np.where((mt == P.i[m])[..., None], c * hexc(h) ** 2.2 / .22, c)
     if 'own_skin' in P.i:                                                                          # skin: blood under it at the edges, creases, a little shine from the wet street
@@ -30,8 +35,10 @@ def look(P, q, t, k=0., expo=6.2, taint=0.):
             w_ = ink.field(loc, m, 26., 4, 31., np.zeros((H, W), 'f4')); v_ = np.abs(ink.field(loc + (w_[..., None] - .5) * .03, m, 38., 4, 47., np.zeros((H, W), 'f4')) * 2 - 1); ve = np.clip((.085 * taint - v_) * 26, 0, 1) * np.clip((taint * 1.35 - w_) * 7, 0, 1) * m; bl = np.clip((.30 * taint - v_) * 5, 0, 1) * np.clip((taint * 1.35 - w_) * 5, 0, 1) * m; c = c * (1 - bl[..., None] * np.array([.35, .62, .40], 'f4')) * (1 - .93 * ve[..., None])
     stone = np.array([n.startswith(('stone', 'brick', 'render', 'granite', 'terracotta', 'oxblood', 'concrete')) for n in P.names] + [False])[mt] & ~sky                     # lamps on the ledges wash the walls, as they do all over the West End
     if stone.any():
-        N = q['nrm'].astype('f4') / 127; w = cam[:3] + D * z[..., None]; h = np.hypot(N[..., 0], N[..., 1]); u = (-N[..., 1] * w[..., 0] + N[..., 0] * w[..., 1]) / np.maximum(h, .3); a = np.zeros_like(u)
+        N = q['nrm'].astype('f4') / 127; w = cam[:3] + D * z[..., None]; h = np.hypot(N[..., 0], N[..., 1]); az_ = np.round(np.arctan2(N[..., 1], N[..., 0]) / .0698) * .0698; o_ = np.round(cam[:2] / 40) * 40; u = -np.sin(az_) * (w[..., 0] - o_[0]) + np.cos(az_) * (w[..., 1] - o_[1]);      # coarse steps of direction, or the lamps turn to noise on a curved street
+        a = np.zeros_like(u)
         for z0, gap, top in ((5.4, 3.5, 3.0), (13.2, 3.5, 2.6), (20.0, 5.2, 2.2)): y = w[..., 2] - z0; v = ((u / gap) % 1 - .5) * gap; a += np.where(y > 0, np.exp(-np.maximum(y, 0) / top * 1.5) * np.exp(-(v / (.30 + .22 * np.maximum(y, 0))) ** 2), 0)
+        a = cv2.GaussianBlur((a * (h > .8)).astype('f4'), (0, 0), 2.2) * np.clip(1.5 - z / 110, .25, 1)
         a = a * stone * (h > .8) * np.clip((z - 3) / 5, 0, 1); alb = (q['alb'].astype('f4') / 255) ** 2; c = c + a[..., None].astype('f4') * alb * np.array([.40, .235, .055], 'f4') * (.62 + .9 * k)
     if cam[2] < 1.2 and 'tile' in P.i:                                                            # the passage is tiled, white, with one dark band, as they all are
         w = cam[:3] + D * z[..., None]; N = q['nrm'].astype('f4') / 127; m = ((mt == P.i['tile']) | (mt == P.i.get('white', -1))) & (np.abs(N[..., 2]) < .3) & (w[..., 2] < -.02) & (z < 22)
