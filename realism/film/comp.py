@@ -74,8 +74,10 @@ def speed(im, amt, seed, cx=W / 2, cy=H / 2, ang=None, col=(.04, .02, .13)):
         if ang is None: a = r.uniform(0, 2 * math.pi); r0 = r.uniform(.42, .8) * W * (1.05 - .45 * amt); d = np.array([math.cos(a), math.sin(a)]); p = np.array([cx, cy]) + d * r0; e = np.array([cx, cy]) + d * W * 1.2; nn = np.array([-d[1], d[0]]) * w; pts = [p, e + nn, e - nn]
         else: d = np.array([math.cos(ang), math.sin(ang)]); nn = np.array([-d[1], d[0]]); p = np.array([W / 2, H / 2]) + nn * r.uniform(-1, 1) * H * .62 + d * r.uniform(-.9, .2) * W; pts = [p, p + d * r.uniform(.4, 1.3) * W + nn * w, p + d * r.uniform(.4, 1.3) * W - nn * w]
         cv2.fillPoly(im, [(np.array(pts) * 16).astype('i4')], col if i % 3 else (1., .95, .8), cv2.LINE_AA, 4)
-def lids(im, open_, seed):
+def lids(im, open_, seed, soft=False):
     if open_ >= 1: return
+    if soft:                                                                                       # real eyelids: no line, only a dark edge out of focus
+        u = (GX / W - .5) * 2; o = open_ ** .8; m = np.clip((np.abs((GY / H - .5) * 2) - (o * 1.75 * (1 - .42 * u * u) - .04)) / (.10 + .22 * open_) + .5, 0, 1); m = (m * m * (3 - 2 * m))[..., None]; im[:] = im * (1 - m) + np.array([.016, .007, .010], 'f4') * m; return
     u = (GX / W - .5) * 2; c = .02 + (1 - u ** 2) * open_ * 1.35 - (1 - open_) * .02 * u ** 2; v = (GY / H - .47) * 2; j = np.interp(GX[0], np.linspace(0, W, 90), np.random.default_rng(seed).uniform(-.02, .05, 90)).astype('f4') * min(1, open_ * 3); m = np.clip((np.abs(v) - c - j) * 90, 0, 1)[..., None]; e = np.clip(1 - np.abs(np.abs(v) - c - .03) * 34, 0, 1)[..., None] * min(1, open_ * 4); im[:] = im * (1 - m) + np.array([.035, .0, .03], 'f4') * m; im[:] = im * (1 - e * .7) + np.array([.62, .04, .12], 'f4') * e * .7
 def smear(im, px, ang):
     if px < 6: return im
@@ -142,14 +144,14 @@ def make(act, f, P, PN, PM, work, mats, cam_all, cache):
         if go > 0: im = np.ascontiguousarray(smear(im, 90 * go, cam_all[i, 5])); plain or speed(im, go * .8, two, ang=float(cam_all[i, 5]))
     T = lambda a, b: a <= t < b; j = np.random.default_rng(two); shake = j.uniform(-5, 5, 2); pop = lambda a: 1 + .5 * math.exp(-(t - a) * 14) * math.cos((t - a) * 30)
     if act == 'dusk':
-        lids(im, min(1, t * 1.6) if t < .8 else float(np.interp(t, [8.05, 8.13, 8.22, 8.36], [1, .02, .02, 1])), two)
+        lids(im, min(1, t * 1.6) if t < .8 else float(np.interp(t, [8.05, 8.13, 8.22, 8.36], [1, .02, .02, 1])), two, True)
         if T(1.0, 3.6): caption(im, 'LONDON. NEARLY NIGHT. EVERYTHING IS FINE.', 70, 70, t - 1.0)
         if T(6.4, 8.0): caption(im, 'WHY IS EVERYONE LOOKING AT ME?', 70, 940, t - 6.4)
     if act == 'hand':
         if T(.35, 1.9): caption(im, 'JUST TIRED. JUST THE LIGHTS.', 70, 940, t - .35)
         o = float(np.interp(t, [2.35, 2.62, 3.22, 3.32, 3.42, 3.52, 3.66, 3.76, 3.90], [1, 0, 0, .5, .55, 0, 0, .7, 1]))
         if o < 1:                                                                                  # colours that are only in the eye
-            c = np.stack([GX * .004, GY * .004, np.full((H, W), t * 1.4)], -1).astype('f4'); n = ink.field(c, np.ones((H, W), bool), 1., 4, 9., np.zeros((H, W), 'f4')); r = np.hypot((GX - W / 2) / H, (GY - H * .47) / H); w = np.clip(1 - np.abs(((r * 3.2 - t * 1.1 + n * 1.6) % 1) - .5) * 5, 0, 1) * np.clip(1.15 - r, 0, 1); d = (P.dot2 < w * .9)[..., None]; k = np.array(P.names and [0]) * 0; col = np.where((n > .52)[..., None], hexc('7a2ab0'), np.where((n > .44)[..., None], hexc('d88a1a'), hexc('1f7a5a'))); dark = np.where(d, col * .75, np.array([.05, .0, .045])); g = np.clip((o - .25) * 3, 0, 1); keep = im.copy(); lids(im, o, two); shut = np.clip(1 - np.abs(im - keep).sum(-1, keepdims=True) * 0 - (np.abs((GY / H - .47) * 2) < .02 + (1 - ((GX / W - .5) * 2) ** 2) * o * 1.35)[..., None], 0, 1); im = np.ascontiguousarray((im * (1 - shut * .85 * (1 - g)) + dark * shut * .85 * (1 - g)).astype('f4'))
+            c = np.stack([GX * .004, GY * .004, np.full((H, W), t * 1.4)], -1).astype('f4'); n = ink.field(c, np.ones((H, W), bool), 1., 4, 9., np.zeros((H, W), 'f4')); r = np.hypot((GX - W / 2) / H, (GY - H * .47) / H); w = np.clip(1 - np.abs(((r * 3.2 - t * 1.1 + n * 1.6) % 1) - .5) * 5, 0, 1) * np.clip(1.15 - r, 0, 1); d = (P.dot2 < w * .9)[..., None]; k = np.array(P.names and [0]) * 0; col = np.where((n > .52)[..., None], hexc('7a2ab0'), np.where((n > .44)[..., None], hexc('d88a1a'), hexc('1f7a5a'))); dark = np.where(d, col * .75, np.array([.05, .0, .045])); g = np.clip((o - .25) * 3, 0, 1); keep = im.copy(); lids(im, o, two, plain); shut = np.clip(1 - np.abs(im - keep).sum(-1, keepdims=True) * 0 - (np.abs((GY / H - .47) * 2) < .02 + (1 - ((GX / W - .5) * 2) ** 2) * o * 1.35)[..., None], 0, 1); im = np.ascontiguousarray((im * (1 - shut * .85 * (1 - g)) + dark * shut * .85 * (1 - g)).astype('f4'))
         if not plain and 3.9 < t < 4.7: speed(im, .8 * math.sin((t - 3.9) / .8 * math.pi), two)
     if act == 'gilt':
         if T(.10, 1.6): caption(im, 'I.  THE SHINE', 70, 70, t - .10)
