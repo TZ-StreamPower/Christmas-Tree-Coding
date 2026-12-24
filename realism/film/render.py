@@ -22,7 +22,7 @@ def shoot(file, w, h, spp): r.resolution_x, r.resolution_y = w, h; c.samples = s
 def layers(file): return {(k.split('.', 1)[1]): v.pixels for q in OpenEXR.File(file).parts for k, v in q.channels.items()}
 frames = [f for f in range(a.a, min(a.to, len(cam)), a.step)][a.shard::a.shards]; tmp = f'{a.work}/tmp-{a.act}{a.tag}-{a.shard}.exr'; os.makedirs(f'{a.work}/{a.act}{a.tag}', exist_ok=True)
 # keep only what the camera, its reflections and the shadows on screen can see
-cull = f'{a.work}/{a.act}-seen.json'; obs = sorted((o for o in s.objects if o.type == 'MESH'), key=lambda o: o.name)
+cull = f"{a.work}/{A.get('movers', a.act)}-seen.json"; obs = sorted((o for o in s.objects if o.type == 'MESH'), key=lambda o: o.name)
 if not os.path.exists(cull):
     for n, o in enumerate(obs): o.pass_index = n + 1
     c.use_denoising = False; seen = set()
@@ -32,7 +32,7 @@ if not os.path.exists(cull):
             R, U, F = shots.basis(cam[f][3] + dy, dp, 0); C.matrix_world = Matrix([[R[0], U[0], -F[0], cam[f][0]], [R[1], U[1], -F[1], cam[f][1]], [R[2], U[2], -F[2], max(cam[f][2], .4)], [0, 0, 0, 1]]); co.lens = 11; shoot(tmp, 640, 360, 1); seen |= set(np.unique(layers(tmp)['Object Index.X']).astype(int))
     json.dump([obs[n - 1].name for n in sorted(seen) if n > 0], open(cull, 'w'))
 keep = set(json.load(open(cull))); near = lambda o: min(np.hypot(cam[::12, 0] - o.matrix_world.translation.x, cam[::12, 1] - o.matrix_world.translation.y)) < 34; bpy.data.batch_remove([o for o in obs if o.name not in keep and not near(o)]); bpy.data.orphans_purge(do_recursive=True); print(f"{len(keep)} seen, {sum(o.type == 'MESH' for o in s.objects)} of {len(obs)} objects kept, {time.time() - t0:.0f}s", flush=True)
-step = extras.build(a.act, A, s, json.load(open(f'{a.movers}/{a.act}-movers.json')) if os.path.exists(f'{a.movers}/{a.act}-movers.json') else None, veh, a.movers, cam, bool(a.mirror), bool(a.dusk))
+step = extras.build(a.act, A, s, json.load(open(a.movers + '/' + A.get('movers', a.act) + '-movers.json')) if os.path.exists(a.movers + '/' + A.get('movers', a.act) + '-movers.json') else None, veh, a.movers, cam, bool(a.mirror), bool(a.dusk))
 names = sorted({base(m.name) for m in bpy.data.materials})
 for m in bpy.data.materials: m.pass_index = names.index(base(m.name)) + 1
 json.dump([''] + names, open(f'{a.work}/{a.act}{a.tag}-mats.json', 'w')); c.use_denoising = True; c.denoising_prefilter = 'FAST'

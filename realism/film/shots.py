@@ -22,7 +22,12 @@ ACTS = {
  'gilt2': dict(zone='circus', secs=6.0, phase=47, crowd=340, keys=[
     (0, -21.6, -10.4, 1.62, 56, 11, 0, 15, 0), (1.5, -21.2, -9.9, 1.62, 56, 11, 0, 15, .5), (4.5, -18.9, -6.6, 1.62, 56, 12, 0, 15.5, .8), (6.0, -18.2, -5.6, 1.62, 56, 14, 0, 16, .3)]),
 }
+CUT = 228                                                                                          # the walk up from the trains: calm city before this picture, the gilded one after it
+ACTS['dusk'] = dict(ACTS['gilt'], secs=CUT / FPS, movers='gilt', first=0); ACTS['hand'] = dict(zone='circus', secs=5.5, movers='gilt', first=CUT, shut=86); ACTS['walk'] = ACTS['gilt']; ACTS['gilt'] = dict(ACTS['walk'], secs=14.5 - CUT / FPS, first=CUT)
 def path(name):
+    if name in ('dusk', 'gilt'): p = path('walk'); return p[:CUT] if name == 'dusk' else p[CUT:]
+    if name == 'hand':                                                                             # sway, look down, hands over the eyes, look up
+        c = path('walk')[CUT].copy(); K = np.array([(0, 0, 0, 0, 0), (.55, 5, -6, 2, 0), (1.15, -10, 7, -3, -.02), (2.1, -66, -5, 3, -.10), (2.9, -71, 4, -2, -.13), (3.75, -68, -3, 1, -.12), (4.15, -50, 2, 0, -.08), (4.75, 6, -2, 0, .0), (5.1, 2, 0, 0, 0), (5.5, 0, 0, 0, 0)], float); n = round(ACTS['hand']['secs'] * FPS); t = np.arange(n) / FPS; q = PchipInterpolator(K[:, 0], K[:, 1:])(t); w = np.sin(np.clip(t / 5.5, 0, 1) * math.pi) ** .5; P = np.repeat(c[None], n, 0); P[:, 2] += q[:, 3]; P[:, 3] += np.radians(q[:, 2] + w * 1.5 * np.sin(t * 3.1)); P[:, 4] += np.radians(q[:, 0] + w * 1.2 * np.sin(t * 4.3)); P[:, 5] += np.radians(q[:, 1] + w * 2 * np.sin(t * 2.3)); P[:, 7] = 0; return P
     A = ACTS[name]; K = np.array(A['keys'], float); K[:, 4] = np.degrees(np.unwrap(np.radians(K[:, 4]))); n = round(A['secs'] * FPS); t = np.arange(n) / FPS; c = PchipInterpolator(K[:, 0], K[:, 1:])(np.minimum(t, K[-1, 0]))
     k = np.ones(9) / 9; pad = np.pad(c, ((4, 4), (0, 0)), 'edge'); c = np.stack([np.convolve(pad[:, i], k, 'valid') for i in range(c.shape[1])], 1)      # soften the keys
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(c[:, :2], axis=0).T))]; g = c[:, 7]; ph = d / .78 * math.pi; rng = np.random.default_rng(len(name))
