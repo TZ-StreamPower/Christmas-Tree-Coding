@@ -93,9 +93,13 @@ LOAD = {'dusk': ([0, 5.5, 7.5, 9.5], [0, 0, .12, .30]), 'hand': ([0, 1, 2.4, 3.5
 PLAIN = {'dusk': [(0, 99)], 'hand': [(0, 86 / 24)], 'gilt2': [(0, 99)]}; RICH = {'dusk': ([0, 4.5, 9.5], [0, .12, .80]), 'hand': ([0, 2, 9], [.80, 1, 1]), 'gilt2': ([0, 3.4, 4.7], [0, .1, .5])}      # when the city is itself; how rich its dusk has become
 MURMUR = ['LOOK UP', 'IT SEES YOU', 'KEEP WALKING', 'SMILE', 'DO NOT BLINK', 'BUY SOMETHING', 'WHO IS UNDER HERE', 'IT IS AWAKE', 'NICE COAT', 'MIND THE GAP', 'DEEPER', 'YOU ARE LATE', 'WE NEVER LEFT', 'IT PAYS FOR EVERYTHING']
 def murmurs(im, t, amt):
-    two = int(t * 6); g = np.random.default_rng(two + 77); g0 = two * 5
-    for i in range(int(amt * 15)):
-        a = g.uniform(0, 6.28); x, y = W / 2 + math.cos(a) * W * g.uniform(.27, .47), H / 2 + math.sin(a) * H * g.uniform(.28, .47); stamp(im, letters(MURMUR[(i + int(g0)) % len(MURMUR)], int(g.uniform(24, 74)), ('f6f0c0', 'c8ff5a') if i % 3 else ('ff5a6a', 'b0102a'), rot=g.uniform(-38, 38), extrude=2), x, y, 1, .88)
+    two = int(t * 5); g = np.random.default_rng(two + 77); g0 = two * 5; put = []
+    for i in range(int(amt * 11)):
+        for _ in range(12):                                                                        # never one on top of another
+            a = g.uniform(0, 6.28); x, y = W / 2 + math.cos(a) * W * g.uniform(.27, .44), H / 2 + math.sin(a) * H * g.uniform(.28, .44); sz = int(g.uniform(24, 74))
+            if all(abs(x - p) > (sz + r) * 3.0 or abs(y - q) > (sz + r) * 1.15 for p, q, r in put): break
+        else: continue
+        put.append((x, y, sz)); stamp(im, letters(MURMUR[(i + int(g0)) % len(MURMUR)], sz, ('f6f0c0', 'c8ff5a') if i % 3 else ('ff5a6a', 'b0102a'), rot=g.uniform(-38, 38), extrude=2), x, y, 1, .88)
 def torn(t, seed, kind):
     g = np.random.default_rng(seed)
     if kind == 'eye': u = (GX / W - .5) * 2; k = min(1, t * 9); return np.abs(GY / H - .5) * 2 < (1 - np.clip(np.abs(u) / .92, 0, 1) ** 2) * .86 * k
@@ -120,7 +124,7 @@ def make(act, f, P, PN, PM, work, mats, cam_all, cache):
     if plain and act == 'dusk' and 4.6 < t < 7.2: X_.windows(im, q, P.cls['glaze'], t * .6, .03)
     if bright and not plain and load > .2 and not (act == 'crack' and t > 6.5): X_.windows(im, q, P.cls['glaze'], t, .06 + load * .34)
     if act == 'crack' and f >= 150:                                                               # the puddle: another city, the right way down
-        m = src('_fm', s, True); mc = cam_all[f] * [1, 1, -1, 1, -1, -1, 1, 1] - [0, 0, .22, 0, 0, 0, 0, 0]; m = view(m, mc, after('_fm', True)) if f != s else m; m = dict(X_.summon(m, act, t), gaze=(183, 62, 17, float(np.interp(t, [7.6, 8.3], [.05, 1])))); mi, _ = PM(m, t, **dict(under, heart=beat(t))); mi = np.ascontiguousarray(mi); X_.windows(mi, dict(m, z=np.where(m['obj'] < 4000, m['z'], 0)), PM.cls['glaze'], t, .7); mi = mi[::-1]
+        m = src('_fm', s, True); mc = cam_all[f] * [1, 1, -1, 1, -1, -1, 1, 1] - [0, 0, .22, 0, 0, 0, 0, 0]; m = view(m, mc, after('_fm', True)) if f != s else m; m = dict(X_.summon(m, act, t), gaze=(math.degrees(math.atan2(-593.45 - mc[1], 418.17 - mc[0])), math.degrees(math.atan2(-mc[2], math.hypot(418.17 - mc[0], -593.45 - mc[1]))), 8.5, float(np.interp(t, [7.6, 8.3], [.05, 1])))); mi, _ = PM(m, t, **dict(under, heart=beat(t))); mi = np.ascontiguousarray(mi); X_.windows(mi, dict(m, z=np.where(m['obj'] < 4000, m['z'], 0)), PM.cls['glaze'], t, .7); mi = mi[::-1]
         w = x['P']; g = np.array(P.names + [''], object); ground = P.cls['ground'][q['mat'].astype('i4')] & (w[..., 2] < .05); dx, dy = w[..., 0] - shots.PUD[0] + .12, w[..., 1] - shots.PUD[1] - .42; an = np.arctan2(dy, dx); rr = np.hypot(dx / 1.25, dy / .92); wob = .13 * np.sin(an * 3 + 1) + .07 * np.sin(an * 5 + 2.2) + .04 * np.sin(an * 9 + t); grow = float(np.interp(t, [6.2, 7.3, 9.3, 10.2, 10.5], [.35, .74, .92, 1.6, 9])); d = rr - grow * (1 + wob); mask = np.clip(-d * 60, 0, 1) * ground; far = np.hypot(dx, dy); rip = sum(np.sin((far - (t - a) * 1.1) * 34) * np.exp(-((far - (t - a) * 1.1) / .13) ** 2) * math.exp(-(t - a) * 1.0) for a in (6.6, 7.5, 8.35, 9.1, 9.8) if t > a); rip = np.zeros_like(far) + rip; amp = 26 * np.clip(1.6 / np.maximum(q['z'], .3), .3, 3); r2 = cv2.remap(mi.copy(), (GX + rip * amp * dx / (far + .1)).astype('f4'), (GY + rip * amp * .8).astype('f4'), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         ring = np.clip((rip - .45) * 5, 0, 1)[..., None] * .75; r2 = r2 * (1 - ring) + np.array([.93, 1, .72], 'f4') * ring; im = im * (1 - mask[..., None]) + r2 * mask[..., None]; e = np.clip(1.15 - np.abs(d) * 30, 0, 1) * ground; im = im * (1 - e[..., None]) + np.array([.04, .02, .13], 'f4') * e[..., None]; e = np.clip(1.1 - np.abs(d + .055) * 55, 0, 1) * ground; im = im * (1 - e[..., None] * .9) + np.array([1, .95, .75], 'f4') * e[..., None] * .9
     im = np.ascontiguousarray(im.astype('f4'))
