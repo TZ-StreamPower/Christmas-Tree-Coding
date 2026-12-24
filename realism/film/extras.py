@@ -108,19 +108,39 @@ class Feet:
 class Hands:
     """The walker's own hands: one skin over a simple skeleton, in the camera's space. They come up to the forehead, then over the eyes."""
     def __init__(s, act='hand'):
-        s.o = []; s.act = act
+        s.o = []; s.act = act; J_ = []
         for sd in (1, -1):                                                                          # right, left. +y fingers, -z palm, +x thumb (left hand; the right is its mirror)
             parts = []; add = lambda pts, r: (parts.append((tube(pts, r, 12), 0)), parts.append((ball(pts[-1], (r[-1],) * 3, 2), 0)), parts.append((ball(pts[0], (r[0],) * 3, 2), 0)))
             for x, y, l, r, sp in ((-.033, .092, .062, .0074, -.16), (-.011, .100, .077, .0084, -.04), (.011, .101, .083, .0087, .04), (.032, .094, .073, .0085, .13)):
                 p = np.array([x, y, 0.]); a = .16; P = [p]
                 for k, (f, da) in enumerate(((.46, .30), (.31, .34), (.23, .22))): p = p + l * f * np.array([math.sin(sp) * math.cos(a), math.cos(a) * math.cos(sp), -math.sin(a)]); P.append(p); a += da
+                if sd == 1: J_ += [(P[i] + (P[i + 1] - P[i]) * o_, (P[i + 1] - P[i]) / np.linalg.norm(P[i + 1] - P[i]), r) for i, o_ in ((0, .28), (1, -.03), (1, .05), (2, -.02))] + [(P[3], None, r)]
                 Q = np.concatenate([[P[i] + (P[i + 1] - P[i]) * u for u in (0, .5)] for i in range(3)] + [[P[3]]]); add(Q, r * np.array([1.12, .98, 1.08, .92, .98, .88, .80]))
             add(np.array([[.022, .018, -.004], [.041, .042, -.013], [.057, .068, -.022], [.066, .094, -.028]]), np.array([.0165, .0135, .0112, .0092])); w = np.linspace(0, 1, 9)
             for x0, x1, r0, r1 in ((-.020, -.033, .0165, .0125), (-.007, -.011, .0185, .0140), (.008, .011, .0190, .0140), (.020, .031, .0165, .0130)): add(np.c_[x0 + (x1 - x0) * w, -.004 + .100 * w, -.002 + .004 * np.sin(w * 3)], r0 + (r1 - r0) * w)
             for x in (-.012, .010): add(np.c_[x + 0 * w, -.15 + .16 * w, 0 * w], .0205 - .001 * w)
-            P, F, _ = join(parts); P = P * [-sd, 1, 1]; o = mesh(f'hand{sd}', P, F, [mat('own_skin', rough=.5)], smooth=True); m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .0026; m.use_smooth_shade = True; m = o.modifiers.new('s', 'SMOOTH'); m.iterations = 9; m.factor = .5
+            P, F, _ = join(parts); P = P * [-sd, 1, 1]; o = mesh(f'hand{sd}', P, F, [mat('own_skin', rough=.5)], smooth=True); m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .0015; m.use_smooth_shade = True; m = o.modifiers.new('s', 'SMOOTH'); m.iterations = 24; m.factor = .5
             bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me      # bake the skin once
+            s.palm(me, sd, J_)
             P, F = tube(np.c_[np.zeros(8), np.linspace(-.075, -.42, 8), np.zeros(8)], np.linspace(.041, .062, 8), 14, 3, .05); c = mesh(f'sleeve{sd}', P, F, [mat('own_sleeve')], smooth=True); c.parent = o; o.pass_index = 950 + sd; c.pass_index = 953 + sd; s.o.append(o); o.parent = bpy.context.scene.camera
+    def palm(s, me, sd, J):
+        """What makes it a hand and not a glove: the three lines of the palm, the folds of the fingers, red tips and heel, veins at the wrist. Written into the colour of the skin."""
+        from scipy.interpolate import make_interp_spline; from scipy.spatial import cKDTree
+        Q = np.zeros(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', Q); Q = Q.reshape(-1, 3) * [-sd, 1, 1]; x, y, z = Q.T; low = np.clip((.004 - z) / .006, 0, 1); C = np.ones((len(Q), 3)); r = np.random.default_rng(12)
+        def line(pts, w, k, col=(.62, .40, .36), fade=True):
+            t = np.linspace(0, 1, len(pts)); u = np.linspace(0, 1, 160); L = make_interp_spline(t, np.array(pts), k=min(3, len(pts) - 1))(u); L += .0005 * np.c_[np.sin(u * 31), np.sin(u * 23 + 1)]; d, i = cKDTree(L).query(Q[:, :2]); f = np.sin(np.pi * np.clip(u[i] * .94 + .03, 0, 1)) ** .35 if fade else 1; a = k * np.exp(-(d / w) ** 2) * low * f; C[:] = C * (1 - a[:, None] * (1 - np.array(col)))
+        for d_, w, k in ((0, .0013, .95), (0, .0042, .30)):                                          # each line is a thin dark fold in a wider soft one
+            line([(-.050, .064), (-.030, .068), (-.010, .076), (.004, .092)], w, k); line([(.040, .062), (.018, .055), (-.010, .047), (-.036, .030)], w, k); line([(.040, .064), (.022, .050), (.008, .026), (.006, .000)], w, k)
+        line([(-.004, .014), (-.003, .040), (.000, .070)], .0011, .38); line([(-.030, -.012), (.000, -.016), (.028, -.010)], .0012, .8); line([(-.028, -.019), (.002, -.023), (.026, -.018)], .0011, .5)
+        for i in range(16): a = r.uniform(-.034, .030), r.uniform(.012, .080); e = r.uniform(0, 3.14); n = r.uniform(.005, .012); line([a, (a[0] + n * math.cos(e), a[1] + n * math.sin(e))], .0008, r.uniform(.18, .40))
+        for x0, k in ((-.010, .34), (.004, .42), (.013, .26)): line([(x0, -.15), (x0 + .004, -.10), (x0 - .002, -.06), (x0 + .003, -.02)], .0024, k, (.74, .84, .98))
+        for p, d, rr in J:
+            q = Q - p
+            if d is None: a = .50 * np.exp(-((np.linalg.norm(q, axis=1)) / .011) ** 2); C *= 1 - a[:, None] * np.array([.02, .30, .28]); continue
+            al = q @ d; rad = np.linalg.norm(q - al[:, None] * d, axis=1); a = np.exp(-((al + .0003 * np.sin(x * 420 + rr * 9e3)) / .0009) ** 2) * (rad < rr * 1.5) * (.12 + .50 * low); C *= 1 - a[:, None] * np.array([.36, .56, .60])
+        for (cx, cy), w, k in (((.030, .022), .022, .30), ((-.032, .022), .020, .30), ((-.028, .086), .014, .26), ((.010, .092), .016, .22), ((.0, .045), .016, -.14)): a = k * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / w ** 2) * low; C *= 1 - a[:, None] * np.array([.04, .44, .40])
+        at = me.color_attributes.new('skin', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.c_[np.clip(C, 0, 1.2) * .5, np.ones(len(C))].astype('f4').ravel()); m = me.materials[0]; nt = m.node_tree
+        if not nt.nodes.get('skin'): n = nt.nodes.new('ShaderNodeVertexColor'); n.name = 'skin'; n.layer_name = 'skin'; nt.links.new(n.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
     def put(s, t):
         T = [0, .45, .95, 1.25, 1.7, 2.15, 2.5, 2.75, 3.0, 3.25, 3.65, 4.0]                       # wrist x, y, depth, turn of the fingers inwards, tilt
         K = [[(.34, -.60, .34, 15, 0), (.27, -.30, .27, 35, 0), (.155, .015, .175, 66, 8), (.135, .060, .150, 74, 10), (.120, .066, .145, 77, 10), (.130, .050, .145, 70, 8), (.066, -.085, .095, 22, 4), (.058, -.100, .080, 18, 2), (.066, -.088, .084, 25, 5), (.062, -.104, .084, 19, 2), (.20, -.22, .20, 18, 0), (.36, -.65, .34, 10, 0)],

@@ -26,11 +26,12 @@ def look(P, q, t, k=0., expo=6.2, taint=0.):
         for o_ in np.unique(ob[hd]) if hd.any() else ():
             m = hd & (ob == o_)
             if m.sum() > 1500: h_ = cam[2] + D[..., 2][m] * z[m]; lo, hi = np.percentile(h_, (1, 99)); e = np.zeros_like(m); e[m] = h_ < lo + .43 * (hi - lo); c = np.where(e[..., None], q['rgb'].astype('f4') * hexc(('4a1f28', '2c2a33', '51463a')[int(o_) % 3]) ** 2.2 / .22, c)
-    for m, h in (('own_skin', 'a68672'), ('own_sleeve', '23283c'), ('own_leg', '23263a'), ('own_shoe', '5a1a20')):
+    for m, h in (('own_skin', 'a68672'), ('own_sleeve', '23283c'), ('own_leg', '232226'), ('own_shoe', '43201f')):
         if m in P.i: c = np.where((mt == P.i[m])[..., None], c * hexc(h) ** 2.2 / .22, c)
     if 'own_skin' in P.i:                                                                          # skin: blood under it at the edges, creases, a little shine from the wet street
         m = mt == P.i['own_skin']
         if m.any(): fr = np.clip(1 - np.abs((q['nrm'].astype('f4') / 127 * -d).sum(-1)), 0, 1); w = cam[:3] + D * z[..., None]; loc = np.stack([(w - cam[:3]) @ v.astype('f4') for v in (R, U, F)], -1).astype('f4'); n = ink.field(loc, m, 90., 4, 5., np.zeros((H, W), 'f4')); n2 = ink.field(loc, m, 420., 3, 8., np.zeros((H, W), 'f4')); sh = (.72 + .55 * n) * (.86 + .28 * n2); c = np.where(m[..., None], c * sh[..., None] * (np.array([1, .96, .92], 'f4') + (np.array([1.08, .78, .70], 'f4') - 1) * fr[..., None] ** 1.5 * .8) * .82, c)
+        if m.any(): c = np.where(m[..., None], c * np.array([.97, 1 + .24 * k, 1 - .06 * k], 'f4') * (1 - .10 * k), c)      # the purple of the evening is for the street; hands stay flesh
         if m.any() and taint > 0:                                                                  # what it left under the skin: black veins that draw back as you look
             w_ = ink.field(loc, m, 26., 4, 31., np.zeros((H, W), 'f4')); v_ = np.abs(ink.field(loc + (w_[..., None] - .5) * .03, m, 38., 4, 47., np.zeros((H, W), 'f4')) * 2 - 1); ve = np.clip((.085 * taint - v_) * 26, 0, 1) * np.clip((taint * 1.35 - w_) * 7, 0, 1) * m; bl = np.clip((.30 * taint - v_) * 5, 0, 1) * np.clip((taint * 1.35 - w_) * 5, 0, 1) * m; c = c * (1 - bl[..., None] * np.array([.35, .62, .40], 'f4')) * (1 - .93 * ve[..., None])
     stone = np.array([n.startswith(('stone', 'brick', 'render', 'granite', 'terracotta', 'oxblood', 'concrete')) for n in P.names] + [False])[mt] & ~sky                     # lamps on the ledges wash the walls, as they do all over the West End
