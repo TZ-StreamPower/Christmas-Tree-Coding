@@ -20,12 +20,18 @@ def splat(z, X, Y, Z, H, W):
 def rays(cam, x, y): R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; return F.astype('f4') + ((x - W / 2 + .5) / f)[..., None] * R.astype('f4') - ((y - H / 2 + .5) / f)[..., None] * U.astype('f4')
 def project(cam, P): R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; q = P - cam[:3]; z = q @ F; zz = np.where(np.abs(z) < 1e-3, 1e-3, z); return q @ R / zz * f + W / 2 - .5, -(q @ U) / zz * f + H / 2 - .5, z
 GY, GX = np.mgrid[0:H, 0:W].astype('f4')
-def view(q, cam, q2=None):
-    """q seen from another camera."""
-    P = q['cam'][:3] + rays(q['cam'], GX, GY) * np.minimum(q['z'], 5000)[..., None]; x, y, z = project(cam, P); t = splat(q['z'], x.astype('f4'), y.astype('f4'), z.astype('f4'), H, W); hole = t > 1e8; k = np.ones((5, 5), 'u1'); back = cv2.dilate(np.where(hole, 0, t), k); t = np.where(hole, np.where(back > 0, back, 5000), t).astype('f4')
+def warp(q, cam):
+    """q seen from another camera, and where it has nothing to show."""
+    zq = np.minimum(q['z'], 5000).astype('f4'); P = q['cam'][:3] + rays(q['cam'], GX, GY) * zq[..., None]; x, y, z = project(cam, P); t = splat(q['z'], x.astype('f4'), y.astype('f4'), z.astype('f4'), H, W); hole = t > 1e8; k = np.ones((5, 5), 'u1'); back = cv2.dilate(np.where(hole, 0, t), k); bad = hole & (back <= 0); t = np.where(hole, np.where(bad, 5000, back), t).astype('f4')
     P = cam[:3] + rays(cam, GX, GY) * t[..., None]; x, y, z = project(q['cam'], P); x, y = x.astype('f4'), y.astype('f4'); out = (x < 0) | (y < 0) | (x > W - 1) | (y > H - 1) | (z <= 0); lin = lambda im: cv2.remap(im, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); near = lambda im: cv2.remap(im, x, y, cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
-    o = dict(rgb=lin(q['rgb'].astype('f4')), alb=lin(q['alb']), nrm=np.clip(lin(q['nrm'].astype('f4')), -127, 127).astype('i1'), E=lin(q['E']), z=np.where(near(q['z']) > 2500, 1e10, t), mat=near(q['mat']), obj=near(q['obj']), cam=cam)
-    if q2 is not None and out.mean() > .001: b = view(q2(), cam); o = {k: v if k == 'cam' else np.where(out[..., None] if v.ndim == 3 else out, b[k], v) for k, v in o.items()}      # what has just come into view is on the next picture
+    zs = near(zq); bad |= out | (zs < z * .93 - .05); bad = cv2.dilate(bad.astype('u1'), np.ones((3, 3), 'u1')) > 0                      # behind something there: not seen
+    return dict(rgb=lin(q['rgb'].astype('f4')), alb=lin(q['alb']), nrm=np.clip(lin(q['nrm'].astype('f4')), -127, 127).astype('i1'), E=lin(q['E']), z=np.where(near(q['z']) > 2500, 1e10, t), mat=near(q['mat']), obj=near(q['obj']), cam=cam), bad
+def view(q, cam, q2=None):
+    """The picture between two: from the one before; what that one could not see, from the one after; what neither saw, from beside it."""
+    o, bad = warp(q, cam); pick = lambda m, a, b: {k: v if k == 'cam' else np.where(m[..., None] if v.ndim == 3 else m, a[k], v) for k, v in b.items()}
+    if q2 is not None and bad.mean() > .0002:
+        b, bad2 = warp(q2(), cam); mv = (b['obj'] >= 900) & (b['obj'] < 4000) & (b['obj'] != 3500); use = bad & ~bad2 & ~mv; o = pick(use, b, o); bad &= ~use
+    if bad.any() and not bad.all(): _, lab = cv2.distanceTransformWithLabels(bad.astype('u1'), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); ys, xs = np.where(~bad); lut = np.zeros(lab.max() + 1, 'i4'); lut[lab[ys, xs]] = np.arange(len(ys)); n = lut[lab]; o = pick(bad, {k: v[ys[n], xs[n]] for k, v in o.items() if k != 'cam'}, o)
     return o
 # ---------------------------------------------------------------- things drawn on the page
 def over(im, layer): a = layer[..., 3:].astype('f4') / 255; im[:] = im * (1 - a) + layer[..., :3].astype('f4') / 255 * a
