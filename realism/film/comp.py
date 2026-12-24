@@ -77,8 +77,8 @@ def speed(im, amt, seed, cx=W / 2, cy=H / 2, ang=None, col=(.04, .02, .13)):
 def lids(im, open_, seed, soft=False):
     if open_ >= 1: return
     if soft:                                                                                       # real eyelids: no line, only a dark edge out of focus
-        u = (GX / W - .5) * 2; o = open_ ** .8; m = np.clip((np.abs((GY / H - .5) * 2) - (o * 1.75 * (1 - .42 * u * u) - .04)) / (.10 + .22 * open_) + .5, 0, 1); m = (m * m * (3 - 2 * m))[..., None]; im[:] = im * (1 - m) + np.array([.016, .007, .010], 'f4') * m; return
-    u = (GX / W - .5) * 2; c = .02 + (1 - u ** 2) * open_ * 1.35 - (1 - open_) * .02 * u ** 2; v = (GY / H - .47) * 2; j = np.interp(GX[0], np.linspace(0, W, 90), np.random.default_rng(seed).uniform(-.02, .05, 90)).astype('f4') * min(1, open_ * 3); m = np.clip((np.abs(v) - c - j) * 90, 0, 1)[..., None]; e = np.clip(1 - np.abs(np.abs(v) - c - .03) * 34, 0, 1)[..., None] * min(1, open_ * 4); im[:] = im * (1 - m) + np.array([.035, .0, .03], 'f4') * m; im[:] = im * (1 - e * .7) + np.array([.62, .04, .12], 'f4') * e * .7
+        u = (GX / W - .5) * 2; o = open_ ** .8; m = np.clip((np.abs((GY / H - .5) * 2) - (o * 1.75 * (1 - .42 * u * u) - .16 * (1 - open_) - .04)) / (.10 + .22 * open_) + .5, 0, 1); m = (m * m * (3 - 2 * m))[..., None]; im[:] = im * (1 - m) + np.array([.016, .007, .010], 'f4') * m; return m
+    u = (GX / W - .5) * 2; c = .02 + (1 - u ** 2) * open_ * 1.35 - (1 - open_) * .02 * u ** 2; v = (GY / H - .47) * 2; j = np.interp(GX[0], np.linspace(0, W, 90), np.random.default_rng(seed).uniform(-.02, .05, 90)).astype('f4') * min(1, open_ * 3); m = np.clip((np.abs(v) - c - j) * 90, 0, 1)[..., None]; e = np.clip(1 - np.abs(np.abs(v) - c - .03) * 34, 0, 1)[..., None] * min(1, open_ * 4); im[:] = im * (1 - m) + np.array([.035, .0, .03], 'f4') * m; im[:] = im * (1 - e * .7) + np.array([.62, .04, .12], 'f4') * e * .7; return m
 def smear(im, px, ang):
     if px < 6: return im
     n = int(px) | 1; k = np.zeros((n, n), 'f4'); c = n // 2; d = np.array([math.cos(ang), math.sin(ang)]) * c; cv2.line(k, (int(c - d[0]), int(c - d[1])), (int(c + d[0]), int(c + d[1])), 1, 1); return cv2.filter2D(im, -1, k / k.sum())
@@ -87,7 +87,7 @@ def panel(im, other, pts, age):
 # ---------------------------------------------------------------- the acts
 TRUTH = {'crack': [(4.35, 5.35, [(90, 110), (690, 60), (640, 930), (40, 880)]), (4.6, 5.35, [(1240, 90), (1840, 150), (1790, 560), (1180, 520)])]}
 # The slips. (from, to, how): full, torn strips, or an eye-shaped hole. Never more than three in a second: faster flicker can hurt people.
-FLASH = {'dusk': [(8.90, 8.98, 'tear')], 'gilt': [(.95, 1.25, 'eye'), (1.75, 2.02, 'tear'), (2.40, 2.55, 'full'), (2.90, 3.25, 'tear'), (3.55, 3.95, 'full'), (4.25, 5.1, 'full')],
+FLASH = {'gilt': [(.80, 1.10, 'eye'), (2.62, 2.90, 'full'), (3.55, 3.95, 'full'), (4.25, 5.1, 'full')],
  'crack': [(0, .22, 'full'), (.85, .98, 'tear'), (1.45, 1.90, 'full'), (2.40, 2.50, 'tear'), (2.95, 3.60, 'full'), (4.10, 4.24, 'full'), (5.42, 5.62, 'tear'), (5.80, 6.42, 'full')], 'gilt2': [(3.52, 3.60, 'full'), (3.86, 4.05, 'full'), (4.75, 9, 'full')]}
 LOAD = {'calm': ([0, 9], [0, 0]), 'wake': ([0, 1.5, 3.9], [.42, .14, .0]), 'dusk': ([0, 5.5, 7.5, 9.5], [0, 0, .12, .30]), 'hand': ([0, 1, 2.4, 3.5, 3.7, 5.5], [.30, .50, .75, .55, .05, .03]), 'gilt': ([0, 1.4, 3, 4, 5], [.03, .16, .45, .75, .95]), 'crack': ([0, 1, 3, 5, 6.35, 6.6, 9.6, 10.6], [.8, .45, .7, .9, 1, .0, .08, .9]), 'rot': ([0, 1.5, 4, 8, 10.5, 12.5, 14], [1, .35, .25, .4, .8, 1, 1]), 'gilt2': ([0, 1.0, 2.6, 4.7, 4.8, 6], [0, 0, .0, .15, .8, 1])}      # how much is coming in
 PLAIN = {'calm': [(0, 99)], 'wake': [(0, 99)], 'dusk': [(0, 99)], 'hand': [(0, 86 / 24)], 'gilt2': [(0, 99)]}; RICH = {'calm': ([0, 9], [0, 0]), 'wake': ([0, 2.6], [.35, 0]), 'dusk': ([0, 4.5, 9.5], [0, .12, .80]), 'hand': ([0, 2, 9], [.80, 1, 1]), 'gilt2': ([0, 3.4, 4.7], [0, .1, .5])}      # when the city is itself; how rich its dusk has become
@@ -127,7 +127,7 @@ def make(act, f, P, PN, PM, work, mats, cam_all, cache):
                 dt = cv2.distanceTransform(m, cv2.DIST_L2, 5); _, r_, _, (px, py) = cv2.minMaxLoc(dt); X_.almond(im, px * 4, py * 4, r_ * 4 * .66, r_ * 4 * .40, (0, -.2), float(np.interp(t, [1.05, 1.2, 1.3, 1.7], [1, .25, .55, .02])), np.ones((H, W), bool))
         return im, x
     bright = act != 'rot' and not fl; im, x = other(t, heart=hb if act == 'rot' else .6) if act == 'rot' or fl else plainly(q) if plain else P(q, t, **dict(look, regi=1 + load * 1.6)); im = np.ascontiguousarray(im)
-    if plain and act == 'dusk' and 4.6 < t < 7.2: X_.windows(im, q, P.cls['glaze'], t * .6, .03)
+    if plain and act == 'dusk' and (5.02 < t < 5.2 or 6.92 < t < 7.08): X_.windows(im, q, P.cls['glaze'], t * .6, .03)
     if bright and not plain and load > .2 and not (act == 'crack' and t > 6.5): X_.windows(im, q, P.cls['glaze'], t, .06 + load * .34)
     if act == 'crack' and f >= 150:                                                               # the puddle: another city, the right way down
         m = src('_fm', s, True); mc = cam_all[f] * [1, 1, -1, 1, -1, -1, 1, 1] - [0, 0, .22, 0, 0, 0, 0, 0]; m = view(m, mc, after('_fm', True)) if f != s else m; m = dict(X_.summon(m, act, t), gaze=(math.degrees(math.atan2(-593.45 - mc[1], 418.17 - mc[0])), math.degrees(math.atan2(-mc[2], math.hypot(418.17 - mc[0], -593.45 - mc[1]))), 8.5, float(np.interp(t, [7.6, 8.3], [.05, 1])))); mi, _ = PM(m, t, **dict(under, heart=beat(t))); mi = np.ascontiguousarray(mi); X_.windows(mi, dict(m, z=np.where(m['obj'] < 4000, m['z'], 0)), PM.cls['glaze'], t, .7); mi = mi[::-1]
@@ -168,13 +168,12 @@ def make(act, f, P, PN, PM, work, mats, cam_all, cache):
         if T(.35, 1.9): caption(im, 'JUST TIRED. JUST THE LIGHTS.', 70, 940, t - .35)
         o = float(np.interp(t, [2.35, 2.62, 3.22, 3.32, 3.42, 3.52, 3.66, 3.76, 3.90], [1, 0, 0, .5, .55, 0, 0, .7, 1]))
         if o < 1:                                                                                  # colours that are only in the eye
-            c = np.stack([GX * .004, GY * .004, np.full((H, W), t * 1.4)], -1).astype('f4'); n = ink.field(c, np.ones((H, W), bool), 1., 4, 9., np.zeros((H, W), 'f4')); r = np.hypot((GX - W / 2) / H, (GY - H * .47) / H); w = np.clip(1 - np.abs(((r * 3.2 - t * 1.1 + n * 1.6) % 1) - .5) * 5, 0, 1) * np.clip(1.15 - r, 0, 1); d = (P.dot2 < w * .9)[..., None]; k = np.array(P.names and [0]) * 0; col = np.where((n > .52)[..., None], hexc('7a2ab0'), np.where((n > .44)[..., None], hexc('d88a1a'), hexc('1f7a5a'))); dark = np.where(d, col * .75, np.array([.05, .0, .045])); g = np.clip((o - .25) * 3, 0, 1); keep = im.copy(); lids(im, o, two, plain); shut = np.clip(1 - np.abs(im - keep).sum(-1, keepdims=True) * 0 - (np.abs((GY / H - .47) * 2) < .02 + (1 - ((GX / W - .5) * 2) ** 2) * o * 1.35)[..., None], 0, 1); im = np.ascontiguousarray((im * (1 - shut * .85 * (1 - g)) + dark * shut * .85 * (1 - g)).astype('f4'))
+            c = np.stack([GX * .004, GY * .004, np.full((H, W), t * 1.4)], -1).astype('f4'); n = ink.field(c, np.ones((H, W), bool), 1., 4, 9., np.zeros((H, W), 'f4')); r = np.hypot((GX - W / 2) / H, (GY - H * .47) / H); w = np.clip(1 - np.abs(((r * 3.2 - t * 1.1 + n * 1.6) % 1) - .5) * 5, 0, 1) * np.clip(1.15 - r, 0, 1); d = (P.dot2 < w * .9)[..., None]; k = np.array(P.names and [0]) * 0; col = np.where((n > .52)[..., None], hexc('7a2ab0'), np.where((n > .44)[..., None], hexc('d88a1a'), hexc('1f7a5a'))); dark = np.where(d, col * .75, np.array([.05, .0, .045])); g = np.clip((o - .25) * 3, 0, 1); shut = lids(im, o, two, plain); im = np.ascontiguousarray((im * (1 - shut * .85 * (1 - g)) + dark * shut * .85 * (1 - g)).astype('f4'))
         if not plain and 3.9 < t < 4.7: speed(im, .8 * math.sin((t - 3.9) / .8 * math.pi), two)
     if act == 'gilt':
         if T(.10, 1.6): caption(im, 'I.  THE SHINE', 70, 70, t - .10)
         if T(.35, 1.1): stamp(im, letters('VRRRROOOM', 170, ('ffe04a', 'e01022'), rot=7, shear=-.25, extrude=16), 760 + (t - .35) * 420, 330 + shake[1], pop(.35))
         if T(1.12, 1.72): stamp(im, letters('HOOOONK', 230, ('fff6d0', 'ff2a1a'), rot=-6, shear=.2, extrude=18), 900 + shake[0] * 2, 640 + shake[1] * 2, pop(1.12) * (1 + (t - 1.12) * .9))      # the 390 goes straight through you
-        if T(1.66, 1.80): n = 1 - (t - 1.66) / .14; im = np.ascontiguousarray((1 - (1 - im) * (1 - .75 * n * np.array([1, .95, .8]))).astype('f4'))
         if T(2.05, 3.7): caption(im, 'DID THAT WINDOW JUST BLINK?', 1230, 70, t - 2.05)
     if act == 'crack':
         if T(.5, 2.6): caption(im, 'II.  THE CRACK', 70, 70, t - .5)
