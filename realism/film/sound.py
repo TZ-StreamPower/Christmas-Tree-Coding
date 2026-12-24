@@ -82,6 +82,7 @@ ch = np.stack([sum(np.sin(2 * np.pi * hz(m) * (1 + .006 * np.sin(2 * np.pi * (.9
 for i, a in enumerate((6.6, 7.5, 8.35, 9.1)): x = ax(.22); add(echo * 0 + fx if 0 else fx, wet(np.repeat((np.sin(2 * np.pi * np.cumsum(620 + 1500 * x + i * 90) / SR) * env(.22, .002, .045))[None], 2, 0), 0) , T0['crack'] + a, .5 + .08 * i, .3)
 add(fx, wh(.75), T0['crack'] + 9.75, .5); x = ax(1.8); add(fx, filt(noise(1.8), [180, 5200], 'band') * np.exp(-x * 4) + .8 * np.sin(2 * np.pi * np.cumsum(70 - 20 * x) / SR) * np.exp(-x * 3), T0['rot'] - .18, .75)
 for i in range(26): l = rng.uniform(.05, .14); x = ax(l); add(fx, np.sin(2 * np.pi * np.cumsum(rng.uniform(180, 520) + 2600 * x) / SR) * np.sin(np.pi * x / l), T0['rot'] + rng.uniform(.05, 1.7), .12, rng.uniform(-1, 1))
+for a, g in ((4.62, .8), (9.07, 1.1)): add(fx, sub(1.6, 120, 30), T0['rot'] + a, g); add(fx, wh(.7), T0['rot'] + a - .7, .45 * g); add(fx, filt(noise(1.6), [120, 3800], 'band') * np.exp(-ax(1.6) * 3.5), T0['rot'] + a, .5 * g); add(fx, brass((38, 45, 50, 51, 57, 58), 2.2, .01) * np.exp(-ax(2.2) * 1.4), T0['rot'] + a, .55 * g)       # the colours leave: two blows
 P = shots.path('rot')
 for i in range(int(N['rot'] * 66 / 60) + 1):                                                          # the heart: nearer, louder
     a = i * 60 / 66; g = float(np.interp(a, [0, 1.5, 6, 10.5, 12.5, 14], [.25, .4, .7, 1.05, .9, .5]))
