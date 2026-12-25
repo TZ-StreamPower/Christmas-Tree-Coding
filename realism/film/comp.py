@@ -121,14 +121,21 @@ def torn(t, seed, kind):
     for _ in range(int(3 + 4 * g.random())): y = g.uniform(0, H); h = g.uniform(30, 190); s = g.uniform(-.22, .22); m |= np.abs(GY - y - (GX - W / 2) * s - j) < h * (.55 + .45 * np.sin(GX / 170 + y))
     return m
 VIS = os.environ.get('VISION', '')
-SEEN = {'hand': [(1.08, 1.62, [8, 9, 10, 11, 12, 13, 13]), (1.70, 2.10, [14, 15, 16, 17, 17]), (2.10, 4.10, [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 25])], 'rot': [(12.92, 14.1, [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39])], 'wake': [(0, .92, [39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 48])], 'crack': [(.85, .98, [24]), (5.42, 5.62, [22, 25])], 'gilt': [(.80, 1.10, [12, 17, 18, 21])]}      # pictures from vision.py, each held for two frames
+SEEN = {'hand': [(1.08, 1.62, [8, 9, 10, 11, 12, 13, 13]), (1.70, 2.10, [14, 15, 16, 17, 17]), (2.10, 4.10, [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 15, 16, 17, 19, 19, 20, 20, 21, 21, 22, 22])], 'rot': [(12.92, 14.1, [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39])], 'wake': [(0, .92, [39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 48])], 'crack': [(.85, .98, [24]), (5.42, 5.62, [22, 25])], 'gilt': [(.80, 1.10, [12, 17, 18, 21])]}      # pictures from vision.py, each held for two frames
+def no_lamp(im, pic):
+    """a studio lamp in the water: any large flat white is painted out"""
+    if 8 <= pic <= 25: return im
+    n, lab, st, _ = cv2.connectedComponentsWithStats((im.min(-1) > 120).astype('u1')); big = [i for i in range(1, n) if st[i, 4] > 3500]
+    if not big: return im
+    m = np.isin(lab, big).astype('u1'); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((25, 25), 'u1')); m = cv2.GaussianBlur(cv2.dilate(m, np.ones((21, 21), 'u1')).astype('f4'), (0, 0), 5)[..., None]; return (im * (1 - m) + np.array([22, 8, 12]) * m).astype('u1')
 def vision(act, t, two, grain=None):
     """the one behind the eyelids, printed: her light, our paper"""
     for a, b, L in SEEN.get(act, []):
         if a <= t < b and VIS:
             pic = L[min(len(L) - 1, int((t - a) * 12 + 1e-6))]; im = cv2.imread(f'{VIS}/{pic:04d}.png')
             if im is None: return None
-            if pic < 8 or pic > 25: m_ = np.zeros((H, W), 'f4'); m_[int(H * .74):, int(W * .84):] = 1; m_ = (cv2.GaussianBlur(m_, (0, 0), 14) * np.clip((im.min(-1) - 60) / 60., 0, 1).astype('f4')); m_ = np.clip(cv2.GaussianBlur(cv2.dilate(m_, np.ones((9, 9), 'u1')), (0, 0), 3), 0, 1)[..., None]; im = (im * (1 - m_) + np.array([14, 5, 9]) * m_).astype('u1')      # a studio lamp in the water
+            im = no_lamp(im, pic); u_ = ((t - a) * 12) % 1; q_ = L[max(0, min(len(L) - 1, int((t - a) * 12 + 1e-6)) - 1)]
+            if u_ < .49 and q_ != pic and act != 'crack': im = cv2.addWeighted(im, .5, no_lamp(cv2.imread(f'{VIS}/{q_:04d}.png'), q_), .5, 0)      # they melt into one another, they do not flash
             im = im[..., ::-1].astype('f4') / 255; j = [math.sin(t * 17 + 1) + .5 * math.sin(t * 29), math.sin(t * 19 + 4) + .5 * math.sin(t * 31), math.sin(t * 13)]; im = cv2.warpAffine(im, cv2.getRotationMatrix2D((W / 2 + j[0] * 9, H / 2 + j[1] * 9), j[2] * .7, 1.05), (W, H), borderMode=cv2.BORDER_REPLICATE); y = im.max(-1)
             g = cv2.resize(cv2.GaussianBlur(cv2.resize(np.clip(im - .52, 0, 1), (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 12), (W, H)); im = im ** .92 * 1.12 + g * np.array([1.0, .62, .30]) * 1.3; yy, xx = np.mgrid[0:H, 0:W]; d = .5 - .25 * (np.cos((xx * .79 + yy * .61) * .74) + np.cos((yy * .79 - xx * .61) * .74)); k = np.clip(1 - np.abs(y - .42) * 3.2, 0, 1) * .30; im = im * (1 - k * (d > .55))[..., None] if False else im * (1 - k * np.clip((d - .5) * 4, 0, 1))[..., None]
             s_ = 5; return np.ascontiguousarray(np.clip(np.stack([np.pad(im[..., 0], ((0, 0), (s_, 0)), 'edge')[:, :W], im[..., 1], np.pad(im[..., 2], ((0, 0), (0, s_)), 'edge')[:, s_:]], -1), 0, 1).astype('f4'))
