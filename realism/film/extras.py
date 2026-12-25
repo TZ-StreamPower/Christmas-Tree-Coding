@@ -1,5 +1,5 @@
 """Film: everything that is not in the city model. Faceted people and moving vehicles, the light of each act, the station passage, the walker's own feet, and the rotten street: ribs, spine, heart and sinews."""
-import json, math, os, numpy as np, bpy, bmesh; from mathutils import Matrix; from mathutils.bvhtree import BVHTree; import blend, shots, vehicles as V
+import json, math, os, numpy as np, bpy, bmesh; from mathutils import Matrix; from mathutils.bvhtree import BVHTree; import blend, shots, weave, vehicles as V
 rng = np.random.default_rng(7)
 def mat(name, color=(.5, .5, .5), emit=0, rough=.8):
     m = bpy.data.materials.get(name)
@@ -37,7 +37,7 @@ class Crowd:
         for n, (r, mt) in look.items(): m = mat(n, rough=r); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Metallic'].default_value = mt; v = nt.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'c'; s.cloth(nt, b, v, n); s.mats.append(m)
     def cloth(s, nt, b, v, n):
         """close to, wool is not plastic: a twill, a nap that catches the light, wear at the folds; skin has pores and blood"""
-        out = v.outputs[0]
+        out = weave.weave(nt, b, v.outputs[0], n == 'chr_gloss') if n in ('chr_cloth', 'chr_gloss') else v.outputs[0]
         if n in ('chr_cloth', 'chr_skin', 'chr_hair'):
             N, K = nt.nodes.new, nt.links.new; at = N('ShaderNodeAttribute'); at.attribute_name = 'rest'; w = n == 'chr_cloth'; f1 = N('ShaderNodeTexNoise'); f1.inputs['Scale'].default_value = 340 if w else 260; f1.inputs['Detail'].default_value = 2; f2 = N('ShaderNodeTexNoise'); f2.inputs['Scale'].default_value = 11 if w else 30; f2.inputs['Detail'].default_value = 5; tw = N('ShaderNodeTexWave'); tw.bands_direction = 'DIAGONAL'; tw.inputs['Scale'].default_value = 120; tw.inputs['Distortion'].default_value = .6
             for t in (f1, f2, tw): K(at.outputs['Vector'], t.inputs['Vector'])
@@ -55,7 +55,7 @@ class Crowd:
     def build(s, tag, q, g, tint):
         P, L, n, M, C = [q[f'{a}{g}'] for a in 'PLnMC']; n = n.astype('i4'); me = bpy.data.meshes.new(tag); me.vertices.add(len(P)); me.loops.add(len(L)); me.polygons.add(len(n)); me.vertices.foreach_set('co', P.ravel()); me.loops.foreach_set('vertex_index', L); me.polygons.foreach_set('loop_start', np.r_[0, np.cumsum(n)[:-1]].astype('i4')); [me.materials.append(m) for m in s.mats]; me.polygons.foreach_set('material_index', M.astype('i4')); me.polygons.foreach_set('use_smooth', np.ones(len(n), bool)); C = C.copy()
         if tint is not None: c = np.zeros(len(P), bool); c[L[np.isin(np.repeat(M, n), (2, 3))]] = True; C[c] = np.clip(C[c] * tint, 0, 1)
-        me.update(calc_edges=True); me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[C, np.ones(len(C))].astype('f4').ravel()); me.attributes.new('rest', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', P.astype('f4').ravel()); return blend.link(me, tag)
+        me.update(calc_edges=True); me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[C, np.ones(len(C))].astype('f4').ravel()); me.attributes.new('rest', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', P.astype('f4').ravel()); f'U{g}' in q and me.attributes.new('pat', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', q[f'U{g}'].astype('f4').ravel()); return blend.link(me, tag)
     def put(s, frame, eye=None, stare=None, under=False, fr_=0):
         on = set(); rot = s.rot or under; f_ = shots.basis(*eye[3:6])[2]
         for n, k, m in frame['people']:
