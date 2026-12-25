@@ -181,6 +181,18 @@ def carcass(s, cars):
     for q, off, roll, kind, hd in ((58, 4.4, -13, 'bus', 9), (33, -4.6, 78, 'cab', 30), (84, -4.2, 9, 'bus', 186)):                      # what is left of the traffic
         x, y = C(q, off); o = blend.link(cars.me[kind], 'wreck'); o.matrix_world = Matrix.Translation((x, y, -.11 if roll < 40 else .62)) @ Matrix.Rotation(math.radians(191 + hd), 4, 'Z') @ Matrix.Rotation(math.radians(roll), 4, 'X'); o.pass_index = 1900 + q
     glow = point((*C(41), 7.5), (1, .10, .08), 900, 1.2); return ho, R0, glow
+def between(movers, x):
+    """The ordinary city moves on ones: people and cars half way from one picture to the next."""
+    x = max(0, min(x, len(movers) - 1)); i = int(x); a = movers[i]
+    if x == i: return a
+    b = movers[i + 1]; pb = {p[0]: p for p in b['people']}; cb = {(c[0], c[1]): c for c in b['cars']}; out = dict(a, people=[], cars=[])
+    for p in a['people']:
+        o = pb.get(p[0])
+        if o is not None and o[1] == p[1]:
+            M = (np.array(p[2], float).reshape(16, 3, 4) + np.array(o[2], float).reshape(16, 3, 4)) / 2; U_, _, V_ = np.linalg.svd(M[:, :, :3]); M[:, :, :3] = U_ @ V_; p = [p[0], p[1], M.ravel()]
+        out['people'].append(p)
+    for c in a['cars']: o = cb.get((c[0], c[1])); out['cars'].append(c if o is None else [c[0], c[1], ((np.array(c[2], float) + np.array(o[2], float)) / 2).tolist(), *c[3:]])
+    return out
 def build(act, A, s, movers, veh, mdir, cam, mirror, dusk=False):
     rot = act == 'rot'; crowd = Crowd(mdir, os.environ.get('PEOPLE', mdir + '/../../people'), A.get('movers', act), rot); cars = Cars(veh); feet = Feet(cam) if act in ('crack', 'hand', 'wake') and not mirror else None; hs = None; hands = Hands(act) if act in ('hand', 'wake') else None
     if dusk: sun(197, 5, (1, .42, .40), .30, 6); sun(300, 62, (.52, .36, 1), .34, 50)                 # the ordinary city: the sun has gone, violet sky, lamps on
@@ -194,7 +206,7 @@ def build(act, A, s, movers, veh, mdir, cam, mirror, dusk=False):
     if mirror: [o.__setattr__('hide_render', True) for o in s.objects if o.type == 'MESH' and o.data.name.split('.')[0] in ('ground', 'kerb', 'kerbjoint', 'marks', 'yellow')]
     def step(f):
         g = f if act != 'hand' and act != 'wake' else len(cam) - 1 - f if act == 'wake' else shots.CUT + (f if f < A['shut'] else f - len(cam))
-        if movers: q = movers[min(g // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'dusk' else (float(np.interp(f / 24, [3.9, 4.9], [0, 1])), 180) if act == 'calm' else (1, 180) if dusk else None, any(k == 'full' and x <= (f - (shots.CUT if act == 'walk' else 0)) / 24 < y for x, y, k in shots.FLASH.get('gilt' if act == 'walk' else act, [])), f); cars.put(q)
+        if movers: q = between(movers, (g - (act == 'wake')) / 2) if dusk else movers[min(g // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'dusk' else (float(np.interp(f / 24, [3.9, 4.9], [0, 1])), 180) if act == 'calm' else (1, 180) if dusk else None, any(k == 'full' and x <= (f - (shots.CUT if act == 'walk' else 0)) / 24 < y for x, y, k in shots.FLASH.get('gilt' if act == 'walk' else act, [])), f); cars.put(q)
         if feet: feet.put(f)
         if hands: hands.put(f / 24)
         if hs: b = beat(f / 24); k = 1 + .10 * b; hs[0].matrix_world = hs[1] @ Matrix.Diagonal((k, k, 1 + .05 * b, 1)); hs[2].data.energy = 500 + 2600 * b

@@ -40,6 +40,6 @@ for f in frames:
     out = f'{a.work}/{a.act}{a.tag}/{f:04d}.npz'
     if os.path.exists(out): continue
     t = time.time(); step(f); look(f, bool(a.mirror)); shoot(tmp, a.w, a.h, a.spp); t1 = time.time(); L = layers(tmp)
-    np.savez(out + '.part.npz', rgb=L['Combined'][..., :3].astype('f2'), alb=(np.clip(L['Diffuse Color'], 0, 1) ** .5 * 255 + .5).astype('u1'), nrm=np.clip(np.stack([L['Normal.' + q] for q in 'XYZ'], -1) * 127, -127, 127).astype('i1'), z=L['Depth.Z'].astype('f4'), mat=L['Material Index.X'].astype('u1'), obj=L['Object Index.X'].astype('u2'), cam=cam[f]); os.rename(out + '.part.npz', out)
+    np.savez_compressed(out + '.part.npz', rgb=L['Combined'][..., :3].astype('f2'), alb=(np.clip(L['Diffuse Color'], 0, 1) ** .5 * 255 + .5).astype('u1'), nrm=np.clip(np.stack([L['Normal.' + q] for q in 'XYZ'], -1) * 127, -127, 127).astype('i1'), z=L['Depth.Z'].astype('f4'), mat=L['Material Index.X'].astype('u1'), obj=L['Object Index.X'].astype('u2'), cam=cam[f]); os.rename(out + '.part.npz', out)
     print(f'{a.act}{a.tag} {f} {t1 - t:.1f}s + {time.time() - t1:.1f}s', flush=True)
 print('DONE', a.act, a.tag, f'{time.time() - t0:.0f}s', flush=True)

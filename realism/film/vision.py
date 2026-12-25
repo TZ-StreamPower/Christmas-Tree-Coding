@@ -1,7 +1,7 @@
 """vision.py <people> <movers> <out dir> [--shard i --shards n]: what is behind the eyelids. Black water, the gilded one, a lens too close to her. Pictures on twos, 0000.png ..., shot list in SHOTS."""
 import argparse, math, os, sys, numpy as np, bpy, cv2; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../src']
 from mathutils import Matrix, Vector
-SHOTS = [('wide', 8, 0), ('veil', 6, 0), ('claw', 5, 0), ('veil', 3, 1), ('eye', 4, 1), ('wide', 5, 1)]                      # name, pictures, rotten
+SHOTS = [('wide', 8, 0), ('veil', 6, 0), ('claw', 5, 0), ('veil', 3, 1), ('eye', 4, 1), ('wide', 5, 1), ('sink', 18, 1)]                      # name, pictures, rotten
 if __name__ == '__main__':
     import extras
     p = argparse.ArgumentParser(); [p.add_argument(x) for x in ('people', 'movers', 'out')]; p.add_argument('--shard', type=int, default=0); p.add_argument('--shards', type=int, default=1); p.add_argument('--only', type=int, default=-1); a = p.parse_args(); os.makedirs(a.out, exist_ok=True)
@@ -21,6 +21,7 @@ if __name__ == '__main__':
             if k % a.shards != a.shard or os.path.exists(out) or (a.only >= 0 and k != a.only): continue
             crowd.put(dict(people=[(1, 0, I)]), (3, 0, 1.4, math.pi, 0, 0, 30, 0), None, bool(rot), f); o = [o for t, o in crowd.live.items() if not o.hide_render][0]; q = crowd.load('gilded', bool(rot)); V = np.zeros(len(o.data.vertices) * 3, 'f4'); o.data.vertices.foreach_get('co', V); V = V.reshape(-1, 3); W = q['W0']; sk = np.unique(q['L0'][np.repeat(q['M0'], q['n0']) == 0]); H = sk[W[sk][:, 2] > .85]; hd = V[H].mean(0); fr = V[H][np.argsort(-(q['P0'][H][:, 0]))[:60]].mean(0); fw = fr - hd; fw[2] *= .3; fw /= np.linalg.norm(fw); sd = np.cross(fw, [0, 0, 1]); mouth = fr - np.array([0, 0, .025]); u = j / max(1, num - 1); rn = np.random.default_rng(900 + k).normal(0, 1, 6)
             if name == 'wide': at = hd * [.5, .5, 0] + np.array([0, 0, 1.12]); loc = np.array([3.1 - .8 * u, .9 - 1.1 * u, .78]); L, shk, fst, foc = 27, .035, 1.0, hd
+            elif name == 'sink': o.location.z = -1.75 * (u * u * (3 - 2 * u)); at = np.array([0, 0, 1.12 - .62 * u]); loc = np.array([2.3 - .5 * u, -.2 - .5 * u, .78 - .20 * u]); L, shk, fst, foc = 27, .02, 1.0, np.array([0, 0, 1.])            # the water takes her back
             elif name == 'veil': at = mouth + [0, 0, .035]; loc = mouth + fw * (.46 - .12 * u) + sd * (.16 - .26 * u) + [0, 0, .02]; L, shk, fst, foc = 58, .008, .9, mouth
             elif name == 'eye': at = mouth + [0, 0, .02]; loc = mouth + fw * (.30 - .13 * u) - sd * .05 - [0, 0, .11]; L, shk, fst, foc = 30, .010, 1.6, mouth
             else: tip = V[np.argmax(V[:, 0] * 1.0 + V[:, 2] * .35)]; at = tip * .6 + hd * .4; loc = tip + np.array([.55 - .25 * u, .16, -.10]); L, shk, fst, foc = 28, .015, 1.0, tip
