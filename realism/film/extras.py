@@ -69,7 +69,8 @@ class Crowd:
                 p = [p[0]] + [None] * 15
                 for b in range(1, 16): p[b] = p[PARENT[b]] + R[PARENT[b]] @ (J[b] - J[PARENT[b]])
             p = np.array(p); lift = min(at(9)[2], at(13)[2]) - min(p[9][2], p[13][2]) + (J[9][2] - O[9][2]); p[:, 2] += lift; c = p[2]; d = c - np.array(eye[:3]); far = float(np.linalg.norm(d)); front = d @ f_ > -1; g = 0 if far < 6.5 and front else 1 if far < 20 and front else 2; tag = (n, name, g, rot); on.add(tag); a = 0
-            if stare: f = R[2] @ [1, 0, 0]; a = (math.atan2(-d[1], -d[0]) - math.atan2(f[1], f[0]) + math.pi) % (2 * math.pi) - math.pi; a = max(-1, min(1, a / math.radians(stare[1]))) * math.radians(stare[1]) * stare[0] * max(0, min(1, (38 - far) / 10))
+            if isinstance(stare, dict): a = stare.get(n, 0)
+            elif stare: f = R[2] @ [1, 0, 0]; a = (math.atan2(-d[1], -d[0]) - math.atan2(f[1], f[0]) + math.pi) % (2 * math.pi) - math.pi; a = max(-1, min(1, a / math.radians(stare[1]))) * math.radians(stare[1]) * stare[0] * max(0, min(1, (38 - far) / 10))
             if tag not in s.live:
                 hero = n in CAST.get(s.act, {}); o = s.live[tag] = s.build(f'cast{n}-{g}-{int(rot)}', q, g, None if hero else TINTS[(n * 31 + 7) % len(TINTS)]); o.pass_index = 2000 + n; o['w'] = 0
             P, W = q[f'P{g}'], q[f'W{g}'].astype('f4'); X = np.zeros((len(P), 3), 'f4')
@@ -102,9 +103,9 @@ def beat(t, rate=66):                                                           
 def passage(s):
     """The way up from the trains: the end wall of the stair is opened on to a low tiled passage."""
     P0, N, R = shots.P0, shots.N0, shots.R0; o = min((o for o in s.objects if o.type == 'MESH' and o.data.name.startswith('subway')), key=lambda o: (o.matrix_world.translation.xy - Matrix.Translation((*P0, 0)).translation.xy).length); me = o.data = o.data.copy(); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(abs(v.co.y + 6.9) < .02 for v in f.verts) and min(v.co.z for v in f.verts) < -3], context='FACES'); bm.to_mesh(me); bm.free()
-    W = lambda r, d, z: (*(P0 + N * d + R * r), z); a, b = -16.0, -6.9; h, z0, z1 = 1.2, -3.12, -.62; q = lambda *c: [W(*x) for x in c]; Q = [q((-h, a, z0), (-h, b, z0), (-h, b, z1), (-h, a, z1)), q((h, a, z0), (h, b, z0), (h, b, z1), (h, a, z1)), q((-h, a, z1), (h, a, z1), (h, b, z1), (-h, b, z1)), q((-h, a, z0), (h, a, z0), (h, b, z0), (-h, b, z0)), q((-h, a, z0), (h, a, z0), (h, a, z1), (-h, a, z1)), q((-h, b, z1), (h, b, z1), (h, b, .0), (-h, b, .0))]
+    W = lambda r, d, z: (*(P0 + N * d + R * r), z); a, b = getattr(shots, 'PASS', -16.0), -6.9; h, z0, z1 = 1.2, -3.12, -.62; q = lambda *c: [W(*x) for x in c]; Q = [q((-h, a, z0), (-h, b, z0), (-h, b, z1), (-h, a, z1)), q((h, a, z0), (h, b, z0), (h, b, z1), (h, a, z1)), q((-h, a, z1), (h, a, z1), (h, b, z1), (-h, b, z1)), q((-h, a, z0), (h, a, z0), (h, b, z0), (-h, b, z0)), q((-h, a, z0), (h, a, z0), (h, a, z1), (-h, a, z1)), q((-h, b, z1), (h, b, z1), (h, b, .0), (-h, b, .0))]
     mesh('passage', [p for f in Q for p in f], [range(i * 4, i * 4 + 4) for i in range(6)], [mat('tile', (.6, .6, .56), rough=.25), mat('passage_floor', (.12, .12, .13), rough=.3), mat('passage_top', (.2, .2, .2))], [0, 0, 2, 1, 0, 2])
-    for d in (-14.2, -11.4, -8.6): f = q((-.5, d, z1 - .02), (.5, d, z1 - .02), (.5, d + .16, z1 - .02), (-.5, d + .16, z1 - .02)); mesh('strip', f, [range(4)], [mat('strip', (1, .9, .7), 9)])
+    for i in range(int((-8.0 - a) // 2.8) + 1): d = -8.6 - 2.8 * i; f = q((-.5, d, z1 - .02), (.5, d, z1 - .02), (.5, d + .16, z1 - .02), (-.5, d + .16, z1 - .02)); mesh('strip', f, [range(4)], [mat(f'strip.{i:03d}', (1, .9, .7), 9)])
 class Feet:
     def __init__(s, cam):
         s.cam, s.o = cam, []; leg = lambda: join([(tube([(-.30, 0, .86), (-.10, 0, .50), (-.03, 0, .10)], [.088, .076, .068], 8), 0), (([(-.10, y * .036, z) for y in (-1, 1) for z in (0, .10)] + [(.09, y * .052, z) for y in (-1, 1) for z in (0, .085)] + [(.205, y * .036, z) for y in (-1, 1) for z in (0, .045)], [(0, 1, 3, 2), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3), (4, 8, 9, 5), (6, 7, 11, 10), (5, 9, 11, 7), (8, 10, 11, 9), (0, 2, 6, 4), (4, 6, 10, 8)]), 1)])
