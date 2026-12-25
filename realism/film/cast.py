@@ -181,4 +181,51 @@ def punk(mh):
     for y in np.linspace(.09, .19, 5):
         for g in (1, -1): h = t.ray_cast((s.neck[0] + .02, g * y, 2.2), (0, 0, -1)); h[0] and s.lathe([(.007, 0), (.005, .006), (.0005, .022)], np.array(h[0]), METAL, 'd0d4dc', 8)
     tart = lambda P, c: (lambda u, v: hexc('b01020') * (1 - .75 * ((np.abs(np.sin(u)) < .28) | (np.abs(np.sin(v)) < .28)))[:, None] + hexc('f0d040') * (.7 * ((np.abs(np.cos(u)) < .07) | (np.abs(np.cos(v)) < .07)))[:, None])(P[:, 2] * 42, np.where(np.abs(P[:, 0]) > .03, P[:, 1], P[:, 0]) * 48); trousers(s, 'b01020', hem=.10, off=.010, wide=1.0, fold=.006, pattern=tart); s.shoes('shoes03', '120c0e', sole='e8c020'); s.pose(stoop=8, curl=(40, 50, 35), arms=(.04, .22)); return s
-CAST = dict(gentleman=gentleman, lady=lady, banker=banker, raver=raver, courier=courier, widow=widow, bobby=bobby, redhead=redhead, mogul=mogul, punk=punk)
+def discs(C, N, r, th, n=11, seed=1, tilt=.35):
+    """many coins at once: centres, the way each faces, radius"""
+    q = np.random.default_rng(seed); C, N = np.asarray(C, float), unit(np.asarray(N, float) + q.normal(0, 1, (len(C), 3)) * [1, 1, .5] * np.broadcast_to(tilt, len(C))[:, None]); m = len(C); up = np.array([0, 0, 1.]); A = unit(np.cross(N, up)); B = np.cross(N, A); a = np.arange(n) / n * 2 * math.pi; r = np.broadcast_to(r, m)[:, None, None]
+    e = A[:, None] * np.cos(a)[None, :, None] + B[:, None] * np.sin(a)[None, :, None]; rings = [C[:, None] + e * r + N[:, None] * th, C[:, None] + e * r * .80 + N[:, None] * th * 1.05, C[:, None] + e * r * .76 + N[:, None] * th * .35, C[:, None] + e * r - N[:, None] * th]; P = np.stack(rings, 1).reshape(m, -1, 3); k = np.arange(n); k2 = (k + 1) % n
+    f = [(3 * n + i, 3 * n + j, j, i) for i, j in zip(k, k2)] + [(i, j, n + j, n + i) for i, j in zip(k, k2)] + [(n + i, n + j, 2 * n + j, 2 * n + i) for i, j in zip(k, k2)] + [tuple(2 * n + k), tuple(3 * n + k[::-1])]; o = 4 * n; return P.reshape(-1, 3), [tuple(int(v) + i * o for v in g) for i in range(m) for g in f], o
+def gilded(mh):
+    """THE GILDED ONE. Everything the street ever sold, worn at once: sovereigns, watch chains, the drops off a hotel chandelier. Gold leaf where there was skin. She does not walk, she is pulled. Under it somebody has been a long time in the river."""
+    sp = macro('female', wei='min', hgt=('max', .45)) | {'head/head-oval': .6, 'cheek/cheek-bones-incr': 1., 'cheek/cheek-volume-decr': .8, 'eyes/eye-scale-incr': .9, 'eyes/eye-corner2-up': .6, 'mouth/mouth-lowerlip-volume-incr': .5, 'mouth/mouth-scale-horiz-incr': .3, 'nose/nose-scale-horiz-decr': .5, 'neck/neck-scale-vert-incr': 1., 'neck/neck-scale-horiz-decr': .5, 'armslegs/upperlegs-height-incr': .6, 'armslegs/lowerlegs-height-incr': .6}
+    rt = people_rot; G = lambda P: smoothstep(.26, .42, blotch(P, 19, 5) * .7 + blotch(P, 47, 9) * .3); gold = hexc('e0a030'); f = face(lips='f0b838', blush='b06a40', shade='2a1408', shk=.8, lid='ffd060', lidk=1.)
+    def leaf(s, Q, c, reg): c = f(s, Q, c, reg) if reg == 'head' else c; k = G(Q)[:, None] * (.9 if not rt else .5); e = np.exp(-((k - .45) / .08) ** 2); return (c * (1 - k) + gold * k) * (1 - .55 * e)
+    s = Person(mh, sp, head=1.0, hands=1.10, feet=.95, seed=41); s.settled = False; s.body('9a6236', leaf, keep=('head', 'hands', 'arms', 'legs')); s.eyes('f0c040', white='f4ead0', size=1.02); lashes(s, '120806', 1.6); brows(s, 'c88a20', ang=.1, w=.004, h=.024); z0 = s.neck[2]; q = np.random.default_rng(6)
+    scale = lambda P: (.35 + .9 * np.abs(np.sin(P[:, 2] * 210 + np.sin(np.arctan2(P[:, 1], P[:, 0]) * 40) * 1.2)))[:, None]; P, F = s.blob([s.top_piece(.006, sleeves=False)], fold=.0); m = P[:, 2] > z0 - .06; Fk = [x for x in F if not m[list(x)].any()]; Pk, Fk = compact(P, Fk)[:2]; s.add(Pk, Fk, GLOSS, hexc('8a5410') * scale(Pk)); tor = s.surf(P, F)
+    Ps, Fs = s.blob([s.skirt_piece(.16, .16, .014, back=.35, wave=.0)], fold=.0); sk = s.surf(Ps, Fs); s.surf_all = s.surf(s.P, s.mh.faces('body')); C, N, R = [], [], []
+    def hang(tree, az, za, zb, step, r, slack=.004, keep=.985):
+        ct = np.array([s.J['spine04____head'][0], 0, 0]); d = np.array([math.cos(az), math.sin(az), 0]); last = 0
+        for i, z in enumerate(np.arange(za, zb, -step)):
+            h = tree.ray_cast(tuple(ct + d * .9 + [0, 0, z]), tuple(-d)); rr = float(np.linalg.norm((np.array(h[0]) - ct)[:2])) if h[0] is not None else last
+            if rr <= 0: continue
+            last = max(rr, last * keep); C.append(ct + d * (last + slack + .003 * (i % 2)) + [0, 0, z]); N.append(d); R.append(r * (1 + .25 * q.random()) * (1.7 if q.random() < .05 else 1))
+    drop = .30 if rt else 0
+    for i in range(46): q.random() > drop and hang(tor, i / 46 * 2 * math.pi, z0 - .085 - .04 * abs(math.sin(i / 46 * 2 * math.pi)) , s.J['spine04____head'][2] - .02 + .05 * math.sin(i * 1.7), .0165, .0092)
+    zh = s.J['upperleg01.L____head'][2] + .07
+    for i in range(78): a_ = i / 78 * 2 * math.pi; q.random() > drop and hang(sk, a_, zh, (.62 - .40 * (.5 - .5 * math.cos(a_)) + .06 * math.sin(i * 2.4)), .0190, .0112, .006)
+    for k, rr in enumerate((.060, .074, .088, .102, .117, .132, .148, .165)):                                       # the yoke
+        n = int(rr * 2 * math.pi / .0135)
+        for i in range(n):
+            a_ = i / n * 2 * math.pi; x, y = s.neck[0] + .002 + rr * .82 * math.cos(a_), rr * math.sin(a_) * 1.05; h = s.surf_all.ray_cast((x, y, z0 + .05), (0, 0, -1)); h[0] is not None and (C.append(np.array(h[0]) + np.array(h[1]) * .0035), N.append(np.array(h[1]) + [.1 * math.cos(a_), .1 * math.sin(a_), 0]), R.append(.0100))
+    C, N, R = map(np.array, (C, N, R)); P, F, o = discs(C, N, R, .0011, 14, tilt=np.where(C[:, 2] > z0 - .075, .10, .35)); t = q.random(len(C)); col = np.where((t < .82)[:, None], hexc('ffb52e'), np.where((t < .93)[:, None], hexc('ffe49a'), hexc('d8dce8'))) * (.75 + .5 * q.random(len(C)))[:, None]
+    if rt: v = blotch(C, 9, 4)[:, None]; col = col * (.55 + .4 * v) * (1 - np.clip(v - .55, 0, 1) * 1.2) + hexc('1a6a58') * np.clip(v - .5, 0, 1) * 1.1; b_ = np.clip(blotch(C, 7, 12)[:, None] - .5, 0, 1) * 2; col = col * (1 - b_) + hexc('6a0a10') * b_
+    s.add(P, F, METAL, np.repeat(np.clip(col, 0, 1), o, 0)); s.skirts = (len(s.parts) - 1,)
+    a = np.linspace(0, 2 * math.pi, 60); s.tube(np.array([np.array(sk.ray_cast((s.J['spine04____head'][0] + .9 * math.cos(t_), .9 * math.sin(t_), zh + .012), (-math.cos(t_), -math.sin(t_), 0))[0] or (0, 0, zh)) + [.006 * math.cos(t_), .006 * math.sin(t_), 0] for t_ in a]), .010, METAL, 'ffc040', 10)
+    for d, g in (('L', 1), ('R', -1)):                                                                # bangles, and a thimble with a claw on every finger
+        S_, E_, W_ = [s.J[f'{n}.{d}____head'] for n in ('upperarm01', 'lowerarm01', 'wrist')]
+        for A_, B_, n_, r0, r1 in ((E_, W_, 13, .040, .029), (S_ + (E_ - S_) * .45, E_, 6, .048, .043)):
+            ax = unit(B_ - A_); u = unit(np.cross(ax, [0, 1, .2])); v = np.cross(ax, u)
+            for i in range(n_): w = (i + .8) / (n_ + 1); c0 = A_ + (B_ - A_) * w; rr = r0 + (r1 - r0) * w + .003 * (i % 3); s.tube(np.array([c0 + (u * math.cos(t_) + v * math.sin(t_)) * rr for t_ in np.linspace(0, 2 * math.pi, 26)]), .0032 + .0022 * (i % 3 == 0), METAL, ('ffbe3a', 'ffe8b0', 'e09020')[i % 3], 7)
+        for i in range(1, 6): j0 = s.J[f'finger{i}-3.{d}____head']; j1 = s.J.get(f'finger{i}-3.{d}____tail', j0 + (j0 - s.J[f'finger{i}-2.{d}____head']) * .9); s.tube([j0 + (j1 - j0) * .1, j0 + (j1 - j0) * .6, j1, j1 + (j1 - j0) * .8 + [0, 0, -.004], j1 + (j1 - j0) * 1.7 + [0, 0, -.014]], [.0098, .0096, .0080, .0042, .0006], METAL, 'ffc648', 10)
+    c, a_, b_ = crown(s); e = eyes_at(s)[0]; cx = c[0]; top = s.top                                      # the crown: a sunburst off a shop front, hung with crystal
+    band = np.array([[cx + (a_ + .010) * math.cos(t_), (b_ + .010) * math.sin(t_), e[2] + .062 + .010 * math.cos(t_)] for t_ in np.linspace(0, 2 * math.pi, 50)]); s.tube(band, .0085, METAL, 'ffb830', 10, bone='head'); s.tube(band + [0, 0, .016], .005, METAL, 'fff0c0', 8, bone='head'); s.lathe([(max(a_, b_) * 1.02, -.02), (max(a_, b_) * 1.0, .03), (max(a_, b_) * .8, .065), (.001, .085)], np.array([cx, 0, e[2] + .070]), METAL, 'b87818', 40, (a_ / max(a_, b_), b_ / max(a_, b_)), (0, 0), 'head', False, lambda t_, u_: .003 * math.sin(t_ * 24))
+    for i, t_ in enumerate(np.linspace(-1.45, 1.45, 27)):
+        d = np.array([-.10, math.sin(t_), math.cos(t_)]); l = (.27 if i % 2 == 0 else .19) * (.80 + .20 * math.cos(t_)); p = np.array([cx - .01, 0, e[2] + .085]) + d * [1, b_ + .004, .075]; s.tube([p, p + d * l * .5, p + d * l], [.0050, .0036, .0010], METAL, 'ffc84a' if i % 2 == 0 else 'e8952a', 7, bone='head'); s.lathe([(.001, -.011), (.009, -.004), (.011, 0), (.009, .004), (.001, .011)], p + d * l * (1 if i % 2 else .72), EYE, 'fff6e6' if i % 2 else 'c01028', 9, bone='head')
+    C, N, R = [], [], []
+    for i, t_ in enumerate(np.linspace(-1.75, 1.75, 31)):                                               # and a curtain in front of the face, that opens at the mouth
+        d = np.array([math.cos(t_), math.sin(t_), 0]); n_ = 7 + int(9 * min(1, abs(t_) / .9)) + i % 2; l0 = np.array([cx + (a_ + .022) * d[0], (b_ + .020) * d[1], e[2] + .050])
+        for k in range(n_): C.append(l0 + [0, 0, -.0112 * k] + d * .0015 * (k % 2)); N.append(d); R.append(.0056 if k < n_ - 1 else .0088)
+    P, F, o = discs(C, N, np.array(R), .0008, 20, 8, .22); cc = np.where((np.arange(len(C)) % 5 == 0)[:, None], hexc('fff0c8'), hexc('ffb634')) * (.8 + .4 * q.random(len(C)))[:, None]; s.add(P, F, METAL, np.repeat(np.clip(cc, 0, 1) * (.5 if rt else 1), o, 0), bone='head')
+    s.pose(curl=(8, 14, 10), arms=(.10, .30)); return s
+CAST = dict(gilded=gilded, gentleman=gentleman, lady=lady, banker=banker, raver=raver, courier=courier, widow=widow, bobby=bobby, redhead=redhead, mogul=mogul, punk=punk)

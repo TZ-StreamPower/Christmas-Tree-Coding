@@ -23,10 +23,11 @@ def join(parts):
     return np.concatenate(P), F, M
 CAST = {                                                                                          # who plays whom: walkers by number, in each set of movements
     'calm': {90: 'gentleman', 22: 'banker', 70: 'lady', 12: 'redhead', 13: 'bobby', 55: 'widow', 47: 'courier', 45: 'mogul', 20: 'punk', 91: 'raver'},
-    'gilt': {106: 'banker', 161: 'bobby', 195: 'redhead', 72: 'lady', 201: 'raver', 87: 'mogul', 74: 'courier', 165: 'punk', 63: 'gentleman', 64: 'widow', 138: 'punk', 166: 'mogul', 205: 'courier'},
-    'crack': {57: 'lady', 14: 'mogul', 13: 'redhead', 62: 'banker', 99: 'gentleman', 94: 'punk', 76: 'raver', 102: 'bobby', 9: 'courier', 97: 'widow'},
-    'rot': {124: 'banker', 126: 'raver', 128: 'punk', 129: 'widow', 132: 'redhead', 133: 'mogul', 135: 'bobby', 140: 'gentleman', 144: 'lady', 38: 'courier', 48: 'redhead'},
+    'gilt': {106: 'banker', 161: 'bobby', 195: 'redhead', 72: 'lady', 201: 'raver', 87: 'mogul', 74: 'courier', 165: 'gilded', 63: 'gentleman', 64: 'widow', 138: 'punk', 166: 'mogul', 205: 'courier'},
+    'crack': {57: 'lady', 14: 'mogul', 13: 'redhead', 62: 'gilded', 99: 'gentleman', 94: 'punk', 76: 'raver', 102: 'bobby', 9: 'courier', 97: 'widow'},
+    'rot': {124: 'banker', 126: 'raver', 128: 'punk', 129: 'widow', 132: 'redhead', 133: 'gilded', 135: 'bobby', 140: 'gentleman', 144: 'lady', 38: 'courier', 48: 'redhead'},
     'gilt2': {127: 'gentleman', 168: 'lady', 65: 'mogul', 132: 'bobby', 153: 'raver', 155: 'banker', 161: 'punk', 162: 'widow', 134: 'redhead', 144: 'courier'}}
+UNDER = {'gilt2': {65: 'gilded', 168: 'gilded'}, 'crack': {57: 'gilded'}, 'gilt': {138: 'gilded', 63: 'gilded'}}      # who is standing there in the other city
 EXTRAS = ('banker', 'redhead', 'widow', 'raver', 'banker', 'mogul', 'punk', 'redhead', 'courier', 'widow', 'raver', 'banker', 'mogul'); TINTS = [np.array(t) for t in ((1, 1, 1), (.55, .75, 1.5), (1.5, .8, .6), (.75, 1.3, .8), (1.25, 1.1, .7), (.8, .7, 1.3), (.6, .6, .65), (1.5, 1.45, 1.4))]
 PARENT = [None, 0, 1, 1, 3, 1, 5, 0, 7, 8, 9, 0, 11, 12, 13, 0]
 class Crowd:
@@ -44,7 +45,9 @@ class Crowd:
             amt = (.62, .75, .34) if w else (.25, .30, 0) if n == 'chr_skin' else (.5, .6, 0); k = m('ADD', m('ADD', m('MULTIPLY', f1.outputs[0], amt[0]), m('MULTIPLY', f2.outputs[0], amt[1])), m('MULTIPLY', tw.outputs[1], amt[2])); k = m('ADD', k, 1 - (amt[0] + amt[1] + amt[2]) / 2); vm = N('ShaderNodeVectorMath'); vm.operation = 'SCALE'; K(out, vm.inputs[0]); K(k, vm.inputs['Scale']); out = vm.outputs[0]; bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .16 if w else .08; bp.inputs['Distance'].default_value = .004 if w else .001; K(k, bp.inputs['Height']); K(bp.outputs[0], b.inputs['Normal'])
             if w: b.inputs['Sheen Weight'].default_value = .5; b.inputs['Sheen Roughness'].default_value = .4
         nt.links.new(out, b.inputs['Base Color'])
-    def char(s, n): return CAST.get(s.act, {}).get(n) or EXTRAS[(n * 7919 + 13) % 997 % len(EXTRAS)]
+    def char(s, n, under=False):
+        if under and n in UNDER.get(s.act, {}): return UNDER[s.act][n]
+        return CAST.get(s.act, {}).get(n) or EXTRAS[(n * 7919 + 13) % 997 % len(EXTRAS)]
     def load(s, name, rot):
         k = name + ('_rot' if rot else '')
         if k not in s.who: q = np.load(f'{s.dir}/{k}.npz'); s.who[k] = {a: q[a] for a in q.files}
@@ -53,11 +56,18 @@ class Crowd:
         P, L, n, M, C = [q[f'{a}{g}'] for a in 'PLnMC']; n = n.astype('i4'); me = bpy.data.meshes.new(tag); me.vertices.add(len(P)); me.loops.add(len(L)); me.polygons.add(len(n)); me.vertices.foreach_set('co', P.ravel()); me.loops.foreach_set('vertex_index', L); me.polygons.foreach_set('loop_start', np.r_[0, np.cumsum(n)[:-1]].astype('i4')); [me.materials.append(m) for m in s.mats]; me.polygons.foreach_set('material_index', M.astype('i4')); me.polygons.foreach_set('use_smooth', np.ones(len(n), bool)); C = C.copy()
         if tint is not None: c = np.zeros(len(P), bool); c[L[np.isin(np.repeat(M, n), (2, 3))]] = True; C[c] = np.clip(C[c] * tint, 0, 1)
         me.update(calc_edges=True); me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[C, np.ones(len(C))].astype('f4').ravel()); me.attributes.new('rest', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', P.astype('f4').ravel()); return blend.link(me, tag)
-    def put(s, frame, eye=None, stare=None, under=False):
+    def put(s, frame, eye=None, stare=None, under=False, fr_=0):
         on = set(); rot = s.rot or under; f_ = shots.basis(*eye[3:6])[2]
         for n, k, m in frame['people']:
-            T = np.array(m).reshape(16, 3, 4); name = s.char(n); q = s.load(name, rot); J, O = q['j'], s.old[k]; R = T[:, :, :3]; at = lambda b: R[b] @ O[b] + T[b, :, 3]; p = [None] * 16; p[0] = at(0)
+            T = np.array(m).reshape(16, 3, 4); name = s.char(n, under); q = s.load(name, rot); J, O = q['j'], s.old[k]; R = T[:, :, :3]; at = lambda b: R[b] @ O[b] + T[b, :, 3]; p = [None] * 16; p[0] = at(0)
             for b in range(1, 16): p[b] = p[PARENT[b]] + R[PARENT[b]] @ (J[b] - J[PARENT[b]])
+           
+            if name == 'gilded':                                                                     # she is danced: held, held, snatched
+                k_ = fr_ / 5.2 + n; b0 = math.floor(k_); w = min(1, (k_ - b0) * 2.6); w = w * w * (3 - 2 * w); rn = lambda j, c: float(np.random.default_rng([n, int(j), c]).uniform(-1, 1)); at_ = lambda c: rn(b0 - 1, c) * (1 - w) + rn(b0, c) * w; R = R.copy(); X0 = R[1].copy(); ax = lambda v, a: np.array(Matrix.Rotation(a, 3, X0 @ np.array(v)))
+                tw = ax((0, 0, 1), at_(0) * .55) @ ax((1, 0, 0), at_(1) * .22) @ ax((0, 1, 0), at_(2) * .20 - .06); R[1] = tw @ R[1]; R[2] = tw @ ax((1, 0, 0), at_(3) * .45) @ ax((0, 1, 0), at_(4) * .25) @ R[2]
+                for sh, sg, c_ in ((3, 1, 5), (5, -1, 8)): u_ = tw @ ax((1, 0, 0), sg * (1.55 + 1.0 * at_(c_))) @ ax((0, 1, 0), -.5 * at_(c_ + 1) - .25); R[sh] = u_ @ R[sh]; R[sh + 1] = u_ @ ax((1, 0, 0), sg * (.95 + .8 * at_(c_ + 2))) @ ax((0, 1, 0), -.6) @ R[sh + 1]
+                p = [p[0]] + [None] * 15
+                for b in range(1, 16): p[b] = p[PARENT[b]] + R[PARENT[b]] @ (J[b] - J[PARENT[b]])
             p = np.array(p); lift = min(at(9)[2], at(13)[2]) - min(p[9][2], p[13][2]) + (J[9][2] - O[9][2]); p[:, 2] += lift; c = p[2]; d = c - np.array(eye[:3]); far = float(np.linalg.norm(d)); front = d @ f_ > -1; g = 0 if far < 6.5 and front else 1 if far < 20 and front else 2; tag = (n, name, g, rot); on.add(tag); a = 0
             if stare: f = R[2] @ [1, 0, 0]; a = (math.atan2(-d[1], -d[0]) - math.atan2(f[1], f[0]) + math.pi) % (2 * math.pi) - math.pi; a = max(-1, min(1, a / math.radians(stare[1]))) * math.radians(stare[1]) * stare[0] * max(0, min(1, (38 - far) / 10))
             if tag not in s.live:
@@ -184,7 +194,7 @@ def build(act, A, s, movers, veh, mdir, cam, mirror, dusk=False):
     if mirror: [o.__setattr__('hide_render', True) for o in s.objects if o.type == 'MESH' and o.data.name.split('.')[0] in ('ground', 'kerb', 'kerbjoint', 'marks', 'yellow')]
     def step(f):
         g = f if act != 'hand' and act != 'wake' else len(cam) - 1 - f if act == 'wake' else shots.CUT + (f if f < A['shut'] else f - len(cam))
-        if movers: q = movers[min(g // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'dusk' else (float(np.interp(f / 24, [3.9, 4.9], [0, 1])), 180) if act == 'calm' else (1, 180) if dusk else None, any(k == 'full' and x <= (f - (shots.CUT if act == 'walk' else 0)) / 24 < y for x, y, k in shots.FLASH.get('gilt' if act == 'walk' else act, []))); cars.put(q)
+        if movers: q = movers[min(g // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'dusk' else (float(np.interp(f / 24, [3.9, 4.9], [0, 1])), 180) if act == 'calm' else (1, 180) if dusk else None, any(k == 'full' and x <= (f - (shots.CUT if act == 'walk' else 0)) / 24 < y for x, y, k in shots.FLASH.get('gilt' if act == 'walk' else act, [])), f); cars.put(q)
         if feet: feet.put(f)
         if hands: hands.put(f / 24)
         if hs: b = beat(f / 24); k = 1 + .10 * b; hs[0].matrix_world = hs[1] @ Matrix.Diagonal((k, k, 1 + .05 * b, 1)); hs[2].data.energy = 500 + 2600 * b

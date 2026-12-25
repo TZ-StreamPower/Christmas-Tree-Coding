@@ -138,11 +138,12 @@ class Person:
             f = [q for q in F if m[list(q)].all()]
             if reg == 'arms': f = [q for q in f]
             P, G, w = compact(s.P, f, W); Q, G = run(P, G, SUB(lv)); d, i = cKDTree(P).query(Q, k=4); k = 1 / (d + 1e-4) ** 2; k /= k.sum(1, keepdims=True); w = (w[i] * k[..., None]).sum(1); c = np.tile(hexc(skin), (len(Q), 1)); c = paint(s, Q, c, reg) if paint else c
+            if reg == 'arms': Q = Q - normals(Q, G) * .0022                                          # under the neck's own skin where they overlap
             if ROT: Q, c = s.rotten(Q, c, reg)
             if extra: Q = extra(s, Q, G, reg)
             s.add(Q, G, SKIN, c, W=w)
         return s
-    skirts = ()
+    skirts = (); settled = True
     face_on = 0                                                                                 # 1: one half of the face is still kept on
     def rotten(s, Q, c, reg):
         b = blotch(Q, 26, 3); v = np.abs(blotch(Q, 34, 11)); g = lambda c, h, k: c * (1 - np.clip(k, 0, 1)[:, None]) + hexc(h) * np.clip(k, 0, 1)[:, None]; c0, Q0 = c, Q; c = g(c, '8a9a6a', np.full(len(Q), .62)); c = g(c, '5a3a5e', (b - .1) * 1.3); c = g(c, '1c0a18', (.10 - v) * 14); Q = Q.copy()
@@ -194,7 +195,7 @@ class Person:
             return 2
         M16 = np.zeros((len(s.mh.bones), 16)); [M16.__setitem__((i, of(b)), 1) for i, b in enumerate(s.mh.bones)]; j = np.array([pt(n + '____head') for n in ('root', 'spine04', 'neck02', 'upperarm01.L', 'lowerarm01.L', 'upperarm01.R', 'lowerarm01.R', 'upperleg01.L', 'lowerleg01.L', 'foot.L', 'toe2-1.L', 'upperleg01.R', 'lowerleg01.R', 'foot.R', 'toe2-1.R', 'root')]); sh = {g: pt(f'upperarm01.{d}____head') for d, g in (('L', 1), ('R', -1))}
         def settle(P, m):                                                                            # cloth over the shoulder drops with the arm, it does not stand up in a ball
-            if m not in (CLOTH, GLOSS, HAIR, METAL): return P
+            if m not in (CLOTH, GLOSS, HAIR, METAL) or not s.settled: return P
             for g, c in sh.items(): v = P - c; w = np.exp(-(np.linalg.norm(v * [1, 1, .9], axis=1) / .13) ** 2); up = np.clip(v[:, 2] - .010, 0, None); ou = np.clip(v[:, 1] * g - .045, 0, None); P = P - np.c_[0 * w, g * w * ou * .55, w * up * .62 * smoothstep(-.10, .02, v[:, 1] * g)]
             return P
         def hang(P, W):                                                                              # a skirt is one cloth: what hangs between the legs is pulled by both

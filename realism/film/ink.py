@@ -39,6 +39,7 @@ PAL = {  # tone ramps, darkest to lightest
  'gilt': [hexc(x) for x in ('0b0824', '24125a', '7a1f7c', 'f0532d', 'ffb32a', 'fff0b8')], 'shade': [hexc(x) for x in ('070720', '141a55', '2b3f9c', '5a62d6', 'c58bff', 'ffe3f2')],
  'rot': [hexc(x) for x in ('0a0310', '2a0a2c', '5a1440', '6f7a2c', 'b9c94a', 'f1f3c0')], 'under': [hexc(x) for x in ('02120f', '06303a', '0f5a52', '4f9a4a', 'c3d957', 'f7f7d2')]}
 FLESH = [hexc(x) for x in ('1a0418', '4d0b2a', '9c1230', 'd8443c', 'e8a35c', 'efe6b0')]; MOLD = [hexc(x) for x in ('07140f', '12312a', '2d5f3a', '6d8f3a', 'b8c65a', 'edf0b4')]; BRUISE = [hexc(x) for x in ('0c0418', '27104a', '4a2378', '7a4a9a', 'b08ab0', 'e8d8d0')]
+GOLD = [hexc(x) for x in ('2a0a10', '7a2c08', 'd07a0c', 'ffb51c', 'ffe27a', 'fffbe0')]
 def ramp(p, v):
     p = np.asarray(p); i = np.clip(v, 0, len(p) - 1.001); k = i.astype('i4'); return p[k], p[np.minimum(k + 1, len(p) - 1)], (i - k).astype('f4')
 COATS = [hexc(x) for x in ('16163a', 'f0b429', 'c4163a', '0e7a68', 'f5efe0', '16163a', 'e0457b', '2a1a6a', '101028', 'e8761e')]; SKIN = [hexc(x) for x in ('f2b48c', 'c98258', '7a4630', 'ffd23f', 'f6c9a8')]; HATS = [hexc(x) for x in ('12122e', '3a1a12', 'c4163a', 'f0b429')]
@@ -55,10 +56,11 @@ class Press:
         R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; dx, dy = (s.x - W / 2 + .5) / f, -(s.y - H / 2 + .5) / f; D = F.astype('f4') + dx[..., None] * R.astype('f4') + dy[..., None] * U.astype('f4'); zz = np.where(sky, 1, z); P = (cam[:3] + D * zz[..., None]).astype('f4'); C = s.cls; fig = C['fig'][mt]; lamp = C['lamp'][mt]; ground = C['ground'][mt]; room = C['room'][mt]
         # --- tone: light, freed from most of the paint colour, in five steps
         w = w_l = np.array([.35, .5, .15], 'f4'); lum = rgb @ w; la = np.clip(alb @ w, .03, 1); v = lum / la ** .55; v = np.log2(v * 14 + 1e-4) * .62 + 1.55; v += (P[..., 2] / 30 - .1) * .25; v = np.where(room, v + .5, v); v = np.where((mt == s.i.get('heart', -1)) | (mt == s.i.get('sinew', -1)), v + .9 + heart, v); v = np.clip(v, 0, 4.99)
-        chm = C['chr'][mt]; rim = None
+        chm = C['chr'][mt]; rim = None; au = mt == s.i.get('chr_metal', -1); vau = np.clip(np.log2(lum * 9 + 1e-3) * .72 + 2.5, .35, 4.95)
         if chm.any():                                                                              # people are lit like drawings: one key from above the left shoulder, a hard edge to the shade, a coloured light behind
             sd = 1 if (D @ R.astype('f4'))[chm].mean() < 0 else -1; Kd = (U * .62 - F * .50 + R * .60 * sd).astype('f4'); Kd /= np.linalg.norm(Kd); nl = N @ Kd; toon = 1.75 + 1.25 * np.clip((nl - .10) * 5 + .5, 0, 1) + .75 * np.clip((nl - .72) * 6 + .5, 0, 1) - .55 * np.clip((-nl - .35) * 4, 0, 1); toon = toon + np.clip(v - 2.2, -.6, 1.0) * .45 + (.25 if act == 'rot' else 0); v = np.where(chm, np.clip(toon, .9, 4.6), v)
             dn = D / np.linalg.norm(D, axis=-1, keepdims=True); fc = 1 + (N * dn).sum(-1); side = N @ R.astype('f4'); rim = np.clip((fc - (.42 if act == 'rot' else .50)) * 8, 0, 1) * np.clip(side * -sd * 4 + .1, 0, 1) * chm * np.clip(1.6 - z / 45, 0, 1)
+        if au.any(): vau = np.clip(vau + np.clip((nl - .15) * 1.9, -1.1, .9) + .9 * (nl > .90), .2, 4.95)
         a = s.names; warm = np.clip((rgb[..., 0] - rgb[..., 2]) / (lum + 1e-4) * 1.1 - .1, 0, 1)
         A0, B0, fr = ramp(PAL[pal], v); A1, B1, _ = ramp(PAL['shade' if pal == 'gilt' else 'under'], v); th = np.clip((fr - .5) * 2.1 + .5, 0, 1); on = (s.dot < th).astype('f4'); on = cv2.GaussianBlur(on, (0, 0), .6 * k)[..., None]
         warm = cv2.GaussianBlur(warm, (0, 0), 2 * k); wm = np.clip((warm - .28) * 6 + (s.dot2 - .5) * .9, 0, 1)[..., None]; c = (A1 * (1 - on) + B1 * on) * (1 - wm) + (A0 * (1 - on) + B0 * on) * wm
@@ -69,6 +71,8 @@ class Press:
         tint = np.where(gain < 1, base * gain + (1 - gain) * hexc('1a0f4a') * (.75 if act != 'rot' else .4), base + (gain - 1) * (hexc('fff2c0') - base * .4)); post = (mt[..., None] >= 0) & np.array([n.startswith('poster') for n in a] + [False])[mt][..., None]
         c = np.where(own > 0, c * .12 + tint * .88, c); pc = np.clip(rgb / (rgb.max(-1, keepdims=True) + 1e-4), 0, 1); c = np.where(post, pc ** 1.6 * .95 + .05, c)
         if rim is not None: rc_ = hexc('ff5a34') if act == 'rot' else hexc('ff3d8a') if pal == 'gilt' else hexc('5affd0'); c = c + (rc_ - c) * rim[..., None] * .85
+        if au.any():                                                                               # gold is not a colour but what it reflects: a ladder of its own, the only warm thing left when the rest has rotted
+            ga_, gb_, gf = ramp(GOLD, vau); gd = (s.dot < np.clip((gf - .5) * 2.2 + .5, 0, 1)).astype('f4')[..., None]; c = np.where(au[..., None], ga_ * (1 - gd) + gb_ * gd, c)
         # --- rot, in world space
         ink_extra = np.zeros((H, W), 'f4'); rm = None
         if rot > 0:
@@ -101,7 +105,7 @@ class Press:
         c = np.clip(c, 0, 1.25).astype('f4'); c = np.stack([sh(c[..., 0], 1, .25), c[..., 1], sh(c[..., 2], -1, -.2)], -1)
         # --- ink
         iz = np.where(sky, 1e-4, 1 / np.clip(z, .05, 1e4)).astype('f4'); E = q['E'].astype('f4') / 255 if 'E' in q else edges(iz, N.astype('f4'), ob, mt, .16); nr = np.clip(1.5 - np.log2(np.clip(z, 1, 200)) / 5.2, .18, 1.15); nr = np.where(sky, .5, nr).astype('f4'); lw = E[..., 1] * nr * .8 * ~sky; lw = np.maximum(lw, E[..., 0] * nr); lw = np.maximum(lw, ink_extra * np.clip(nr * 1.1, 0, 1)); sil = np.maximum(E[..., 2], E[..., 0] * (z < 7)) * np.clip(nr * 1.15, 0, 1)
-        kr = lambda r_: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r_ + 1,) * 2); rr_ = max(1, round(1.0 * k)); L1 = lw.astype('f4'); near = (cv2.dilate(L1 * (z < 11), kr(rr_))).astype('f4'); S1 = cv2.dilate((sil * (z < 26)).astype('f4'), kr(max(1, round(1.6 * k)))); S2 = cv2.dilate((sil * (z < 6)).astype('f4'), kr(max(2, round(3 * k)))); L = np.maximum(np.maximum(L1, near), np.maximum(np.maximum(sil, S1), S2)); wx_, wy_ = s.wob(two // 2 + 50, 1.1, 46); L = np.where(cv2.erode(chm.astype('u1'), kr(max(1, round(2 * k)))) > 0, np.maximum(L1 * np.clip(1.25 - z / 9, .22, .85), paint_lines(alb @ w_l, chm & (z < 9)) * np.clip(1.3 - z / 9, 0, 1)), L) if chm.any() else L; L = cv2.remap(L.astype('f4'), s.x + wx_, s.y + wy_, cv2.INTER_LINEAR); L = np.clip(cv2.GaussianBlur(L, (0, 0), .62 * k) * 1.35, 0, 1)
+        kr = lambda r_: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r_ + 1,) * 2); rr_ = max(1, round(1.0 * k)); L1 = lw.astype('f4'); near = (cv2.dilate(L1 * (z < 11), kr(rr_))).astype('f4'); S1 = cv2.dilate((sil * (z < 26)).astype('f4'), kr(max(1, round(1.6 * k)))); S2 = cv2.dilate((sil * (z < 6)).astype('f4'), kr(max(2, round(3 * k)))); L = np.maximum(np.maximum(L1, near), np.maximum(np.maximum(sil, S1), S2)); wx_, wy_ = s.wob(two // 2 + 50, 1.1, 46); L = np.where(cv2.erode(chm.astype('u1'), kr(max(1, round(2 * k)))) > 0, np.maximum(L1 * np.clip(1.25 - z / 9, .22, .85) * np.where(au, .45, 1), paint_lines(alb @ w_l, chm & ~au & (z < 9)) * np.clip(1.3 - z / 9, 0, 1)), L) if chm.any() else L; L = cv2.remap(L.astype('f4'), s.x + wx_, s.y + wy_, cv2.INTER_LINEAR); L = np.clip(cv2.GaussianBlur(L, (0, 0), .62 * k) * 1.35, 0, 1)
         Lr, Lb = sh(L, .9, .2), sh(L, -.9, -.2); K = np.stack([np.maximum(L * .75, Lr), L, np.maximum(L * .75, Lb)], -1) * .93; ic = hexc('0a0522') if act != 'rot' else hexc('0b0309'); c = c * (1 - K) + ic * K
         lift = np.array([1.02, 1.0, .985], 'f4'); c = c * lift + s.grain[..., None] * .012; return np.clip(c, 0, 1).astype('f4'), dict(P=P, D=D, sky=sky, rot=rm, L=L, f=f)
     def sky(s, D, t, act, heart, gaze=None):
