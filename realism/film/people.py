@@ -71,6 +71,7 @@ ROT = False                                                                     
 def blotch(P, k, seed): r = np.random.default_rng(seed); return sum(np.sin(P @ (r.normal(0, 1, 3) * k * (1.7 ** i)) + r.random() * 6 + 1.5 * np.sin(P @ (r.normal(0, 1, 3) * k))) / 1.6 ** i for i in range(4)) / 1.9
 class Person:
     def __init__(s, mh, spec, head=1., hands=1.1, feet=1.06, seed=1):
+        head, hands, feet = 1 + (head - 1) * .45, 1 + (hands - 1) * .45, 1 + (feet - 1) * .35; ease = lambda v: (v[0], v[1] * .7) if isinstance(v, tuple) else v * .55; spec = {k: ease(v) if k.startswith(('torso/', 'armslegs/', 'neck/', 'stomach/', 'hip/')) else v for k, v in spec.items()}      # a tailor's proportions; the oddness stays in the faces
         s.mh, s.seed = mh, seed; s.C = mh.shape(spec); s.P = AX(s.C); s.J = {k: s.P[v].mean(0) for k, v in mh.rig['joints'].items()}; W = mh.W; bi = mh.bi; grp = lambda *n: W[:, [i for b, i in bi.items() if b.startswith(n)]].sum(1)
         for w, c, k in [(grp('head', 'jaw', 'neck03', 'eye', 'oculi', 'orbic', 'oris', 'leva', 'ris', 'temp', 'tongue', 'special0'), s.J['head____head'], head)] + [(grp(*[f'{q}{x}{e}.{d}' for q, x, e in [('finger', i, f'-{j}') for i in range(1, 6) for j in range(1, 4)] + [('metacarpal', i, '') for i in range(1, 5)]], f'wrist.{d}'), s.J[f'wrist.{d}____head'], hands) for d in 'LR'] + [(grp(f'foot.{d}', *[f'toe{i}-{j}.{d}' for i in range(1, 6) for j in range(1, 4)]), s.J[f'foot.{d}____head'], feet) for d in 'LR']: s.P = s.P + (s.P - c) * (w[:, None] * (k - 1))
         s.C = s.P[:, [1, 2, 0]] * 10; s.P[:, 2] -= s.P[:13380, 2].min(); s.C[:, 1] = s.P[:, 2] * 10; s.J = {k: s.P[v].mean(0) for k, v in mh.rig['joints'].items()}; s.tree = cKDTree(s.P[:18722]); s.parts = []; s.hide = np.zeros(len(s.P), bool); s.top = s.P[:13380, 2].max(); s.neck = s.J['neck01____head']; s.N = normals(s.P, mh.faces('body', 'helper-tights', 'helper-skirt')); s.hd = s.J['head____head']
@@ -141,6 +142,7 @@ class Person:
             if extra: Q = extra(s, Q, G, reg)
             s.add(Q, G, SKIN, c, W=w)
         return s
+    skirts = ()
     face_on = 0                                                                                 # 1: one half of the face is still kept on
     def rotten(s, Q, c, reg):
         b = blotch(Q, 26, 3); v = np.abs(blotch(Q, 34, 11)); g = lambda c, h, k: c * (1 - np.clip(k, 0, 1)[:, None]) + hexc(h) * np.clip(k, 0, 1)[:, None]; c0, Q0 = c, Q; c = g(c, '8a9a6a', np.full(len(Q), .62)); c = g(c, '5a3a5e', (b - .1) * 1.3); c = g(c, '1c0a18', (.10 - v) * 14); Q = Q.copy()
@@ -166,13 +168,13 @@ class Person:
     # ---- finish
     def pose(s, stoop=0, curl=(16, 26, 18), arms=(.05, .10), hold=None):
         """arms down, fingers half closed; then sixteen bones instead of a hundred and sixty-three"""
-        J = s.J; B = s.mh.rig['bones']; R = {}
+        J = s.J; B = s.mh.rig['bones']; R = {}; stoop = stoop * .15 - 3.5; arms = (arms[0] * .6, min(arms[1], .10 + arms[1] * .4))      # everybody stands up straight
         for d, g in (('L', 1), ('R', -1)):
-            S_, E_, W_ = [J[f'{n}.{d}____head'] for n in ('upperarm01', 'lowerarm01', 'wrist')]; a = between(E_ - S_, [arms[0], g * arms[1], -1]); R[f'upperarm01.{d}'] = a; R[f'lowerarm01.{d}'] = between(a @ (W_ - E_), [arms[0] + .16, g * .02, -1]) ; h, k, f = [J[f'{n}.{d}____head'] for n in ('upperleg01', 'lowerleg01', 'foot')]; b = between(k - h, [.02, g * .015, -1]); R[f'upperleg01.{d}'] = b; R[f'lowerleg01.{d}'] = between(b @ (f - k), [-.02, 0, -1]); R[f'foot.{d}'] = (R[f'lowerleg01.{d}'] @ b).T
+            S_, E_, W_ = [J[f'{n}.{d}____head'] for n in ('upperarm01', 'lowerarm01', 'wrist')]; a = between(E_ - S_, [arms[0], g * arms[1], -1]); R[f'upperarm01.{d}'] = a; R[f'lowerarm01.{d}'] = between(a @ (W_ - E_), [arms[0] + .10, g * .03, -1]) ; h, k, f = [J[f'{n}.{d}____head'] for n in ('upperleg01', 'lowerleg01', 'foot')]; b = between(k - h, [.02, g * .015, -1]); R[f'upperleg01.{d}'] = b; R[f'lowerleg01.{d}'] = between(b @ (f - k), [-.02, 0, -1]); R[f'foot.{d}'] = (R[f'lowerleg01.{d}'] @ b).T
             for i in range(1, 6):
                 a0 = J[f'finger{i}-1.{d}____head']; a1 = J[f'finger{i}-3.{d}____tail'] if f'finger{i}-3.{d}____tail' in J else J[f'finger{i}-3.{d}____head']; pn = unit(np.cross(J[f'finger2-1.{d}____head'] - W_, J[f'finger5-1.{d}____head'] - W_)) * g; ax = np.cross(a1 - a0, -pn); c = (hold or {}).get(d, curl); c = [q * ((.45, .75, 1, 1.12, 1.25)[i - 1]) for q in c]
                 for j in range(3): R[f'finger{i}-{j + 1}.{d}'] = rot(ax, c[j])
-        if stoop: R['spine03'] = rot([0, 1, 0], stoop * .5); R['spine01'] = rot([0, 1, 0], stoop * .5); R['neck01'] = rot([0, 1, 0], -stoop * .55)
+        if stoop: R['spine03'] = rot([0, 1, 0], stoop * .5); R['spine01'] = rot([0, 1, 0], stoop * .5); R['neck01'] = rot([0, 1, 0], -stoop * .35)
         G = {}
         for b in s.mh.bones:
             p = B[b]['parent']; h = J[b + '____head'] if b + '____head' in J else J[B[b]['head']]; M = np.eye(4); r = R.get(b, np.eye(3))
@@ -192,10 +194,14 @@ class Person:
             return 2
         M16 = np.zeros((len(s.mh.bones), 16)); [M16.__setitem__((i, of(b)), 1) for i, b in enumerate(s.mh.bones)]; j = np.array([pt(n + '____head') for n in ('root', 'spine04', 'neck02', 'upperarm01.L', 'lowerarm01.L', 'upperarm01.R', 'lowerarm01.R', 'upperleg01.L', 'lowerleg01.L', 'foot.L', 'toe2-1.L', 'upperleg01.R', 'lowerleg01.R', 'foot.R', 'toe2-1.R', 'root')]); sh = {g: pt(f'upperarm01.{d}____head') for d, g in (('L', 1), ('R', -1))}
         def settle(P, m):                                                                            # cloth over the shoulder drops with the arm, it does not stand up in a ball
-            if m not in (CLOTH, GLOSS, HAIR): return P
+            if m not in (CLOTH, GLOSS, HAIR, METAL): return P
             for g, c in sh.items(): v = P - c; w = np.exp(-(np.linalg.norm(v * [1, 1, .9], axis=1) / .13) ** 2); up = np.clip(v[:, 2] - .010, 0, None); ou = np.clip(v[:, 1] * g - .045, 0, None); P = P - np.c_[0 * w, g * w * ou * .55, w * up * .62 * smoothstep(-.10, .02, v[:, 1] * g)]
             return P
-        out = [(settle(mv(P, W), m) if len(P) > 2500 else mv(P, W), F, m, c, W @ M16) for P, F, m, c, W in s.parts]; z = min(p[0][:, 2].min() for p in out); j[:, 2] -= z; [p[0].__setitem__((slice(None), 2), p[0][:, 2] - z) for p in out]; s.hand = {d: pt(f'finger3-1.{d}____head') - [0, 0, z] for d in 'LR'}; s.out, s.j = out, j; return s
+        def hang(P, W):                                                                              # a skirt is one cloth: what hangs between the legs is pulled by both
+            W = W.copy(); t = W[:, 7:15].sum(1); u = smoothstep(-.13, .13, P[:, 1]); kn = (j[8][2] + j[12][2]) / 2; k = .62 * smoothstep(kn + .10, kn - .22, P[:, 2]); lo = smoothstep(j[7][2] + .06, j[7][2] - .12, P[:, 2]) * (t > .02); nt = t * (1 - .12 * lo); W[:, 7:15] *= (1 - lo)[:, None]; W[:, 0] += lo * t * .12
+            for c_, q in ((7, u), (11, 1 - u)): W[:, c_] += lo * nt * q * (1 - k); W[:, c_ + 1] += lo * nt * q * k
+            return W
+        out = [(settle(mv(P, W), m) if len(P) > 2500 or m == METAL else mv(P, W), F, m, c, hang(P, W @ M16) if i in s.skirts else W @ M16) for i, (P, F, m, c, W) in enumerate(s.parts)]; z = min(p[0][:, 2].min() for p in out); j[:, 2] -= z; [p[0].__setitem__((slice(None), 2), p[0][:, 2] - z) for p in out]; s.hand = {d: pt(f'finger3-1.{d}____head') - [0, 0, z] for d in 'LR'}; s.out, s.j = out, j; return s
     def prop(s, P, F, mat, col, b): P = np.asarray(P, float); W = np.zeros((len(P), 16)); W[:, b] = 1; s.out.append((P, [tuple(map(int, f)) for f in F], mat, np.broadcast_to(hexc(col) if isinstance(col, str) else col, (len(P), 3)).copy(), W)); return s
     def save(s, path, grades=(1, .30, .06)):
         d = dict(j=s.j, top=max(p[0][:, 2].max() for p in s.out))

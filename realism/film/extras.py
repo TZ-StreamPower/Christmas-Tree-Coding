@@ -27,13 +27,23 @@ CAST = {                                                                        
     'crack': {57: 'lady', 14: 'mogul', 13: 'redhead', 62: 'banker', 99: 'gentleman', 94: 'punk', 76: 'raver', 102: 'bobby', 9: 'courier', 97: 'widow'},
     'rot': {124: 'banker', 126: 'raver', 128: 'punk', 129: 'widow', 132: 'redhead', 133: 'mogul', 135: 'bobby', 140: 'gentleman', 144: 'lady', 38: 'courier', 48: 'redhead'},
     'gilt2': {127: 'gentleman', 168: 'lady', 65: 'mogul', 132: 'bobby', 153: 'raver', 155: 'banker', 161: 'punk', 162: 'widow', 134: 'redhead', 144: 'courier'}}
-EXTRAS = ('banker', 'redhead', 'courier', 'raver', 'widow', 'mogul', 'banker', 'redhead', 'courier', 'punk'); TINTS = [np.array(t) for t in ((1, 1, 1), (.55, .75, 1.5), (1.5, .8, .6), (.75, 1.3, .8), (1.25, 1.1, .7), (.8, .7, 1.3), (.6, .6, .65), (1.5, 1.45, 1.4))]
+EXTRAS = ('banker', 'redhead', 'widow', 'raver', 'banker', 'mogul', 'punk', 'redhead', 'courier', 'widow', 'raver', 'banker', 'mogul'); TINTS = [np.array(t) for t in ((1, 1, 1), (.55, .75, 1.5), (1.5, .8, .6), (.75, 1.3, .8), (1.25, 1.1, .7), (.8, .7, 1.3), (.6, .6, .65), (1.5, 1.45, 1.4))]
 PARENT = [None, 0, 1, 1, 3, 1, 5, 0, 7, 8, 9, 0, 11, 12, 13, 0]
 class Crowd:
     """The cast (people.py, cast.py) walking the paths of the browser version: its sixteen turning bones on our own skeletons. Near ones in full, the street in half, the far ones in outline."""
     def __init__(s, movers, people, act, rot=False):
         s.dir, s.act, s.rot, s.live, s.who = people, act, rot, {}, {}; s.old = [np.array(q['j']) for q in json.load(open(f'{movers}/movers.json'))['people']]; look = dict(chr_skin=(.50, 0), chr_hair=(.45, 0), chr_cloth=(.85, 0), chr_gloss=(.30, 0), chr_eye=(.08, 0), chr_metal=(.30, 1)); s.mats = []
-        for n, (r, mt) in look.items(): m = mat(n, rough=r); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Metallic'].default_value = mt; v = nt.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'c'; nt.links.new(v.outputs[0], b.inputs['Base Color']); s.mats.append(m)
+        for n, (r, mt) in look.items(): m = mat(n, rough=r); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Metallic'].default_value = mt; v = nt.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'c'; s.cloth(nt, b, v, n); s.mats.append(m)
+    def cloth(s, nt, b, v, n):
+        """close to, wool is not plastic: a twill, a nap that catches the light, wear at the folds; skin has pores and blood"""
+        out = v.outputs[0]
+        if n in ('chr_cloth', 'chr_skin', 'chr_hair'):
+            N, K = nt.nodes.new, nt.links.new; at = N('ShaderNodeAttribute'); at.attribute_name = 'rest'; w = n == 'chr_cloth'; f1 = N('ShaderNodeTexNoise'); f1.inputs['Scale'].default_value = 340 if w else 260; f1.inputs['Detail'].default_value = 2; f2 = N('ShaderNodeTexNoise'); f2.inputs['Scale'].default_value = 11 if w else 30; f2.inputs['Detail'].default_value = 5; tw = N('ShaderNodeTexWave'); tw.bands_direction = 'DIAGONAL'; tw.inputs['Scale'].default_value = 120; tw.inputs['Distortion'].default_value = .6
+            for t in (f1, f2, tw): K(at.outputs['Vector'], t.inputs['Vector'])
+            def m(op, a, c): q = N('ShaderNodeMath'); q.operation = op; [K(x, q.inputs[i]) if hasattr(x, 'links') else setattr(q.inputs[i], 'default_value', x) for i, x in enumerate((a, c))]; return q.outputs[0]
+            amt = (.62, .75, .34) if w else (.25, .30, 0) if n == 'chr_skin' else (.5, .6, 0); k = m('ADD', m('ADD', m('MULTIPLY', f1.outputs[0], amt[0]), m('MULTIPLY', f2.outputs[0], amt[1])), m('MULTIPLY', tw.outputs[1], amt[2])); k = m('ADD', k, 1 - (amt[0] + amt[1] + amt[2]) / 2); vm = N('ShaderNodeVectorMath'); vm.operation = 'SCALE'; K(out, vm.inputs[0]); K(k, vm.inputs['Scale']); out = vm.outputs[0]; bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .16 if w else .08; bp.inputs['Distance'].default_value = .004 if w else .001; K(k, bp.inputs['Height']); K(bp.outputs[0], b.inputs['Normal'])
+            if w: b.inputs['Sheen Weight'].default_value = .5; b.inputs['Sheen Roughness'].default_value = .4
+        nt.links.new(out, b.inputs['Base Color'])
     def char(s, n): return CAST.get(s.act, {}).get(n) or EXTRAS[(n * 7919 + 13) % 997 % len(EXTRAS)]
     def load(s, name, rot):
         k = name + ('_rot' if rot else '')
@@ -42,7 +52,7 @@ class Crowd:
     def build(s, tag, q, g, tint):
         P, L, n, M, C = [q[f'{a}{g}'] for a in 'PLnMC']; n = n.astype('i4'); me = bpy.data.meshes.new(tag); me.vertices.add(len(P)); me.loops.add(len(L)); me.polygons.add(len(n)); me.vertices.foreach_set('co', P.ravel()); me.loops.foreach_set('vertex_index', L); me.polygons.foreach_set('loop_start', np.r_[0, np.cumsum(n)[:-1]].astype('i4')); [me.materials.append(m) for m in s.mats]; me.polygons.foreach_set('material_index', M.astype('i4')); me.polygons.foreach_set('use_smooth', np.ones(len(n), bool)); C = C.copy()
         if tint is not None: c = np.zeros(len(P), bool); c[L[np.isin(np.repeat(M, n), (2, 3))]] = True; C[c] = np.clip(C[c] * tint, 0, 1)
-        me.update(calc_edges=True); me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[C, np.ones(len(C))].astype('f4').ravel()); return blend.link(me, tag)
+        me.update(calc_edges=True); me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[C, np.ones(len(C))].astype('f4').ravel()); me.attributes.new('rest', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', P.astype('f4').ravel()); return blend.link(me, tag)
     def put(s, frame, eye=None, stare=None, under=False):
         on = set(); rot = s.rot or under; f_ = shots.basis(*eye[3:6])[2]
         for n, k, m in frame['people']:
