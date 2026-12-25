@@ -39,11 +39,13 @@ def collar_up(s, col, r=.070, h=.115, lean=.35, gap=.55, th=.007, z0=-.035, mat=
     for t in v:
         for q in a: b = abs(q - math.pi) / math.pi; hh = h + tall_back * (1 - b * 1.6) + pts * smoothstep(.62, .82, b); rr = r * (1.05 + .10 * math.cos(q)) + lean * hh * t ** 1.3 * (.55 + .7 * b ** 2); P.append(c + [rr * 1.12 * math.cos(q), rr * 1.08 * math.sin(q), hh * t - .012 * math.cos(q)])
     n = len(a); F = [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(6) for j in range(n - 1)]; P, F = run(P, F, ('SOLIDIFY', dict(thickness=th, offset=0)), ('BEVEL', dict(width=.002, segments=1))); s.add(P, F, mat, col)
-def coat(s, col, hem, flare=.35, pad=.03, off=.024, wave=.03, lapel=None, lap_col=None, shirt=None, tie=None, buttons=None, depth=.20, fold=.006, pattern=None, back=0., belt=None, double=False, waist=.0, mat=CLOTH, slit=True, pockets=True, wrist=.008, rear=None):
+def coat(s, col, hem, flare=.35, pad=.03, off=.024, wave=.03, lapel=None, lap_col=None, shirt=None, tie=None, buttons=None, depth=.20, fold=.006, pattern=None, back=0., belt=None, double=False, waist=.0, mat=CLOTH, slit=True, pockets=True, wrist=.008, rear=None, trim=.012):
     """an overcoat or jacket with everything that is sewn on to it"""
     pad, flare, wave, fold, waist, back = pad * .75, flare * .72, wave * .35, fold * .45, waist * .45, back * .6      # pressed
     zt = s.neck[2]; P, F = s.blob([s.top_piece(off, pad, wrist), s.skirt_piece(hem, flare, off + .006, back, wave)], fold=fold); zw = s.J['spine04____head'][2] + .03
     if waist: ax = s.J['spine04____head'][0]; arm = np.abs(P[:, 1]) > .24; k = waist * np.exp(-((P[:, 2] - zw) / .09) ** 2) * ~arm; P[:, 0] = ax + (P[:, 0] - ax) * (1 - k); P[:, 1] *= 1 - k
+    b_ = s.mh.bi; am = s.weights(P)[:, [i for n, i in b_.items() if n.startswith(('upperarm', 'lowerarm', 'wrist', 'finger', 'meta'))]].sum(1) > .35; z0, z1 = s.J['upperleg01.L____head'][2] - .02, s.J['upperarm01.L____head'][2] - .13; ax = s.J['spine04____head'][0]; zs = np.linspace(z0, z1, 25); hw = np.array([np.percentile(np.abs(P[(np.abs(P[:, 2] - q) < .016) & ~am, 1]), 98) for q in zs]); u_ = (zs - z0) / (z1 - z0); line = hw[0] + (hw[-1] - hw[0]) * u_ - np.sin(u_ * math.pi) * trim; k_ = np.maximum(1, line / hw)
+    k_ = np.interp(P[:, 2], zs, np.convolve(np.pad(k_, 2, 'edge'), np.ones(5) / 5, 'valid')); k_ = np.where((P[:, 2] > z0) & (P[:, 2] < z1) & ~am, k_, 1); P[:, 1] *= k_; P[:, 0] = ax + (P[:, 0] - ax) * (1 + (k_ - 1) * .35)      # cut straight from the chest to the hip, not to the waist
     fr = P[:, 0] > s.J['root____head'][0] + .02; zv = zt - depth; g = np.exp(-((P[:, 1] - (.05 if double else 0)) / .006) ** 2) * fr * (P[:, 2] < zv); P[:, 0] -= .010 * g; c = np.tile(hexc(col), (len(P), 1)); c = c * (1 - .8 * g)[:, None]
     if slit: b = np.exp(-(P[:, 1] / .008) ** 2) * ~fr * (P[:, 2] < s.J['root____head'][2] - .02); P[:, 0] += .02 * b; c *= (1 - .75 * b)[:, None]
     if pattern: c = pattern(P, c)
