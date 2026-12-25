@@ -68,8 +68,8 @@ for f in range(a.a, min(a.to, N)):
             s_ = load * (.5 + .5 * math.sin(t * 3.1)) * 7; im = cv2.GaussianBlur(im, (0, 0), s_) if s_ > .6 else im; M = cv2.getRotationMatrix2D((W / 2, H / 2), 6 * load * math.sin(t * 1.9), 1 + .05 * load * (1 + math.sin(t * 2.3)) + .11 * load); im = cv2.warpAffine(im, M, (W, H), borderMode=cv2.BORDER_REFLECT); im = X_.warp(np.ascontiguousarray(im), t, .5 * load ** 1.3); e = 46 * load ** 1.4 * (.6 + .4 * math.sin(t * 2.9))
             if e > 2: g1, g2 = [cv2.warpAffine(im, np.float32([[1, 0, s * e], [0, 1, 0]]), (W, H), borderMode=cv2.BORDER_REFLECT) for s in (-1, 1)]; k = .42 * load; im = im * (1 - k) + k * np.stack([g1[..., 0], im[..., 1] * .5 + g1[..., 1] * .25 + g2[..., 1] * .25, g2[..., 2]], -1)
             r2 = np.hypot((GX - W / 2) / W, (GY - H / 2) / H)[..., None] * 2; im = im * (1 - np.clip((r2 - .9) * 1.2, 0, 1) * load)
-        im = np.ascontiguousarray(im.astype('f4')); i = min(f, len(PATH) - 2); dv = (PATH[i + 1, 3:5] - PATH[i, 3:5]) * 57.3; px = float(np.hypot(*dv)) * W / math.degrees(2 * math.atan(18 / PATH[f][6])) * .45      # half a picture's worth of open shutter
-        if px > 7: im = np.ascontiguousarray(smear(im, min(px, 150), math.atan2(dv[1], dv[0]) + float(PATH[f][5])).astype('f4'))
+        im = np.ascontiguousarray(im.astype('f4')); i = min(f, len(PATH) - 2); dv = (PATH[i + 1, 3:5] - PATH[i, 3:5]) * 57.3; px = float(np.hypot(*dv)) * W / math.degrees(2 * math.atan(18 / PATH[f][6])) * .24      # half a picture's worth of open shutter
+        if px > 10: im = np.ascontiguousarray(smear(im, min(px, 150), math.atan2(dv[1], dv[0]) + float(PATH[f][5])).astype('f4'))
     titles(im, u)
     if name in SAY and SAY[name][0] <= u < SAY[name][1]: caption(im, SAY[name][2], SAY[name][3], SAY[name][4], u - SAY[name][0])
     o = min([1.] + [blink(t, c) for c in BLINK[key]]) if name not in ('s01', 's30') else 1.
