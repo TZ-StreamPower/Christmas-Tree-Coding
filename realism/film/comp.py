@@ -126,11 +126,12 @@ def vision(act, t, two, grain=None):
     """the one behind the eyelids, printed: her light, our paper"""
     for a, b, L in SEEN.get(act, []):
         if a <= t < b and VIS:
-            im = cv2.imread(f'{VIS}/{L[min(len(L) - 1, int((t - a) * 12 + 1e-6))]:04d}.png')
+            pic = L[min(len(L) - 1, int((t - a) * 12 + 1e-6))]; im = cv2.imread(f'{VIS}/{pic:04d}.png')
             if im is None: return None
+            if pic < 8 or pic > 25: m_ = np.zeros((H, W), 'f4'); m_[int(H * .74):, int(W * .84):] = 1; m_ = (cv2.GaussianBlur(m_, (0, 0), 14) * np.clip((im.min(-1) - 60) / 60., 0, 1).astype('f4')); m_ = np.clip(cv2.GaussianBlur(cv2.dilate(m_, np.ones((9, 9), 'u1')), (0, 0), 3), 0, 1)[..., None]; im = (im * (1 - m_) + np.array([14, 5, 9]) * m_).astype('u1')      # a studio lamp in the water
             im = im[..., ::-1].astype('f4') / 255; j = np.random.default_rng(int(t * 24) * 3 + 1).normal(0, 1, 3); im = cv2.warpAffine(im, cv2.getRotationMatrix2D((W / 2 + j[0] * 9, H / 2 + j[1] * 9), j[2] * .7, 1.05), (W, H), borderMode=cv2.BORDER_REPLICATE); y = im.max(-1)
             g = cv2.resize(cv2.GaussianBlur(cv2.resize(np.clip(im - .52, 0, 1), (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 12), (W, H)); im = im ** .92 * 1.12 + g * np.array([1.0, .62, .30]) * 1.3; yy, xx = np.mgrid[0:H, 0:W]; d = .5 - .25 * (np.cos((xx * .79 + yy * .61) * .74) + np.cos((yy * .79 - xx * .61) * .74)); k = np.clip(1 - np.abs(y - .42) * 3.2, 0, 1) * .30; im = im * (1 - k * (d > .55))[..., None] if False else im * (1 - k * np.clip((d - .5) * 4, 0, 1))[..., None]
-            s_ = 5; return np.ascontiguousarray(np.clip(np.stack([np.roll(im[..., 0], s_, 1), im[..., 1], np.roll(im[..., 2], -s_, 1)], -1), 0, 1).astype('f4'))
+            s_ = 5; return np.ascontiguousarray(np.clip(np.stack([np.pad(im[..., 0], ((0, 0), (s_, 0)), 'edge')[:, :W], im[..., 1], np.pad(im[..., 2], ((0, 0), (0, s_)), 'edge')[:, s_:]], -1), 0, 1).astype('f4'))
     return None
 def make(act, f, P, PN, PM, work, mats, cam_all, cache):
     t = f / 24; s = f - f % 2; O_ = shots.CUT if act == 'gilt' else 0; src = lambda tag, n, mir=False: cache.setdefault((tag, n), ink.load(f'{work}/{act}{tag}/{n + O_:04d}.npz', mir)); after = lambda tag, mir=False: (lambda: src(tag, s + 2, mir)) if os.path.exists(f'{work}/{act}{tag}/{s + 2 + O_:04d}.npz') else None; fetch = lambda tag: view(src(tag, s), cam_all[f], after(tag)) if f != s else src(tag, s)
