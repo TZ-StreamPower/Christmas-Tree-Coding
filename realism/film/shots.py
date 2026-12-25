@@ -25,7 +25,7 @@ ACTS = {
 ACTS['calm'] = dict(zone='quadrant', secs=5.5, phase=6, crowd=190, keys=[(0, 440.2, -587.6, 1.62, 200, 13, 0, 16, 1), (2.6, 436.7, -588.9, 1.62, 194, 12, 0, 16, 1), (4.4, 434.2, -589.8, 1.62, 190, 9, 0, 16.5, 1), (5.5, 432.7, -590.3, 1.62, 189, 8, 0, 17, .9)])      # the street before anything is wrong with it
 ACTS['wake'] = dict(zone='circus', secs=94 / FPS, movers='gilt2')                                   # hands again, clean this time, almost; then the head comes up
 CUT = 228                                                                                          # the walk up from the trains: calm city before this picture, the gilded one after it
-ACTS['dusk'] = dict(ACTS['gilt'], secs=CUT / FPS, movers='gilt', first=0); ACTS['hand'] = dict(zone='circus', secs=5.5, movers='gilt', first=CUT, shut=86); ACTS['walk'] = ACTS['gilt']; ACTS['gilt'] = dict(ACTS['walk'], secs=14.5 - CUT / FPS, first=CUT)
+ACTS['dusk'] = dict(ACTS['gilt'], secs=CUT / FPS, movers='gilt', first=0); ACTS['hand'] = dict(zone='circus', secs=5.5, movers='gilt', first=CUT, shut=86); ACTS['walk'] = ACTS['gilt'] = dict(ACTS['gilt'], movers='gilt'); ACTS['gilt'] = dict(ACTS['walk'], secs=14.5 - CUT / FPS, first=CUT)
 def path(name):
     if name in ('dusk', 'gilt'): p = path('walk'); return p[:CUT] if name == 'dusk' else p[CUT:]
     if name == 'hand':                                                                             # sway, look down, hands over the eyes, look up
@@ -43,3 +43,5 @@ def basis(yaw, pitch, roll):                                                    
     f = np.array([math.cos(pitch) * math.cos(yaw), math.cos(pitch) * math.sin(yaw), math.sin(pitch)]); r = np.array([math.sin(yaw), -math.cos(yaw), 0]); u = np.cross(r, f); c, s = math.cos(roll), math.sin(roll); return r * c + u * s, u * c - r * s, f
 if __name__ == '__main__':
     for n in ACTS: json.dump(np.round(path(n), 5).tolist(), open(f'{sys.argv[1]}/{n}-cam.json', 'w')); print(n, len(path(n)), 'frames')
+FLASH = {'gilt': [(.80, 1.10, 'eye'), (2.62, 2.90, 'full'), (3.55, 3.95, 'full'), (4.25, 5.1, 'full')],
+ 'crack': [(0, .22, 'full'), (.85, .98, 'tear'), (1.45, 1.90, 'full'), (2.40, 2.50, 'tear'), (2.95, 3.60, 'full'), (4.10, 4.24, 'full'), (5.42, 5.62, 'tear'), (5.80, 6.42, 'full')], 'gilt2': [(3.52, 3.60, 'full'), (3.86, 4.05, 'full'), (4.75, 9, 'full')]}

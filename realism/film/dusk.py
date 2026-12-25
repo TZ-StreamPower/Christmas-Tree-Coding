@@ -19,13 +19,6 @@ def glare(hot, amt, t):
 def look(P, q, t, k=0., expo=6.2, taint=0.):
     """P: the press of this act, for its tables. Linear light in, a photograph out."""
     H, W = q['z'].shape; cam = q['cam']; R, U, F = shots.basis(*cam[3:6]); f = cam[6] / 36 * W; D = F.astype('f4') + ((P.x - W / 2 + .5) / f)[..., None] * R.astype('f4') - ((P.y - H / 2 + .5) / f)[..., None] * U.astype('f4'); d = D / np.linalg.norm(D, axis=-1, keepdims=True); sky = q['z'] > 2500; mt = q['mat'].astype('i4'); ob = q['obj'].astype('i4'); c = q['rgb'].astype('f4').copy(); fig = P.cls['fig'][mt]; z = np.minimum(q['z'], 5000)
-    if fig.any():                                                                                  # dark coats, pale faces with nothing on them
-        r = (ob * 7919) % 997; pick = lambda C, i: np.stack([hexc(x) ** 2.2 for x in C])[i % len(C)]; b = np.where((mt == P.i['fig_head'])[..., None], hexc('d9b9a6') ** 2.2, np.where((mt == P.i['fig_hat'])[..., None], pick(('241c22', '3a2a26', '15151c'), r // 5), np.where(((mt == P.i['fig_leg']) | (mt == P.i['fig_shoe']))[..., None], pick(('1c1f2c', '2a2a30', '17171d', '3a3440'), r // 11), pick(('23283a', '5a4a42', '3a2f3a', '6a6258', '20242c', '4e2630', '2b3138', '1a1a22'), r)))); c = np.where(fig[..., None], c * b / .22, c)
-    if fig.any() and 'fig_soft' not in P.i:                                                        # a scarf where neck meets coat, for those who come close
-        hd = (mt == P.i['fig_head']) & (z < 7)
-        for o_ in np.unique(ob[hd]) if hd.any() else ():
-            m = hd & (ob == o_)
-            if m.sum() > 1500: h_ = cam[2] + D[..., 2][m] * z[m]; lo, hi = np.percentile(h_, (1, 99)); e = np.zeros_like(m); e[m] = h_ < lo + .43 * (hi - lo); c = np.where(e[..., None], q['rgb'].astype('f4') * hexc(('4a1f28', '2c2a33', '51463a')[int(o_) % 3]) ** 2.2 / .22, c)
     for m, h in (('own_skin', 'a68672'), ('own_sleeve', '23283c'), ('own_leg', '232226'), ('own_shoe', '43201f')):
         if m in P.i: c = np.where((mt == P.i[m])[..., None], c * hexc(h) ** 2.2 / .22, c)
     if 'own_skin' in P.i:                                                                          # skin: blood under it at the edges, creases, a little shine from the wet street

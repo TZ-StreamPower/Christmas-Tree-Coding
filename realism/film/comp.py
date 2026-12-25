@@ -102,8 +102,7 @@ def panel(im, other, pts, age):
 # ---------------------------------------------------------------- the acts
 TRUTH = {'crack': [(4.35, 5.35, [(90, 110), (690, 60), (640, 930), (40, 880)]), (4.6, 5.35, [(1240, 90), (1840, 150), (1790, 560), (1180, 520)])]}
 # The slips. (from, to, how): full, torn strips, or an eye-shaped hole. Never more than three in a second: faster flicker can hurt people.
-FLASH = {'gilt': [(.80, 1.10, 'eye'), (2.62, 2.90, 'full'), (3.55, 3.95, 'full'), (4.25, 5.1, 'full')],
- 'crack': [(0, .22, 'full'), (.85, .98, 'tear'), (1.45, 1.90, 'full'), (2.40, 2.50, 'tear'), (2.95, 3.60, 'full'), (4.10, 4.24, 'full'), (5.42, 5.62, 'tear'), (5.80, 6.42, 'full')], 'gilt2': [(3.52, 3.60, 'full'), (3.86, 4.05, 'full'), (4.75, 9, 'full')]}
+FLASH = shots.FLASH
 LOAD = {'calm': ([0, 9], [0, 0]), 'wake': ([0, 1.5, 3.9], [.42, .14, .0]), 'dusk': ([0, 5.5, 7.5, 9.5], [0, 0, .12, .30]), 'hand': ([0, 1, 2.4, 3.5, 3.7, 5.5], [.30, .50, .75, .55, .05, .03]), 'gilt': ([0, 1.4, 3, 4, 5], [.03, .16, .45, .75, .95]), 'crack': ([0, 1, 3, 5, 6.35, 6.6, 9.6, 10.6], [.8, .45, .7, .9, 1, .0, .08, .9]), 'rot': ([0, 1.5, 4, 8, 10.5, 12.5, 14], [1, .35, .25, .4, .8, 1, 1]), 'gilt2': ([0, 1.0, 2.6, 4.7, 4.8, 6], [0, 0, .0, .15, .8, 1])}      # how much is coming in
 PLAIN = {'calm': [(0, 99)], 'wake': [(0, 99)], 'dusk': [(0, 99)], 'hand': [(0, 86 / 24)], 'gilt2': [(0, 99)]}; RICH = {'calm': ([0, 9], [0, 0]), 'wake': ([0, 2.6], [.35, 0]), 'dusk': ([0, 4.5, 9.5], [0, .12, .80]), 'hand': ([0, 2, 9], [.80, 1, 1]), 'gilt2': ([0, 3.4, 4.7], [0, .1, .5])}      # when the city is itself; how rich its dusk has become
 MURMUR = ['LOOK UP', 'IT SEES YOU', 'KEEP WALKING', 'SMILE', 'DO NOT BLINK', 'BUY SOMETHING', 'WHO IS UNDER HERE', 'IT IS AWAKE', 'NICE COAT', 'MIND THE GAP', 'DEEPER', 'YOU ARE LATE', 'WE NEVER LEFT', 'IT PAYS FOR EVERYTHING']

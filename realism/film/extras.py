@@ -1,5 +1,5 @@
 """Film: everything that is not in the city model. Faceted people and moving vehicles, the light of each act, the station passage, the walker's own feet, and the rotten street: ribs, spine, heart and sinews."""
-import json, math, numpy as np, bpy, bmesh; from mathutils import Matrix; from mathutils.bvhtree import BVHTree; import blend, shots, vehicles as V
+import json, math, os, numpy as np, bpy, bmesh; from mathutils import Matrix; from mathutils.bvhtree import BVHTree; import blend, shots, vehicles as V
 rng = np.random.default_rng(7)
 def mat(name, color=(.5, .5, .5), emit=0, rough=.8):
     m = bpy.data.materials.get(name)
@@ -21,54 +21,42 @@ def join(parts):
     P, F, M, o = [], [], [], 0
     for (p, f), m in parts: P.append(np.asarray(p, float)); F += [[i + o for i in q] for q in f]; M += [m] * len(f); o += len(p)
     return np.concatenate(P), F, M
+CAST = {                                                                                          # who plays whom: walkers by number, in each set of movements
+    'calm': {90: 'gentleman', 22: 'banker', 70: 'lady', 12: 'redhead', 13: 'bobby', 55: 'widow', 47: 'courier', 45: 'mogul', 20: 'punk', 91: 'raver'},
+    'gilt': {106: 'banker', 161: 'bobby', 195: 'redhead', 72: 'lady', 201: 'raver', 87: 'mogul', 74: 'courier', 165: 'punk', 63: 'gentleman', 64: 'widow', 138: 'punk', 166: 'mogul', 205: 'courier'},
+    'crack': {57: 'lady', 14: 'mogul', 13: 'redhead', 62: 'banker', 99: 'gentleman', 94: 'punk', 76: 'raver', 102: 'bobby', 9: 'courier', 97: 'widow'},
+    'rot': {124: 'banker', 126: 'raver', 128: 'punk', 129: 'widow', 132: 'redhead', 133: 'mogul', 135: 'bobby', 140: 'gentleman', 144: 'lady', 38: 'courier', 48: 'redhead'},
+    'gilt2': {127: 'gentleman', 168: 'lady', 65: 'mogul', 132: 'bobby', 153: 'raver', 155: 'banker', 161: 'punk', 162: 'widow', 134: 'redhead', 144: 'courier'}}
+EXTRAS = ('banker', 'redhead', 'courier', 'raver', 'widow', 'mogul', 'banker', 'redhead', 'courier', 'punk'); TINTS = [np.array(t) for t in ((1, 1, 1), (.55, .75, 1.5), (1.5, .8, .6), (.75, 1.3, .8), (1.25, 1.1, .7), (.8, .7, 1.3), (.6, .6, .65), (1.5, 1.45, 1.4))]
+PARENT = [None, 0, 1, 1, 3, 1, 5, 0, 7, 8, 9, 0, 11, 12, 13, 0]
 class Crowd:
-    """The faceted figures of the browser version, dressed: one mesh per person, posed from sixteen bones."""
-    def __init__(s, movers, rot, soft=False):
-        s.soft, s.wax = soft, {}; sg, sb = (32, 3) if soft else (12, 1); soft and mat('fig_soft')
-        d = json.load(open(f'{movers}/movers.json')); V_ = np.fromfile(f'{movers}/V.bin', 'f4').reshape(-1, 9); K = np.fromfile(f'{movers}/S.bin', 'u1').reshape(-1, 8); I = np.fromfile(f'{movers}/I.bin', 'u4').reshape(-1, 3); s.kind, s.rot, s.live = [], rot, {}
-        s.mats = [mat(n) for n in ('fig_head', 'fig_coat', 'fig_leg', 'fig_shoe', 'fig_bag', 'fig_hat', 'fig_eye', 'fig_shirt')]; names = np.array([1, 1, 0, 1, 1, 1, 1, 2, 2, 3, 3, 2, 2, 3, 3, 4])
-        for k, q in enumerate(d['people']):
-            g = d['geoms'][q['g']]; vo, nv = g['v']; io, ni = g['i']; P = V_[vo:vo + nv, :3].astype(float); W = np.zeros((nv, 16)); np.add.at(W, (np.arange(nv)[:, None], K[vo:vo + nv, :4]), K[vo:vo + nv, 4:] / 255.); F = I[io:io + ni].astype(int); b = W[F].sum(1).argmax(1); M = names[b]; J = np.array(q['j']); hd = P[W.argmax(1) == 2]; top, c = hd[:, 2].max(), hd.mean(0); parts = [((P, F.tolist()), 0)]; M = M.tolist(); w = [W]
-            def more(pf, m, bone): parts.append((pf, 0)); M.extend([m] * len(pf[1])); e = np.zeros((len(pf[0]), 16)); e[:, bone] = 1; w.append(e)
-            cx, r = c[0], .085
-            if rot:                                                                             # skulls: sockets, nose, a row of teeth
-                for sy in (-1, 1): more(ball((cx + .072, sy * .032, top - .115), (.030, .024, .028), 1), 6, 2)
-                more(ball((cx + .088, 0, top - .155), (.014, .010, .018), 1), 6, 2); more(ball((cx + .070, 0, top - .200), (.026, .038, .010), 1), 6, 2)
-            elif k % 4 == 0: a = [(cx - .012, 0, top - .055 + z) for z in (0, .018, .019, .10, .215)]; more(tube(a, [.165, .165, .098, .098, .112], 32 if soft else 10), 5, 2)         # top hat
-            elif k % 4 == 1: more(ball((cx - .028, 0, top - .075), (.106, .094, .096), sb), 5, 2); more(ball((cx - .10, 0, top - .10), (.05, .05, .05), sb), 5, 2)      # hair and bun
-            elif k % 4 == 2: more(ball((cx - .024, 0, top - .062), (.104, .090, .088), sb), 5, 2)
-            else: a = [(cx - .005, 0, top - .06 + z) for z in (0, .012, .013, .085)]; more(tube(a, [.24, .23, .10, .075], sg), 5, 2)                          # wide-brimmed hat
-            if k % 8 == 0 and not rot: hb = np.array(q['j'][4]); more(tube([(.05, hb[1], .72), (.09, hb[1] * 1.1, .0)], [.012, .010], 6), 5, 4)                           # cane
-            s.base = getattr(s, 'base', []) + [(P, F.tolist(), names[b], W, cx, top)]; s.extra = getattr(s, 'extra', []) + [(parts[1:], M[len(F):], w[1:])]
-            P, F, _ = join(parts); s.kind.append((P, F, M, np.concatenate(w))); s.neck = getattr(s, 'neck', []) + [np.array([cx, 0, hd[:, 2].min()])]
-    def smooth(s, k):
-        """The same person as a shop-window figure: one skin, a nose, two hollows, creases in the cloth. For the city as it wants to be seen."""
-        if k in s.wax: return s.wax[k]
-        P, F, M, W, cx, top = s.base[k]; tree = BVHTree.FromPolygons(P.tolist(), F); o = mesh(f'wax{k}', P, F, [s.mats[0]]); m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .0085; m = o.modifiers.new('s', 'SMOOTH'); m.iterations = 14; m.factor = .5; bpy.context.view_layer.update(); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = bpy.data.meshes.new_from_object(e); Q = np.zeros(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', Q); Q = Q.reshape(-1, 3).astype(float); G = [tuple(p.vertices) for p in me.polygons]; bpy.data.objects.remove(o); bpy.data.meshes.remove(me)
-        w = np.zeros((len(Q), 16)); fi = np.zeros(len(Q), int)
-        for i, p in enumerate(Q):
-            c, _, f, _ = tree.find_nearest(p.tolist()); a, b, d = P[F[f][0]], P[F[f][1]], P[F[f][2]]; A = np.stack([b - a, d - a], 1); uv = np.linalg.lstsq(A, np.array(c) - a, rcond=None)[0]; l = np.clip([1 - uv.sum(), *uv], 0, 1); l /= l.sum(); w[i] = l @ W[F[f][:3]]; fi[i] = f
-        hd = w[:, 2] > .6; z = Q[:, 2] - top; g = lambda y0, z0, sy, sz: np.exp(-((Q[:, 1] - y0) / sy) ** 2 - ((z - z0) / sz) ** 2); fr = np.clip((Q[:, 0] - cx) / .05, 0, 1) * hd; Q[:, 0] += fr * 1.7 * (.021 * g(0, -.158, .011, .017) + .010 * g(0, -.130, .009, .028) - .013 * g(.030, -.122, .017, .012) - .013 * g(-.030, -.122, .017, .012) + .006 * g(0, -.098, .05, .012) - .004 * g(0, -.192, .022, .005) + .004 * g(0, -.202, .02, .006) + .006 * g(0, -.226, .02, .012))
-        ct = ~hd; C = Q * [9, 9, 5]; fold = np.sin(C[:, 2] * 5.1 + 2.2 * np.sin(C[:, 0] * 1.7 + k) + 1.6 * np.sin(C[:, 1] * 2.1)) * np.sin(C[:, 1] * 1.3 + C[:, 0] * 1.1 + k) + .6 * np.sin(C[:, 2] * 11 + 3 * np.sin(C[:, 1] * 2.7 + k)); rad = Q[:, :2] / (np.linalg.norm(Q[:, :2], axis=1, keepdims=True) + 1e-6); Q[ct, :2] += rad[ct] * fold[ct, None] * .0042
-        armv = w[:, [3, 4, 5, 6, 15]].sum(1); hem = top * (.50 - .035 * (k % 3)); zz = Q[:, 2]                      # collar and hem run along one row of points, so their edges are straight
-        for at, on_ in ((top - .268, np.hypot(Q[:, 0] - cx, Q[:, 1]) < .13), (hem, armv < .3)): near = on_ & (np.abs(zz - at) < .0052); Q[near, 2] = at
-        Mf = [int(M[fi[f[0]]]) for f in G]; gc = np.array([Q[list(f)].mean(0) for f in G]); nk = (np.hypot(gc[:, 0] - cx, gc[:, 1]) < .13) & (gc[:, 2] - top > -.42); Mf = [(0 if gc[i, 2] - top > -.268 else 1) if nk[i] else (0 if gc[i, 2] - top > -.25 else 1 if m == 0 and gc[i, 2] - top > -.6 else m) for i, m in enumerate(Mf)]; arm = np.array([armv[list(f)].max() for f in G]); Mf = [(1 if gc[i, 2] > hem or arm[i] > .3 else 2) if m in (1, 2) else m for i, m in enumerate(Mf)]; ex, em, ew = s.extra[k]; P2, F2, _ = join([((Q, G), 0)] + ex); s.wax[k] = (P2, F2, Mf + em, np.concatenate([w] + ew)); return s.wax[k]
-    def put(s, frame, eye=None, stare=None):
-        on = set()
+    """The cast (people.py, cast.py) walking the paths of the browser version: its sixteen turning bones on our own skeletons. Near ones in full, the street in half, the far ones in outline."""
+    def __init__(s, movers, people, act, rot=False):
+        s.dir, s.act, s.rot, s.live, s.who = people, act, rot, {}, {}; s.old = [np.array(q['j']) for q in json.load(open(f'{movers}/movers.json'))['people']]; look = dict(chr_skin=(.50, 0), chr_hair=(.45, 0), chr_cloth=(.85, 0), chr_gloss=(.30, 0), chr_eye=(.08, 0), chr_metal=(.30, 1)); s.mats = []
+        for n, (r, mt) in look.items(): m = mat(n, rough=r); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Metallic'].default_value = mt; v = nt.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'c'; nt.links.new(v.outputs[0], b.inputs['Base Color']); s.mats.append(m)
+    def char(s, n): return CAST.get(s.act, {}).get(n) or EXTRAS[(n * 7919 + 13) % 997 % len(EXTRAS)]
+    def load(s, name, rot):
+        k = name + ('_rot' if rot else '')
+        if k not in s.who: q = np.load(f'{s.dir}/{k}.npz'); s.who[k] = {a: q[a] for a in q.files}
+        return s.who[k]
+    def build(s, tag, q, g, tint):
+        P, L, n, M, C = [q[f'{a}{g}'] for a in 'PLnMC']; n = n.astype('i4'); me = bpy.data.meshes.new(tag); me.vertices.add(len(P)); me.loops.add(len(L)); me.polygons.add(len(n)); me.vertices.foreach_set('co', P.ravel()); me.loops.foreach_set('vertex_index', L); me.polygons.foreach_set('loop_start', np.r_[0, np.cumsum(n)[:-1]].astype('i4')); [me.materials.append(m) for m in s.mats]; me.polygons.foreach_set('material_index', M.astype('i4')); me.polygons.foreach_set('use_smooth', np.ones(len(n), bool)); C = C.copy()
+        if tint is not None: c = np.zeros(len(P), bool); c[L[np.isin(np.repeat(M, n), (2, 3))]] = True; C[c] = np.clip(C[c] * tint, 0, 1)
+        me.update(calc_edges=True); me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[C, np.ones(len(C))].astype('f4').ravel()); return blend.link(me, tag)
+    def put(s, frame, eye=None, stare=None, under=False):
+        on = set(); rot = s.rot or under; f_ = shots.basis(*eye[3:6])[2]
         for n, k, m in frame['people']:
-            P, F, M, W = s.kind[k]; T = np.array(m).reshape(16, 3, 4); turn = None
-            if stare:                                                                             # every head turns to keep you in sight, and later turns too far
-                c = T[2, :, :3] @ s.neck[k] + T[2, :, 3]; f = T[2, :, :3] @ [1, 0, 0]; far = math.hypot(eye[0] - c[0], eye[1] - c[1]); d = (math.atan2(eye[1] - c[1], eye[0] - c[0]) - math.atan2(f[1], f[0]) + math.pi) % (2 * math.pi) - math.pi; d = max(-1, min(1, d / math.radians(stare[1]))) * math.radians(stare[1]) * stare[0] * max(0, min(1, (38 - far) / 10)); turn = (c, d)
-            hi = s.soft and eye is not None and math.hypot(T[0, 0, 3] * 0 + (T[2, :, :3] @ s.neck[k] + T[2, :, 3])[0] - eye[0], (T[2, :, :3] @ s.neck[k] + T[2, :, 3])[1] - eye[1]) < 22
-            if hi: P, F, M, W = s.smooth(k)
-            X = np.zeros((len(P), 3)); H_ = np.c_[P, np.ones(len(P))]
-            for b_ in np.where(W.any(0))[0]: X += W[:, b_, None] * (H_ @ T[b_].T)
-            if turn is not None:                                                                  # the neck twists little by little, it does not fold
-                c, d = turn; a = d * (np.clip((P[:, 2] - s.base[k][5] + .345) / .095, 0, 1) * (W[:, :3].sum(1) > .3) if hi else W[:, 2]); dx, dy = X[:, 0] - c[0], X[:, 1] - c[1]; X[:, 0] = c[0] + dx * np.cos(a) - dy * np.sin(a); X[:, 1] = c[1] + dx * np.sin(a) + dy * np.cos(a)
-            num = n; n = (n, k, bool(hi)); on.add(n)
-            if n not in s.live: o = s.live[n] = mesh(f'crowd{num}-{k}-{int(bool(hi))}', X, F, s.mats, M, smooth=bool(hi)); o.pass_index = 2000 + num
-            else: me = s.live[n].data; me.vertices.foreach_set('co', X.astype('f4').ravel()); me.update()
-            s.live[n].hide_render = False
+            T = np.array(m).reshape(16, 3, 4); name = s.char(n); q = s.load(name, rot); J, O = q['j'], s.old[k]; R = T[:, :, :3]; at = lambda b: R[b] @ O[b] + T[b, :, 3]; p = [None] * 16; p[0] = at(0)
+            for b in range(1, 16): p[b] = p[PARENT[b]] + R[PARENT[b]] @ (J[b] - J[PARENT[b]])
+            p = np.array(p); lift = min(at(9)[2], at(13)[2]) - min(p[9][2], p[13][2]) + (J[9][2] - O[9][2]); p[:, 2] += lift; c = p[2]; d = c - np.array(eye[:3]); far = float(np.linalg.norm(d)); front = d @ f_ > -1; g = 0 if far < 6.5 and front else 1 if far < 20 and front else 2; tag = (n, name, g, rot); on.add(tag); a = 0
+            if stare: f = R[2] @ [1, 0, 0]; a = (math.atan2(-d[1], -d[0]) - math.atan2(f[1], f[0]) + math.pi) % (2 * math.pi) - math.pi; a = max(-1, min(1, a / math.radians(stare[1]))) * math.radians(stare[1]) * stare[0] * max(0, min(1, (38 - far) / 10))
+            if tag not in s.live:
+                hero = n in CAST.get(s.act, {}); o = s.live[tag] = s.build(f'cast{n}-{g}-{int(rot)}', q, g, None if hero else TINTS[(n * 31 + 7) % len(TINTS)]); o.pass_index = 2000 + n; o['w'] = 0
+            P, W = q[f'P{g}'], q[f'W{g}'].astype('f4'); X = np.zeros((len(P), 3), 'f4')
+            for b in np.where(W.max(0) > .004)[0]: i = np.where(W[:, b] > .004)[0]; X[i] += W[i, b, None] * ((P[i] - J[b]) @ R[b].T + p[b]).astype('f4')
+            X /= np.where(W > .004, W, 0).sum(1, keepdims=True)
+            if a: t = a * W[:, 2]; x, y = X[:, 0] - c[0], X[:, 1] - c[1]; X[:, 0] = c[0] + x * np.cos(t) - y * np.sin(t); X[:, 1] = c[1] + x * np.sin(t) + y * np.cos(t)
+            me = s.live[tag].data; me.vertices.foreach_set('co', X.ravel()); me.update(); s.live[tag].hide_render = False
         for n, o in s.live.items():
             if n not in on: o.hide_render = True
 class Cars:
@@ -174,10 +162,10 @@ def carcass(s, cars):
         x, y = C(q, off); o = blend.link(cars.me[kind], 'wreck'); o.matrix_world = Matrix.Translation((x, y, -.11 if roll < 40 else .62)) @ Matrix.Rotation(math.radians(191 + hd), 4, 'Z') @ Matrix.Rotation(math.radians(roll), 4, 'X'); o.pass_index = 1900 + q
     glow = point((*C(41), 7.5), (1, .10, .08), 900, 1.2); return ho, R0, glow
 def build(act, A, s, movers, veh, mdir, cam, mirror, dusk=False):
-    rot = act == 'rot'; crowd = Crowd(mdir, rot, dusk); cars = Cars(veh); feet = Feet(cam) if act in ('crack', 'hand', 'wake') and not mirror else None; hs = None; hands = Hands(act) if act in ('hand', 'wake') else None
+    rot = act == 'rot'; crowd = Crowd(mdir, os.environ.get('PEOPLE', mdir + '/../../people'), A.get('movers', act), rot); cars = Cars(veh); feet = Feet(cam) if act in ('crack', 'hand', 'wake') and not mirror else None; hs = None; hands = Hands(act) if act in ('hand', 'wake') else None
     if dusk: sun(197, 5, (1, .42, .40), .30, 6); sun(300, 62, (.52, .36, 1), .34, 50)                 # the ordinary city: the sun has gone, violet sky, lamps on
     elif A['zone'] == 'circus': sun(193 + 4, 8, (1, .58, .22), 2.1); sun(300, 38, (.45, .3, 1), .10, 20)
-    if act in ('gilt', 'dusk'): passage(s)
+    if act in ('gilt', 'dusk', 'walk'): passage(s)
     if act == 'crack': sun(150, 15, (1, .55, .24), 2.1); sun(330, 35, (.4, .35, 1), .10, 20)
     if rot:
         for o in s.objects:                                                                          # nothing is in leaf here
@@ -186,7 +174,7 @@ def build(act, A, s, movers, veh, mdir, cam, mirror, dusk=False):
     if mirror: [o.__setattr__('hide_render', True) for o in s.objects if o.type == 'MESH' and o.data.name.split('.')[0] in ('ground', 'kerb', 'kerbjoint', 'marks', 'yellow')]
     def step(f):
         g = f if act != 'hand' and act != 'wake' else len(cam) - 1 - f if act == 'wake' else shots.CUT + (f if f < A['shut'] else f - len(cam))
-        if movers: q = movers[min(g // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'dusk' else (float(np.interp(f / 24, [3.9, 4.9], [0, 1])), 180) if act == 'calm' else (1, 180) if dusk else None); cars.put(q)
+        if movers: q = movers[min(g // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'dusk' else (float(np.interp(f / 24, [3.9, 4.9], [0, 1])), 180) if act == 'calm' else (1, 180) if dusk else None, any(k == 'full' and x <= (f - (shots.CUT if act == 'walk' else 0)) / 24 < y for x, y, k in shots.FLASH.get('gilt' if act == 'walk' else act, []))); cars.put(q)
         if feet: feet.put(f)
         if hands: hands.put(f / 24)
         if hs: b = beat(f / 24); k = 1 + .10 * b; hs[0].matrix_world = hs[1] @ Matrix.Diagonal((k, k, 1 + .05 * b, 1)); hs[2].data.energy = 500 + 2600 * b
