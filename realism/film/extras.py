@@ -204,6 +204,7 @@ def build(act, A, s, movers, veh, mdir, cam, mirror, dusk=False):
             if o.type == 'MESH' and any(m and m.name.split('.')[0] == 'leaf' for m in o.data.materials) and not o.data.get('bare'): me = o.data; i = [n for n, m in enumerate(me.materials) if m.name.split('.')[0] == 'leaf'][0]; bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == i], context='FACES'); bm.to_mesh(me); bm.free(); me['bare'] = 1
         sun(200, 24, (.62, 1, .30), .85, 4); sun(60, 30, (.62, .25, 1), .22, 25); hs = carcass(s, cars)
     if mirror: [o.__setattr__('hide_render', True) for o in s.objects if o.type == 'MESH' and o.data.name.split('.')[0] in ('ground', 'kerb', 'kerbjoint', 'marks', 'yellow')]
+    if os.environ.get('RELIEF'): import surfaces; surfaces.dress(s)
     def step(f):
         g = f if act != 'hand' and act != 'wake' else len(cam) - 1 - f if act == 'wake' else shots.CUT + (f if f < A['shut'] else f - len(cam))
         if movers: q = between(movers, (g - (act == 'wake')) / 2) if dusk else movers[min(g // 2, len(movers) - 1)]; crowd.put(q, cam[f], (float(np.interp(f / 24, [3.0, 5.0, 8.5, 9.5], [0, .8, 1, 1])), float(np.interp(f / 24, [7, 10], [80, 180]))) if dusk and act == 'dusk' else (float(np.interp(f / 24, [3.9, 4.9], [0, 1])), 180) if act == 'calm' else (1, 180) if dusk else None, any(k == 'full' and x <= (f - (shots.CUT if act == 'walk' else 0)) / 24 < y for x, y, k in shots.FLASH.get('gilt' if act == 'walk' else act, [])), f); cars.put(q)
