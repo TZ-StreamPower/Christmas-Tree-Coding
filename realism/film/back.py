@@ -13,14 +13,14 @@ def cam_roll():
 def cam_toll(): c = shots.path('rot')[300].copy(); P = np.repeat(c[None], 66, 0); t = np.arange(66) / 24; P[:, 2] = 1.62 + .012 * np.sin(t * 3); P[:, 3] = math.radians(191) + .008 * np.sin(t * 2.1); P[:, 4] = math.radians(6) - .10 * np.array([smooth(x, 1.1, 2.0) for x in t]); P[:, 5] = .03 * np.sin(t * 1.7); P[:, 6] = 19 + 2.5 * t / 2.75; return P
 PATHS = dict(roll=('crack', cam_roll), toll=('rot', cam_toll))
 if __name__ == '__main__':
-    import bpy, extras; from mathutils import Matrix
+    import bpy, extras, hand; from mathutils import Matrix
     name, work, blends, mdir = sys.argv[1:5]; act, f_ = PATHS[name]; PATH = f_(); shots.path = lambda n: PATH; shots.FLASH = {}
     if name == 'toll':
         L = json.load(open(f'{mdir}/rot-movers.json')); KIND = L[0]['people'][0][1]; O = np.array(json.load(open(f'{mdir}/movers.json'))['people'][KIND]['j']); rz = lambda a: np.array(Matrix.Rotation(a, 3, 'Z')); ry = lambda d: np.array(Matrix.Rotation(math.radians(d), 3, 'Y')); rx = lambda d: np.array(Matrix.Rotation(math.radians(d), 3, 'X')); extras.CAST['rot'][9100] = 'gentleman'; put0 = extras.Crowd.put
         c = PATH[0]; at = np.array([c[0] + 1.62 * math.cos(c[3]) , c[1] + 1.62 * math.sin(c[3])]); face = c[3] + math.pi; HH = []
         def hands():
-            H_ = extras.Hands('wake'); HH.append(H_); me = H_.o[0].data; H_.o[1].hide_render = True; [x.__setattr__('hide_render', True) for x in H_.o[1].children]
-            Q = np.zeros(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', Q); Q = Q.reshape(-1, 3); tip = Q[np.argmax(Q[:, 1] - 30 * np.maximum(0, np.abs(Q[:, 0] + .03) - .012))]; k = np.clip((.022 - np.linalg.norm(Q - tip, axis=1)) / .005, 0, 1)[:, None]; A = me.color_attributes['skin']; C = np.zeros(len(Q) * 4, 'f4'); A.data.foreach_get('color', C); C = C.reshape(-1, 4); C[:, :3] = C[:, :3] * (1 - k) + np.array([1.35, .92, .22], 'f4') * k; A.data.foreach_set('color', C.ravel())
+            H_ = hand.Pair(); HH.append(H_); me = H_.o[0].data; H_.o[1].hide_render = True; [x.__setattr__('hide_render', True) for x in H_.o[1].children]
+            Q = np.zeros(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', Q); Q = Q.reshape(-1, 3); tip = Q[np.argmax(Q[:, 1] - 30 * np.maximum(0, np.abs(Q[:, 0] + .03) - .012))]; k = np.clip((.022 - np.linalg.norm(Q - tip, axis=1)) / .005, 0, 1)[:, None]; A = me.color_attributes['skin']; C = np.zeros(len(Q) * 4, 'f4'); A.data.foreach_get('color', C); C = C.reshape(-1, 4); C[:, :3] = C[:, :3] * (1 - k) + np.array([1.35, .92, .22], 'f4') * k; A.data.foreach_set('color', C.ravel()); H_.pose(0, 'cup')
         HAT = {}
         def hat(q, g):                                                                             # the pieces of him that lie wholly above the brow
             if g not in HAT:

@@ -15,7 +15,7 @@ for s in sys.argv[2:]:
         if b - a < 2: continue
         q = np.load(f'{D}/{a:04d}.npz'); z = q['z'].astype('f4')[::6, ::6]; m = (a + b) // 2; X = P[a][:3] + rays(P[a], gx, gy) * np.minimum(z, 5000)[..., None]; u, v, e = project(P[m], X); d = np.dstack([u - gx, v - gy]).astype('f4'); base = cv2.blur(d, (61, 61)); r = np.hypot(*np.moveaxis(d - base, -1, 0)); zmin = cv2.erode(z, np.ones((7, 7))); zmax = cv2.dilate(z, np.ones((7, 7))); edge = zmax > 1.5 * zmin; near = ((z < .85) & (z > .02)).mean() if s in HANDS else 0; out.append((m, int(1000 * max(((r > 14) & edge & (e > .05)).mean(), near * .5, move(q, np.load(f'{D}/{b:04d}.npz'), z) * .6))))
     if RANGES:                                                                                    # from:to, near ones joined, for front.py with step 1
-        bad = [m for m, v in out if v > 8]; R = []
+        bad = [m for m, v in out if v > 8 or s == 's07' and 16 < m < 32]; R = []
         for m in bad:
             if R and m - R[-1][1] <= 8: R[-1][1] = m + 1
             else: R.append([m, m + 1])
