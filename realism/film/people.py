@@ -33,6 +33,15 @@ def ridge(P, seed, scale, n=3):
 def curve(L, k):
     """a drawn profile through its points, k steps to each: no more corners on a hat"""
     L = np.asarray(L, float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1) ** .5)]; t = np.concatenate([np.linspace(a, b, k, False) for a, b in zip(d, d[1:])] + [[d[-1]]]); return [tuple(p) for p in np.stack([PchipInterpolator(d, L[:, i])(t) for i in range(L.shape[1])], 1)]
+def run_uv(P, F, uv, n):
+    """subdivided, and where every point lies on the skin picture"""
+    me = bpy.data.meshes.new('t'); me.from_pydata(np.asarray(P, float).tolist(), [], [list(map(int, f)) for f in F]); me.uv_layers.new(name='u').data.foreach_set('uv', np.asarray(uv, 'f4').ravel()); o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('s', 'SUBSURF'); m.levels = m.render_levels = n
+    bpy.context.view_layer.update(); r = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); Q = np.zeros(len(r.vertices) * 3, 'f4'); r.vertices.foreach_get('co', Q); L = np.zeros(len(r.loops), 'i4'); r.loops.foreach_get('vertex_index', L); U = np.zeros(len(L) * 2, 'f4'); r.uv_layers[0].data.foreach_get('uv', U); T = np.zeros((len(Q) // 3, 2), 'f4'); T[L] = U.reshape(-1, 2); G = [tuple(p.vertices) for p in r.polygons]; bpy.data.objects.remove(o); return Q.reshape(-1, 3).astype(float), G, T
+PIC = {}
+def picture(f):
+    if f not in PIC: im = bpy.data.images.load(f); im.colorspace_settings.name = 'Non-Color'; w, h = im.size; a = np.zeros(w * h * 4, 'f4'); im.pixels.foreach_get(a); PIC[f] = a.reshape(h, w, 4)[..., :3]; bpy.data.images.remove(im)
+    return PIC[f]                                                                               # from the bottom up, as uv goes
+def sample(im, uv): from scipy.ndimage import map_coordinates; h, w = im.shape[:2]; c = [np.clip(uv[:, 1] * h - .5, 0, h - 1), np.clip(uv[:, 0] * w - .5, 0, w - 1)]; return np.stack([map_coordinates(im[..., i], c, order=1) for i in range(im.shape[2])], -1)
 class MH:
     """the public figure"""
     def __init__(s, d):
@@ -44,6 +53,9 @@ class MH:
             for i, w in l: s.W[int(i), s.bi[b]] += w
         s.W /= np.maximum(s.W.sum(1, keepdims=True), 1e-9)
     def faces(s, *g): return [tuple(int(i) for i in f) for f, k in zip(s.F, s.gr) if s.g[k] in g]
+    def uvs(s, f):
+        if not hasattr(s, 'uvix'): q = np.load(f'{s.d}/3dobjs/base.npz', allow_pickle=True); s.tex = q['texco'].astype(float); s.uvix = {tuple(int(i) for i in a): b for a, b in zip(s.F, q['fuvs'])}
+        return np.concatenate([s.tex[s.uvix[tuple(q)][:len(q)]] for q in f])
     def shape(s, spec):
         C = s.C.copy()
         for n, w in spec.items():
@@ -74,7 +86,7 @@ ROT = False                                                                     
 def blotch(P, k, seed): r = np.random.default_rng(seed); return sum(np.sin(P @ (r.normal(0, 1, 3) * k * (1.7 ** i)) + r.random() * 6 + 1.5 * np.sin(P @ (r.normal(0, 1, 3) * k))) / 1.6 ** i for i in range(4)) / 1.9
 class Person:
     def __init__(s, mh, spec, head=1., hands=1.1, feet=1.06, seed=1):
-        head, hands, feet = 1 + (head - 1) * .45, 1 + (hands - 1) * .45, 1 + (feet - 1) * .35; ease = lambda v: (v[0], v[1] * .7) if isinstance(v, tuple) else v * .55; spec = {k: ease(v) if k.startswith(('torso/', 'armslegs/', 'neck/', 'stomach/', 'hip/')) else v for k, v in spec.items()}      # a tailor's proportions; the oddness stays in the faces
+        head, hands, feet = 1 + (head - 1) * .45, 1 + (hands - 1) * .45, 1 + (feet - 1) * .35; ease = lambda v: (v[0], v[1] * .7) if isinstance(v, tuple) else v * .55; spec = {k: ease(v) if k.startswith(('torso/', 'armslegs/', 'neck/', 'stomach/', 'hip/')) else v * .62 if k.startswith(('head/', 'chin/', 'cheek/', 'nose/', 'eyebrows/', 'mouth/', 'forehead/', 'eyes/')) else v for k, v in spec.items()}      # a tailor's proportions; the oddness stays in the faces
         s.mh, s.seed = mh, seed; s.C = mh.shape(spec); s.P = AX(s.C); s.J = {k: s.P[v].mean(0) for k, v in mh.rig['joints'].items()}; W = mh.W; bi = mh.bi; grp = lambda *n: W[:, [i for b, i in bi.items() if b.startswith(n)]].sum(1)
         for w, c, k in [(grp('head', 'jaw', 'neck03', 'eye', 'oculi', 'orbic', 'oris', 'leva', 'ris', 'temp', 'tongue', 'special0'), s.J['head____head'], head)] + [(grp(*[f'{q}{x}{e}.{d}' for q, x, e in [('finger', i, f'-{j}') for i in range(1, 6) for j in range(1, 4)] + [('metacarpal', i, '') for i in range(1, 5)]], f'wrist.{d}'), s.J[f'wrist.{d}____head'], hands) for d in 'LR'] + [(grp(f'foot.{d}', *[f'toe{i}-{j}.{d}' for i in range(1, 6) for j in range(1, 4)]), s.J[f'foot.{d}____head'], feet) for d in 'LR']: s.P = s.P + (s.P - c) * (w[:, None] * (k - 1))
         s.C = s.P[:, [1, 2, 0]] * 10; s.P[:, 2] -= s.P[:13380, 2].min(); s.C[:, 1] = s.P[:, 2] * 10; s.J = {k: s.P[v].mean(0) for k, v in mh.rig['joints'].items()}; s.tree = cKDTree(s.P[:18722]); s.parts = []; s.pat = {}; s.hide = np.zeros(len(s.P), bool); s.top = s.P[:13380, 2].max(); s.neck = s.J['neck01____head']; s.N = normals(s.P, mh.faces('body', 'helper-tights', 'helper-skirt')); s.hd = s.J['head____head']
@@ -144,13 +156,20 @@ class Person:
             if reg not in keep: continue
             f = [q for q in F if m[list(q)].all()]
             if reg == 'arms': nr = np.zeros(len(s.P), bool); [nr.__setitem__(list(q), True) for q in F if not hm[list(q)].all()]; f = [q for q in f if nr[list(q)].any()] if 'head' in keep else f
-            P, G, w = compact(s.P, f, W); Q, G = run(P, G, SUB(lv)); d, i = cKDTree(P).query(Q, k=4); k = 1 / (d + 1e-4) ** 2; k /= k.sum(1, keepdims=True); w = (w[i] * k[..., None]).sum(1); c = np.tile(hexc(skin), (len(Q), 1)); c = paint(s, Q, c, reg) if paint else c
+            P, G, w = compact(s.P, f, W); Q, G, uv = run_uv(P, G, s.mh.uvs(f), lv + (reg == 'head' and s.pic is not None)); d, i = cKDTree(P).query(Q, k=4); k = 1 / (d + 1e-4) ** 2; k /= k.sum(1, keepdims=True); w = (w[i] * k[..., None]).sum(1); c = np.tile(hexc(skin), (len(Q), 1))
+            if s.pic:                                                                              # a photographed skin, its colour drawn to this person's own; what is dark and fine in it is a fold or a pore, and is cut in
+                from scipy.ndimage import gaussian_filter as gf; im = picture(f'{s.mh.d}/skins/textures/{s.pic}.png'); t = sample(im, uv) ** 2.2; 
+                if reg == 'head' and not hasattr(s, 'gain'): m_ = (Q[:, 0] > s.hd[0] + .055) & (np.abs(Q[:, 1]) > .018) & (np.abs(Q[:, 1]) < .055) & (Q[:, 2] < s.hd[2] + .035) & (Q[:, 2] > s.hd[2] - .04); r_ = np.maximum(np.median(t[m_], 0), .02); w_ = hexc(skin); lu = np.array([.3, .59, .11]); s.gain = min(1.35, .84 * (w_ @ lu) / (r_ @ lu)) * ((w_ / (w_ @ lu)) / (r_ / (r_ @ lu))) ** .22
+                c = t * getattr(s, 'gain', 1.); k_ = f'{s.pic}+'
+                if k_ not in PIC: g_ = im.mean(-1); PIC[k_] = np.stack([g_ - gf(g_, 3), gf(g_, 2) - gf(g_, 9)], -1)
+                h_ = sample(PIC[k_], uv); fr_ = 1. if reg == 'hands' else np.clip((Q[:, 0] - s.hd[0]) / .03, 0, 1); Q = Q + normals(Q, G) * (np.clip(h_[:, 0] * .009 + h_[:, 1] * .016, -.0011, .0005) * fr_ * s.relief)[:, None]
+            c = paint(s, Q, c, reg) if paint else c
             if reg == 'arms': Q = Q - normals(Q, G) * .0005
             if ROT: Q, c = s.rotten(Q, c, reg)
             if extra: Q = extra(s, Q, G, reg)
             s.add(Q, G, SKIN, c, W=w)
         return s
-    skirts = (); settled = True; drop = ()
+    skirts = (); settled = True; drop = (); pic = None; relief = 1.
     face_on = 0                                                                                 # 1: one half of the face is still kept on
     def rotten(s, Q, c, reg):
         b = blotch(Q, 26, 3); v = np.abs(blotch(Q, 34, 11)); g = lambda c, h, k: c * (1 - np.clip(k, 0, 1)[:, None]) + hexc(h) * np.clip(k, 0, 1)[:, None]; c0, Q0 = c, Q; c = g(c, '8a9a6a', np.full(len(Q), .62)); c = g(c, '5a3a5e', (b - .1) * 1.3); c = g(c, '1c0a18', (.10 - v) * 14); Q = Q.copy()
@@ -165,13 +184,15 @@ class Person:
     def eyes(s, iris='5a7a8a', white='e9e2d6', size=1.0, look=(0, 0), pupil=.32, slit=False):
         if ROT and not s.face_on: iris, white, size, slit = 'ffb010', 'ffd040', size * .62, True
         for d in 'lr':
-            P, F = compact(s.P, s.mh.faces(f'helper-{d}-eye'))[:2]; c = (P.min(0) + P.max(0)) / 2; r = np.linalg.norm(P - c, axis=1).max(); a = unit(np.array([1, look[0], look[1]])); n, m = 64, 46; th = np.linspace(0, math.pi, m) ** 1.0; Q = np.array([[math.cos(t), math.sin(t) * math.cos(p), math.sin(t) * math.sin(p)] for t in th for p in np.arange(n) / n * 2 * math.pi]); G = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(m - 1) for j in range(n)]; t = np.repeat(th, n); R = between([1, 0, 0], a); e = np.where(t < .25 if not slit else (np.abs(Q[:, 1]) < .06) & (np.abs(Q[:, 2]) < .5), 0, 1); col = np.where((t < .60)[:, None], hexc(iris) * (.75 + .5 * (t / .56))[:, None], hexc(white)); col = np.where(((t > .52) & (t < .66))[:, None], col * .25, col); ph = np.arctan2(Q[:, 2], Q[:, 1]); col = np.where(((t > .27) & (t < .52))[:, None], col * (.72 + .55 * np.abs(np.sin(ph * 11 + np.sin(ph * 5) * 2)) + .35 * np.clip(-Q[:, 2] * 2.4, 0, 1))[:, None], col); col = np.where((t >= .60)[:, None], col * (1 - .55 * np.clip((Q[:, 2] - .12) * 2.2, 0, 1))[:, None] * np.array([1, .97, .95]), col); col = np.where((e == 0)[:, None], .003, col); col = np.where((np.hypot(Q[:, 1] - .22, Q[:, 2] - .26) < .105)[:, None], 1.6, col) if not slit else col; s.add(c + Q @ R.T * r * size - ([.006, 0, 0] if ROT and not s.face_on else 0), G, EYE, col, bone='head')
+            P, F = compact(s.P, s.mh.faces(f'helper-{d}-eye'))[:2]; c = (P.min(0) + P.max(0)) / 2; r = np.linalg.norm(P - c, axis=1).max(); a = unit(np.array([1, look[0], look[1]])); n, m = 128, 110; th = np.linspace(0, math.pi, m) ** 1.0; Q = np.array([[math.cos(t), math.sin(t) * math.cos(p), math.sin(t) * math.sin(p)] for t in th for p in np.arange(n) / n * 2 * math.pi]); G = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(m - 1) for j in range(n)]; t = np.repeat(th, n); R = between([1, 0, 0], a); e = np.where(t < .20 if not slit else (np.abs(Q[:, 1]) < .06) & (np.abs(Q[:, 2]) < .5), 0, 1); ph = np.arctan2(Q[:, 2], Q[:, 1]); im = picture(f'{s.mh.d}/eyes/materials/green_eye.png'); I = .53; rp = np.where(t < I, 116 * t / I, 116 + 174 * (t - I) / 1.0); tx = sample(im, np.c_[(300 + np.minimum(rp, 285) * np.cos(ph)) / 1024, 1 - (719 - np.minimum(rp, 285) * np.sin(ph)) / 1024]) ** 2.2; g_ = tx.mean(1, keepdims=True); ir = g_ / .085 * (hexc(iris) * .8 + hexc(iris).mean() * .2) * (1 + .5 * np.clip(-Q[:, 2:3] * 2.4, 0, 1)); wh = tx / np.array([.60, .60, .58]) * hexc(white) * (1 - .5 * np.clip((Q[:, 2:3] - .10) * 2.4, 0, 1)); k = smoothstep(I - .03, I + .035, t)[:, None]; col = ir * (1 - k) + wh * k
+            if slit: col = np.where((t < .60)[:, None], hexc(iris) * (.75 + .5 * (t / .56))[:, None], hexc(white))
+            col = np.where((e == 0)[:, None], .003, col); col = np.where((np.hypot(Q[:, 1] - .20, Q[:, 2] - .24) < .070)[:, None], 1.3, col) if not slit else col; s.add(c + Q @ R.T * r * size - ([.006, 0, 0] if ROT and not s.face_on else 0), G, EYE, col, bone='head')
     def hair(s, style, col, vox=.0045, grow=1.0, clump=.0035, tip=None, shift=(0, 0, 0), strands=420, lock=(.05, .13, .0022), hat=False, push=0.):
         """their hair cards fused into one carved mass"""
-        P, F, W, _ = s.mh.garment(s.C, f'hair/{style}/{style}'); P = AX(P); hc = s.hd + np.array([.02, 0, .08]); P = hc + (P - hc) * grow + np.array(shift); P[:, 0] -= push * smoothstep(s.hd[2] - .02, s.hd[2] - .16, P[:, 2]) * (P[:, 0] < s.hd[0] + .03); P, F = run(P, F, ('SOLIDIFY', dict(thickness=vox * 1.9, offset=0)), *VOX(vox, 5)); N = normals(P, F); v = P - hc; an = np.arctan2(v[:, 1], v[:, 0] + .03); r = (.65 * np.abs(np.sin(an * 15 + 2.2 * np.sin(v[:, 2] * 16) + 1.3 * np.sin(an * 5))) + .35 * np.abs(np.sin(an * 41 + 3 * np.sin(v[:, 2] * 21)))); P = P + N * ((r - .5) * clump * 2)[:, None]; c = hexc(col) * (.45 + .85 * r)[:, None]
+        P, F, W, _ = s.mh.garment(s.C, f'hair/{style}/{style}'); P = AX(P); hc = s.hd + np.array([.02, 0, .08]); P = hc + (P - hc) * grow + np.array(shift); P[:, 0] -= push * smoothstep(s.hd[2] - .02, s.hd[2] - .16, P[:, 2]) * (P[:, 0] < s.hd[0] + .03); P, F = run(P, F, ('SOLIDIFY', dict(thickness=vox * 1.9, offset=0)), *VOX(vox, 5)); N = normals(P, F); v = P - hc; an = np.arctan2(v[:, 1], v[:, 0] + .03); r = (.65 * np.abs(np.sin(an * 15 + 2.2 * np.sin(v[:, 2] * 16) + 1.3 * np.sin(an * 5))) + .35 * np.abs(np.sin(an * 41 + 3 * np.sin(v[:, 2] * 21)))); P = P + N * (((r - .5) * clump * 1.3) - .0022 * bool(strands))[:, None]; c = hexc(col) * (.45 + .85 * r)[:, None]
         if tip: k = smoothstep(.02, .20, s.top - P[:, 2])[:, None]; c = c * (1 - k) + hexc(tip) * (.5 + .8 * r)[:, None] * k
         q = s.parts[0]; d_ = cKDTree(P).query(q[0])[0]; k = (np.clip((.016 - d_) / .008, 0, 1) * smoothstep(s.top - .075, s.top - .045, q[0][:, 2]))[:, None]; q[3][:] = q[3] * (1 - k) + hexc(col) * .5 * k                                      # no bald seams
-        if strands: s.strands(P, F, c, strands, *lock, at=((P - hc) * N).sum(1) > 0 if not hat else (((P - hc) * N).sum(1) > 0) & (P[:, 2] < s.top - .085))
+        if strands: s.strands(P, F, c, int(strands * 7), lock[0], lock[1], lock[2] * .36, at=((P - hc) * N).sum(1) > 0 if not hat else (((P - hc) * N).sum(1) > 0) & (P[:, 2] < s.top - .085))
         w = np.zeros((len(P), len(s.mh.bones))); w[:, s.mh.bi['head']] = 1; low = smoothstep(s.hd[2] - .02, s.hd[2] - .14, P[:, 2])[:, None]; s.add(P, F, HAIR, c, W=w * (1 - low) + s.weights(P) * low)
     def strands(s, P, F, c, n, l0, l1, rad, at=None, way=None, lift=.0014):
         """single locks laid over the mass, following it down from the crown, thinning to nothing"""
@@ -186,7 +207,7 @@ class Person:
                     if free: break
                     free = 1; q = p + g * L / m * .7; k = nn
                 p, nn = q, k; pts.append(p + nn * lift)
-            if len(pts) < 5: continue
+            if len(pts) < 5 or free and any(q[0] > s.hd[0] + .045 and abs(q[1]) < .062 and q[2] < s.top - .060 for q in pts): continue
             pts = np.array(pts); u = np.linspace(0, 1, len(pts)); W_ = w * np.clip(np.minimum(u * 5 + .25, (1 - u) * 2.2), .04, 1); T = unit(np.gradient(pts, axis=0)); A = unit(np.cross(T, np.tile(nn, (len(pts), 1)))); B = np.cross(T, A); a = np.arange(5) / 5 * 2 * math.pi; X = (pts[:, None] + (A[:, None] * np.cos(a)[None, :, None] + B[:, None] * np.sin(a)[None, :, None] * .7) * W_[:, None, None]).reshape(-1, 3); k = len(pts); V.append(X); G += [(o + i * 5 + j, o + i * 5 + (j + 1) % 5, o + (i + 1) * 5 + (j + 1) % 5, o + (i + 1) * 5 + j) for i in range(k - 1) for j in range(5)]; C.append(np.tile(c[i] * r.uniform(.7, 1.9) + .004, (len(X), 1))); o += len(X)
         if not V: return
         V = np.concatenate(V); w = np.zeros((len(V), len(s.mh.bones))); w[:, s.mh.bi['head']] = 1; low = smoothstep(s.hd[2] - .02, s.hd[2] - .14, V[:, 2])[:, None]; s.add(V, G, HAIR, np.concatenate(C), W=w * (1 - low) + s.weights(V) * low)
@@ -246,6 +267,9 @@ class Person:
         for g, k in enumerate(grades):
             P, F, M, C, W, U = [], [], [], [], [], []; o = 0
             for p, f, m, c, w, u in s.out:
+                if k < 1 and m == HAIR and len(p) > 6000:                                         # of the single hairs only some, further off, and those thicker
+                    import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; a_ = np.concatenate([np.array(q)[:, None] for q in f])[:, 0]; n_ = np.array([len(q) for q in f]); st = np.r_[0, np.cumsum(n_)[:-1]]; b_ = np.roll(a_, -1); b_[st + n_ - 1] = a_[st]; N_, l_ = cc(sp.coo_matrix((np.ones(len(a_)), (a_, b_)), (len(p),) * 2), False)
+                    if N_ > 150: ct = np.bincount(l_); cen = np.stack([np.bincount(l_, p[:, i]) / ct for i in range(3)], 1); go = np.random.default_rng(1).random(N_) < (.45 if g == 1 else .08); kv = go[l_]; f = [q for q in f if kv[q[0]]]; ix = np.full(len(p), -1); ix[kv] = np.arange(kv.sum()); f = [tuple(ix[list(q)]) for q in f]; p, c, w, u = p[kv], c[kv], w[kv], u[kv]; P.append(p); F += [tuple(x + o for x in q) for q in f]; M += [m] * len(f); C.append(c); W.append(w); U.append(u); o += len(p); continue
                 if k < 1 and len(f) > 60:
                     q, f2 = run(p, f, ('DECIMATE', dict(ratio=max(k, 40 / len(f))))); i = cKDTree(p).query(q)[1]; p, f, c, w, u = q, f2, c[i], w[i], u[i]
                 P.append(p); F += [tuple(x + o for x in q) for q in f]; M += [m] * len(f); C.append(c); W.append(w); U.append(u); o += len(p)
