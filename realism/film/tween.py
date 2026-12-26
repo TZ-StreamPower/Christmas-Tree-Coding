@@ -1,7 +1,7 @@
 """The picture between two pictures. The street is carried over by its true depth, from both sides, to where the eye is at that moment;
 what is left over, walkers and cars moving on their own, is met half way by optical flow. So the city can be rendered twelve times a second and shown twenty-four."""
 import numpy as np, cv2, numba as nb
-from comp import rays, project
+from comp import rays, project; from steady import GO
 PANE = []                                                                                         # numbers of the glass materials, set by whoever calls
 @nb.njit(cache=True)
 def splat(x, y, d, H, W):
@@ -26,7 +26,7 @@ def carry(b, im, cam, gx, gy):
 def tween(A, B, cam, gx, gy, k=.5):
     """A, B: (buffers, look). cam: the eye in between. k: how far along"""
     H, W = A[1].shape[:2]; a, za, wa = carry(*A, cam, gx, gy); b, zb, wb = carry(*B, cam, gx, gy); g = lambda x: (cv2.resize(x, (W // 2, H // 2), interpolation=cv2.INTER_AREA) @ np.array([.3, .55, .15], 'f4') * 255).clip(0, 255).astype('u1')
-    F = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); go = [np.isin(q['obj'] // 1, q['obj']) & (q['obj'] >= 900) & (q['obj'] < 4000) & (q['obj'] != 3500) for q in (A[0], B[0])]
+    F = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); go = [GO(q['obj']) for q in (A[0], B[0])]
     def at(q, m, z):                                                                               # where that picture's movers land
         X = cam[:3] + rays(cam, gx, gy) * z[..., None]; u, v, _ = project(q['cam'], X); return cv2.remap(m.astype('f4'), u.astype('f4'), v.astype('f4'), cv2.INTER_NEAREST)
     m = np.maximum(at(A[0], go[0], za), at(B[0], go[1], zb)); m = np.clip(cv2.GaussianBlur(cv2.dilate(m, np.ones((25, 25), 'u1')), (0, 0), 6), 0, 1)[..., None]; w = lambda p, q: (p * (1 - k) / (p * (1 - k) + q * k + 1e-4))[..., None]
